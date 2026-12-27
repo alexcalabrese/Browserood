@@ -56,6 +56,8 @@ struct App {
     resident: bool
     frosted: bool
     state: saved.State
+    /// Whether the system is set to dark colours.
+    dark: bool
     /// The last link, for "Restore recently closed URL".
     url: str = ""
     /// See `watch`: the picker's window.
@@ -122,6 +124,32 @@ fn App.scan(mut a: App) -> Vec<desktop.Found> needs { Needs } fails { std.sys.Io
     move found
 }
 
+/// The glass behind the picker.
+fn frost(dark: bool) -> ui.GlassKnobs {
+    let glass = ui.GlassKnobs.off()
+    glass.frost_opacity = 1.0
+    glass.corner_radius = look.WINDOW_R
+    glass.appearance = if dark { .Dark } else { .Light }
+    move glass
+}
+
+fn system_dark(board: keys.Board) -> bool needs { Needs } {
+    if board == .Linux { linux.is_dark() } else { system.Native.is_dark() == 1 }
+}
+
+/// Has the system draw its parts of the window `w`, called `title`, dark or light like the theme.
+fn App.dress(a: App, mut w: ui.Window, title: str) needs { ui.WindowHost, system.Windows } {
+    let dark = a.state.is_dark(a.dark)
+    let _ = w.set_theme(if dark { .Dark } else { .Light })
+    system.Windows.dress(std.bytes.of_str(title), if dark { 1 } else { 0 })
+}
+
+/// The same for the picker, with the glass behind it.
+fn App.dress_picker(a: App, mut sh: ui.Window) needs { ui.WindowHost, system.Windows } {
+    a.dress(mut sh, TITLE)
+    if a.frosted { let _ = sh.set_glass(frost(a.state.is_dark(a.dark))) }
+}
+
 /// Whether to go on after something was shown.
 @derive(Copy, Eq) enum Next { Wait, Preferences, Quit }
 
@@ -153,13 +181,10 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
     if !sh.is_open() { fail NoWindow {} }
     defer sh.close()
     let _ = sh.set_dock_icon_visible(false)
-    let glass = ui.GlassKnobs.off()
-    glass.frost_opacity = 1.0
-    glass.corner_radius = look.WINDOW_R
-    let frosted = sh.set_glass(glass)
+    let frosted = sh.set_glass(frost(true))
     system.Native.start()
 
-    let app = App { board, dir, resident: system.Native.resident() == 1, frosted, state }
+    let app = App { board, dir, resident: system.Native.resident() == 1, frosted, state, dark: system_dark(board) }
     if board == .Linux {
         app.wakes = watch(sh)
         register()
@@ -237,7 +262,7 @@ fn pick(mut sh: ui.Window, mut app: App, url: str) -> Next needs { Needs } fails
     app.url = url.clone()
     while true {
         if app.found.is_empty() { app.found = app.icons.show(mut sh, app.scan()?) }
-        let s = picker.State.new(app.url, app.state, app.found)
+        let s = picker.State.new(app.url, app.state, app.found, app.state.colours(app.dark))
         s.frosted = app.frosted
         s.edged = app.board == .Linux
         match show(mut sh, mut s, mut app)? {
@@ -275,20 +300,30 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
     let icons = Icons {}
     let found = icons.show(mut w, app.scan()?)
     let s = prefs.State.new(app.state, found)
-    let scene = ui.Scene.open<prefs.Msg>(512, prefs.WIDTH, prefs.HEIGHT)
+    app.dark = system_dark(app.board)
+    s.system_dark = app.dark
+    let scene = ui.Scene.open<prefs.Msg>(1024, prefs.WIDTH, prefs.HEIGHT)
     let decoder = keys.Decoder.new(app.board)
     let events = no_events()
     // macOS doesn't tell when the default browser or login items change, so look whenever nothing else happens.
     let quiet = true
     let wakes = watch(w)
     defer unwatch(mut wakes)
-    system.Windows.dress(std.bytes.of_str(PREFS_TITLE))
+    app.dress(mut w, PREFS_TITLE)
     come_up(mut w, PREFS_TITLE)
     while true {
         rearm(wakes)
         if quiet {
             let mine = is_default(app.board)
             let login = starts_at_login(app.board)
+            // On Linux this starts a program, so there it's looked at only when the window opens.
+            let dark = if app.board == .Linux { app.dark } else { system_dark(app.board) }
+            if dark != app.dark {
+                app.dark = dark
+                s.system_dark = dark
+                app.dress(mut w, PREFS_TITLE)
+                scene.invalidate()
+            }
             if mine != s.is_default || login != s.at_login {
                 s.is_default = mine
                 s.at_login = login
@@ -311,6 +346,7 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
         }
         if s.saved != app.state {
             app.state = s.saved.clone()
+            app.dress(mut w, PREFS_TITLE)
             app.save()?
         }
         let call: Option<Call> = if next_link() is .Some(url) { .Some(.Link { url }) } else { next_call() }
@@ -334,6 +370,7 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
         if s.wish.is_some() {
             s.wish = .None
             s.saved = app.state.clone()
+            app.dress(mut w, PREFS_TITLE)
             scene.invalidate()
         }
         let url = match move call {
@@ -467,7 +504,11 @@ fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Nee
     let looked = false
     place.at_pointer(mut sh, picker.WIDTH, height)
     system.Linux.frameless(std.bytes.of_str(TITLE))
-    system.Windows.dress(std.bytes.of_str(TITLE))
+    if app.board != .Linux {
+        app.dark = system_dark(app.board)
+        s.colours = app.state.colours(app.dark)
+    }
+    app.dress_picker(mut sh)
     come_up(mut sh, TITLE)
     while s.wish.is_none() {
         rearm(app.wakes)
@@ -477,10 +518,19 @@ fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Nee
         // The picker is on screen now, so this doesn't hold it up.
         if !looked {
             looked = true
+            if app.board == .Linux {
+                let dark = system_dark(app.board)
+                if dark != app.dark {
+                    app.dark = dark
+                    s.colours = app.state.colours(dark)
+                    app.dress_picker(mut sh)
+                    scene.invalidate()
+                }
+            }
             let now = app.icons.show(mut sh, app.scan()?)
             if now != app.found {
                 app.found = move now
-                s.list(app.state, app.found)
+                s.rows = picker.rows(app.state, app.found)
                 scene.invalidate()
                 continue
             }

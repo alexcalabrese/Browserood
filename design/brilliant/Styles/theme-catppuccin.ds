@@ -1,5 +1,6 @@
-// Catppuccin, for the Themes proposal.
-color.window { $default: #1E1E2E, light: #EFF1F5 }
+// Catppuccin Mocha, and Latte when light: github.com/catppuccin/palette. The window is one step
+// darker than the cards on it.
+color.window { $default: #181825, light: #E6E9EF }
 color.window.frosted { $default: #1E1E2E, light: #EFF1F5 }
 color.window.edge { $default: #585B70, light: #BCC0CC }
 color.row { $default: #313244, light: #E6E9EF }

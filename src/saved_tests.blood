@@ -95,3 +95,15 @@ test "only the first nine apps get a number" {
     assert s.key_of("i") == .Some("Digit9")
     assert s.key_of("j").is_none()
 }
+
+test "the theme is remembered, and older or newer files still open" {
+    let old = State.from_text("{\"apps\":[],\"height\":200,\"setup_done\":true}")?
+    assert old.theme_used() == .Browserood
+    assert old.scheme_used() == .System
+    old.theme = themes.Theme.Nord.name()
+    old.scheme = themes.Scheme.Light.name()
+    let back = State.from_text(old.to_text())?
+    assert back.colours(true) == themes.Theme.Nord.colours(false)
+    back.theme = "From The Future"
+    assert State.from_text(back.to_text())?.theme_used() == .Browserood
+}

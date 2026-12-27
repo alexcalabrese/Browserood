@@ -1,4 +1,4 @@
-// Gruvbox, for the Themes proposal.
+// Gruvbox: github.com/morhetz/gruvbox.
 color.window { $default: #282828, light: #FBF1C7 }
 color.window.frosted { $default: #32302F, light: #F2E5BC }
 color.window.edge { $default: #665C54, light: #BDAE93 }

@@ -17,6 +17,9 @@ pub const MIN_HEIGHT: u32 = 112
     pub height: u32 = DEFAULT_HEIGHT
     /// Whether the first launch has asked to become the default browser.
     pub setup_done: bool = false
+    /// Names from themes.blood, kept as text so one that another version added doesn't break the file.
+    pub theme: str = "Browserood"
+    pub scheme: str = "System"
 }
 
 pub fn State.to_text(s: State) -> str { std.json.encode(s) }
@@ -29,6 +32,21 @@ pub fn State.from_text(text: str) -> State fails { std.json.Bad } {
 }
 
 pub fn State.set_height(mut s: State, height: u32) { s.height = std.num.max(height, MIN_HEIGHT) }
+
+/// The theme in use.
+pub fn State.theme_used(s: State) -> themes.Theme { themes.named(s.theme) }
+
+pub fn State.scheme_used(s: State) -> themes.Scheme { themes.scheme_named(s.scheme) }
+
+/// Whether the theme in use shows its dark colours, when the system is set to dark or not.
+pub fn State.is_dark(s: State, system_dark: bool) -> bool { s.theme_used().is_dark(s.scheme_used(), system_dark) }
+
+pub fn State.colours(s: State, system_dark: bool) -> themes.Colours { s.colours_of(s.theme_used(), system_dark) }
+
+/// The colours `theme` would have.
+pub fn State.colours_of(s: State, theme: themes.Theme, system_dark: bool) -> themes.Colours {
+    theme.colours(theme.is_dark(s.scheme_used(), system_dark))
+}
 
 fn State.index(s: State, name: str) -> Option<u64> {
     for i in 0..s.apps.len() {

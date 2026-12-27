@@ -1,5 +1,4 @@
-// Browserood: near-black violet, violet-grey selection, blue only for focus and switches. The app
-// still has the older colours, which are in default.ds.
+// Browserood: near-black violet, violet-grey selection, blue only for focus and switches.
 color.window { $default: #12101C, light: #F3F1FA }
 color.window.frosted { $default: #211D30, light: #FFFFFF }
 color.window.edge { $default: #494362, light: #CCC7DD }

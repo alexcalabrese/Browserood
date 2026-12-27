@@ -1,4 +1,4 @@
-/// The preferences window: General, Apps and About.
+/// The preferences window: General, Apps, Themes and About.
 ///
 /// Drawing and decisions only, like the picker. Changes to apps land in `State.saved`; anything
 /// that needs the system ends up in `State.wish`. main.blood saves the one and carries out the other.
@@ -19,7 +19,12 @@ const ICON: f32 = 26.0
 /// How many apps fit above the hint in the smallest window.
 const ROOMY: u64 = 7
 
-@derive(Copy, Eq, Show) pub enum Tab { General, Apps, About }
+/// Themes in a row.
+const COLUMNS: u64 = 3
+/// Space between the themes, and inside the ring around each.
+const TIGHT: f32 = 5.0
+
+@derive(Copy, Eq, Show) pub enum Tab { General, Apps, Themes, About }
 
 @derive(Eq) pub enum Msg {
     Show { tab: Tab }
@@ -37,6 +42,12 @@ const ROOMY: u64 = 7
     /// Move this app one place up or down.
     Nudge { name: str, down: bool }
     Drag { name: str, kind: ui.DragKind, dy: f32 }
+    /// Show this theme in the preview only.
+    Try { theme: themes.Theme }
+    Keep { theme: themes.Theme }
+    /// Back to the theme in use.
+    Untry
+    Dress { scheme: themes.Scheme }
 }
 
 /// What the window wants from the system.
@@ -57,7 +68,11 @@ pub struct State {
     pub is_default: bool = false
     pub at_login: bool = false
     pub wish: Option<Wish> = .None
+    /// Whether the system is set to dark colours.
+    pub system_dark: bool = true
     tab: Tab = .General
+    /// The theme in the preview, when it isn't the one in use.
+    trying: Option<themes.Theme> = .None
     sure: bool = false
     listening: Option<str> = .None
     held: Option<Held> = .None
@@ -68,6 +83,9 @@ pub fn State.new(s: saved.State, found: [desktop.Found]) -> State {
     for f in found { mine.push(f.clone()) }
     State { saved: s.clone(), found: mine }
 }
+
+/// The colours of the window, and of the picker.
+pub fn State.colours(s: State) -> themes.Colours { s.saved.colours(s.system_dark) }
 
 /// Offers a hotkey press. It's taken only while an app is waiting for one; which modifiers were
 /// held doesn't matter, because they choose how the link opens.
@@ -97,7 +115,20 @@ fn State.put(mut s: State, name: str, to: i64) {
 /// The control for the app `name`.
 fn row_id(name: str) -> ui.Id { ui.key("root").child("apps").child("list").child(name) }
 
-@derive(Copy) struct Look {
+/// The control for `theme`.
+fn theme_id(theme: themes.Theme) -> ui.Id {
+    ui.key("root").child("themes").child("columns").child("left").child("row${place_of(theme) / COLUMNS}").child(theme.name())
+}
+
+fn place_of(theme: themes.Theme) -> u64 {
+    for i in 0..themes.ALL.len() {
+        if themes.ALL[i] == theme { return i }
+    }
+    0
+}
+
+struct Look {
+    c: themes.Colours
     name: ui.StyleId
     text: ui.StyleId
     dim: ui.StyleId
@@ -106,48 +137,51 @@ fn row_id(name: str) -> ui.Id { ui.key("root").child("apps").child("list").child
     danger: ui.StyleId
 }
 
-fn styles(mut v: ui.View<Msg>) -> Look {
+fn styles(mut v: ui.View<Msg>, move c: themes.Colours) -> Look {
     let small = ui.Font { size_pt: look.SMALL }
     let button = ui.Style {
-        color: .Some(look.solid(look.STRONG))
-        bg: .Some(look.solid(look.CONTROL))
-        hover_bg: .Some(look.over(look.CONTROL, 0.08))
-        pressed_bg: .Some(look.over(look.CONTROL, 0.16))
-        border: .Some(look.solid(look.CONTROL_EDGE))
+        color: .Some(look.solid(c.strong))
+        bg: .Some(look.solid(c.control))
+        hover_bg: .Some(look.over(c, c.control, 0.08))
+        pressed_bg: .Some(look.over(c, c.control, 0.16))
+        border: .Some(look.solid(c.control_edge))
         border_w: 1.0
         radius: look.CONTROL_R
         pad: ui.Insets.xy(9.0, 5.0)
     }
     Look {
-        name: v.style(ui.Style { color: .Some(look.solid(look.STRONG)) })
-        text: v.style(ui.Style { color: .Some(look.solid(look.TEXT)) })
-        dim: v.style(ui.Style { color: .Some(look.solid(look.DIM)), font: small })
-        big: v.style(ui.Style { color: .Some(look.solid(look.STRONG)), font: ui.Font { size_pt: 29.0 } })
+        c
+        name: v.style(ui.Style { color: .Some(look.solid(c.strong)) })
+        text: v.style(ui.Style { color: .Some(look.solid(c.text)) })
+        dim: v.style(ui.Style { color: .Some(look.solid(c.dim)), font: small })
+        big: v.style(ui.Style { color: .Some(look.solid(c.strong)), font: ui.Font { size_pt: 29.0 } })
         button: v.style(button)
-        danger: v.style(ui.Style { bg: .Some(look.solid(look.DANGER)), hover_bg: .Some(look.solid(look.DANGER_HOVER)), ..button })
+        danger: v.style(ui.Style { color: .Some(look.solid(look.WHITE)), bg: .Some(look.solid(look.DANGER)), hover_bg: .Some(look.solid(look.DANGER_HOVER)), ..button })
     }
 }
 
 /// The surface that settings and apps lie on.
-fn card() -> ui.Style {
-    ui.Style { bg: .Some(look.solid(look.RAISED)), border: .Some(look.hair(look.RAISED)), border_w: 1.0, radius: look.CARD_R }
+fn card(l: Look) -> ui.Style {
+    ui.Style { bg: .Some(look.solid(l.c.raised)), border: .Some(look.hair(l.c, l.c.raised)), border_w: 1.0, radius: look.CARD_R }
 }
 
 pub fn draw(s: State, mut v: ui.View<Msg>) {
-    let l = styles(mut v)
-    let root = v.style(ui.Style { bg: .Some(look.solid(look.WINDOW)) })
-    let bar = v.style(ui.Style { radius: look.ROW_R, ..card() })
+    let l = styles(mut v, s.colours())
+    let root = v.style(ui.Style { bg: .Some(look.solid(l.c.window)) })
+    let bar = v.style(ui.Style { radius: look.ROW_R, ..card(l) })
     v.col("root", ui.Box { h: .Fill, style: root }) { mut v =>
         v.row("head", ui.Box { justify: .Center, pad: ui.Insets.all(13.0) }) { mut v =>
             v.row("tabs", ui.Box { w: .Hug, gap: 5.0, pad: ui.Insets.all(5.0), style: bar }) { mut v =>
-                tab(mut v, s, "general", "General", .Gear, .General)
-                tab(mut v, s, "apps", "Apps", .Grid, .Apps)
-                tab(mut v, s, "about", "About", .Info, .About)
+                tab(mut v, s, l, "general", "General", .Gear, .General)
+                tab(mut v, s, l, "apps", "Apps", .Grid, .Apps)
+                tab(mut v, s, l, "themes", "Themes", .Palette, .Themes)
+                tab(mut v, s, l, "about", "About", .Info, .About)
             }
         }
         match s.tab {
             .General => general(s, mut v, l)
             .Apps => app_list(s, mut v, l)
+            .Themes => theme_list(s, mut v, l)
             .About => about(mut v, l)
         }
     }
@@ -158,13 +192,13 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     }
 }
 
-fn tab(mut v: ui.View<Msg>, s: State, key: str, label: str, icon: look.Icon, which: Tab) {
+fn tab(mut v: ui.View<Msg>, s: State, l: Look, key: str, label: str, icon: look.Icon, which: Tab) {
     let on = s.tab == which
-    let ink = look.solid(if on { look.STRONG } else { look.DIM })
+    let ink = look.solid(if on { l.c.strong } else { l.c.dim })
     let st = v.style(ui.Style {
-        bg: .Some(look.over(look.RAISED, if on { 0.12 } else { 0.0 }))
-        hover_bg: .Some(look.over(look.RAISED, if on { 0.12 } else { 0.06 }))
-        pressed_bg: .Some(look.over(look.RAISED, 0.12))
+        bg: .Some(look.over(l.c, l.c.raised, if on { 0.12 } else { 0.0 }))
+        hover_bg: .Some(look.over(l.c, l.c.raised, if on { 0.12 } else { 0.06 }))
+        pressed_bg: .Some(look.over(l.c, l.c.raised, 0.12))
         radius: look.CONTROL_R
     })
     let text = v.style(ui.Style { color: .Some(ink) })
@@ -179,8 +213,8 @@ fn tab(mut v: ui.View<Msg>, s: State, key: str, label: str, icon: look.Icon, whi
 
 /// One setting: its name and what it does on the left, its controls on the right.
 fn setting(mut v: ui.View<Msg>, l: Look, key: str, name: str, help: str, body: |mut ui.View<Msg>| -> ()) {
-    let st = v.style(card())
-    v.row(key, ui.Box { gap: 26.0, align: .Center, pad: ui.Insets.xy(26.0, 13.0), style: st }) { mut v =>
+    let st = v.style(card(l))
+    v.row(key, ui.Box { gap: 26.0, align: .Center, pad: ui.Insets.all(26.0), style: st }) { mut v =>
         v.col("text", ui.Box { gap: 5.0 }) { mut v =>
             v.text("name", name, l.name)
             v.text_box("help", help, .Fill, .Hug, l.dim)
@@ -190,17 +224,17 @@ fn setting(mut v: ui.View<Msg>, l: Look, key: str, name: str, help: str, body: |
 }
 
 /// An on/off switch. `label` is for screen readers.
-fn switch(mut v: ui.View<Msg>, key: str, label: str, on: bool, move msg: Msg) {
-    let fill = if on { look.SWITCH_ON } else { look.CONTROL }
+fn switch(mut v: ui.View<Msg>, l: Look, key: str, label: str, on: bool, move msg: Msg) {
+    let fill = if on { l.c.switch_on } else { l.c.control }
     let track = v.style(ui.Style {
         color: .Some(ui.Color.clear())
         bg: .Some(look.solid(fill))
-        hover_bg: .Some(look.over(fill, 0.08))
-        border: .Some(look.solid(if on { look.FOCUS } else { look.CONTROL_EDGE }))
+        hover_bg: .Some(look.over(l.c, fill, 0.08))
+        border: .Some(look.solid(if on { l.c.focus } else { l.c.control_edge }))
         border_w: 1.0
         radius: 11.0
     })
-    let thumb = v.style(ui.Style { bg: .Some(look.solid(look.STRONG)), radius: 8.0 })
+    let thumb = v.style(ui.Style { bg: .Some(look.solid(if on { look.WHITE } else { l.c.strong })), radius: 8.0 })
     v.stack(key, ui.Box { w: .Fixed(40.0), h: .Fixed(22.0) }) { mut v =>
         v.button_box("track", "", .Fill, .Fill, track, move msg)
         v.describe_switch(on)
@@ -214,7 +248,7 @@ fn switch(mut v: ui.View<Msg>, key: str, label: str, on: bool, move msg: Msg) {
 
 fn general(s: State, mut v: ui.View<Msg>, l: Look) {
     let n = s.saved.listed().len()
-    v.col("general", ui.Box { h: .Fill, gap: ROW_GAP, pad: ui.Insets.xy(SIDES, 13.0) }) { mut v =>
+    v.col("general", ui.Box { h: .Fill, gap: 13.0, pad: ui.Insets.xy(SIDES, 13.0) }) { mut v =>
         setting(mut v, l, "default", "Default web browser",
             "Show the picker for every link you click outside a browser.") { mut v =>
             if s.is_default {
@@ -225,7 +259,7 @@ fn general(s: State, mut v: ui.View<Msg>, l: Look) {
         }
         setting(mut v, l, "login", "Start at login",
             "Browserood waits in the background, so the first link opens the picker faster.") { mut v =>
-            switch(mut v, "switch", "Start at login", s.at_login, .StartAtLogin { on: !s.at_login })
+            switch(mut v, l, "switch", "Start at login", s.at_login, .StartAtLogin { on: !s.at_login })
         }
         setting(mut v, l, "find", "Find apps",
             if n == 1 { "1 compatible app found." } else { "$n compatible apps found." }) { mut v =>
@@ -248,21 +282,21 @@ fn app_list(s: State, mut v: ui.View<Msg>, l: Look) {
     let names = s.saved.listed()
     // The hint is under the last app, or stays at the bottom when the list scrolls.
     let roomy = names.len() <= ROOMY
-    let row = ui.Style { pad: ui.Insets.xy(13.0, 0.0), pressed_bg: .Some(look.solid(look.HELD)), ..card() }
+    let row = ui.Style { pad: ui.Insets.xy(13.0, 0.0), pressed_bg: .Some(look.solid(l.c.held)), ..card(l) }
     let row_st = v.style(row)
-    let held_st = v.style(ui.Style { bg: .Some(look.solid(look.HELD)), ..row })
+    let held_st = v.style(ui.Style { bg: .Some(look.solid(l.c.held)), ..row })
     let key = ui.Style {
-        color: .Some(look.solid(look.STRONG))
-        bg: .Some(look.solid(look.CONTROL))
-        hover_bg: .Some(look.over(look.CONTROL, 0.08))
-        border: .Some(look.solid(look.CONTROL_EDGE))
+        color: .Some(look.solid(l.c.strong))
+        bg: .Some(look.solid(l.c.control))
+        hover_bg: .Some(look.over(l.c, l.c.control, 0.08))
+        border: .Some(look.solid(l.c.control_edge))
         border_w: 1.0
         radius: look.KEY_R
         text_align: .Some(.Center)
     }
     let key_st = v.style(key)
-    let empty_st = v.style(ui.Style { color: .Some(look.solid(look.DIM)), ..key })
-    let listen_st = v.style(ui.Style { bg: .Some(look.solid(look.WINDOW)), border: .Some(look.solid(look.FOCUS)), ..key })
+    let empty_st = v.style(ui.Style { color: .Some(look.solid(l.c.dim)), ..key })
+    let listen_st = v.style(ui.Style { bg: .Some(look.solid(l.c.window)), border: .Some(look.solid(l.c.focus)), ..key })
     v.scroll("apps", ui.Box { h: .Fill, pad: ui.Insets.xy(SIDES, 13.0) }) { mut v =>
         if names.is_empty() { v.text("none", "No known apps found", l.dim) }
         v.col("list", ui.Box { gap: ROW_GAP }) { mut v =>
@@ -311,6 +345,119 @@ fn hint(mut v: ui.View<Msg>, s: State, l: Look, sides: f32) {
     }
 }
 
+fn theme_list(s: State, mut v: ui.View<Msg>, l: Look) {
+    let shown = s.trying ?? s.saved.theme_used()
+    v.col("themes", ui.Box { h: .Fill, pad: ui.Insets.xy(26.0, 13.0) }) { mut v =>
+        v.row("columns", ui.Box { gap: 26.0, align: .Center }) { mut v =>
+            v.col("left", ui.Box { gap: 9.0 }) { mut v =>
+                for r in 0..themes.ALL.len() / COLUMNS {
+                    v.row("row$r", ui.Box { gap: 9.0 }) { mut v =>
+                        for i in r * COLUMNS..(r + 1) * COLUMNS { theme_card(s, mut v, l, i) }
+                    }
+                }
+            }
+            v.col("right", ui.Box { w: .Hug, gap: 26.0, align: .Center }) { mut v =>
+                let stage = v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(look.solid(l.c.window), look.solid(l.c.shade), 0.18)), radius: look.WINDOW_R + 9.0, ..card(l) })
+                v.row("stage", ui.Box { w: .Hug, pad: ui.Insets.all(13.0), style: stage }) { mut v =>
+                    picker.preview(mut v, s.saved.colours_of(shown, s.system_dark), picker.rows(s.saved, s.found))
+                }
+                v.col("choice", ui.Box { w: .Fixed(picker.WIDTH + 26.0), gap: 13.0, align: .Center }) { mut v =>
+                    let track = v.style(ui.Style { radius: look.CONTROL_R + TIGHT, ..card(l) })
+                    v.row("scheme", ui.Box { w: .Hug, pad: ui.Insets.all(TIGHT), style: track }) { mut v =>
+                        scheme(mut v, s, l, .Monitor, .System)
+                        scheme(mut v, s, l, .Sun, .Light)
+                        scheme(mut v, s, l, .Moon, .Dark)
+                    }
+                    v.col("hint", ui.Box { gap: TIGHT, align: .Center }) { mut v =>
+                        v.text("try", "Arrow keys try a theme.", l.dim)
+                        v.text("keep", "Enter keeps it, Escape goes back.", l.dim)
+                    }
+                }
+            }
+        }
+    }
+    // With a theme focused, its own keys come first.
+    for k in [ui.KeyIn.Up, ui.KeyIn.Down, ui.KeyIn.Left, ui.KeyIn.Right] { v.key(k, ui.Mods {}, .Try { theme: shown }) }
+    if s.trying.is_some() { v.key(ui.KeyIn.Escape, ui.Mods {}, .Untry) }
+}
+
+/// The theme at the place `i`: a small picker in its colours, and its name.
+fn theme_card(s: State, mut v: ui.View<Msg>, l: Look, i: u64) {
+    let theme = themes.ALL[i]
+    let used = s.saved.theme_used() == theme
+    let trying = s.trying == .Some(theme)
+    let ring = v.style(ui.Style {
+        border: .Some(if trying { look.solid(l.c.focus) } else if used { look.solid(l.c.strong) } else { ui.Color.clear() })
+        border_w: 2.0
+        radius: look.CONTROL_R + TIGHT
+    })
+    let name = v.style(ui.Style {
+        color: .Some(look.solid(if used || trying { l.c.strong } else { l.c.text }))
+        font: ui.Font { face: if used { ui.FACE_SEMIBOLD } else { 0 } }
+    })
+    v.col(theme.name(), ui.Box { gap: TIGHT }) { mut v =>
+        v.row("ring", ui.Box { pad: ui.Insets.all(TIGHT), style: ring }) { mut v => small_picker(mut v, s.saved.colours_of(theme, s.system_dark)) }
+        v.row("label", ui.Box { gap: TIGHT, align: .Center, pad: ui.Insets.xy(TIGHT, 0.0) }) { mut v =>
+            v.text("name", theme.name(), name)
+            v.space()
+            if !theme.has_light() { look.draw_icon(mut v, .Moon, 12.0, look.solid(l.c.dim)) }
+            if used { v.row("used", ui.Box { w: .Hug }) { mut v => look.draw_icon(mut v, .Check, 12.0, look.solid(l.c.strong)) } }
+        }
+    }
+    v.on_click(.Keep { theme })
+    v.describe_click_label(if theme.has_light() { theme.name() } else { "${theme.name()}, dark only" })
+    v.describe_radio(used)
+    if i % COLUMNS > 0 { v.on_key(ui.KeyIn.Left, ui.Mods {}, .Try { theme: themes.ALL[i - 1] }) }
+    if i % COLUMNS + 1 < COLUMNS { v.on_key(ui.KeyIn.Right, ui.Mods {}, .Try { theme: themes.ALL[i + 1] }) }
+    if i >= COLUMNS { v.on_key(ui.KeyIn.Up, ui.Mods {}, .Try { theme: themes.ALL[i - COLUMNS] }) }
+    if i + COLUMNS < themes.ALL.len() { v.on_key(ui.KeyIn.Down, ui.Mods {}, .Try { theme: themes.ALL[i + COLUMNS] }) }
+}
+
+/// Three rows of a picker on its window, as plain shapes in the colours `c`.
+fn small_picker(mut v: ui.View<Msg>, c: themes.Colours) {
+    let back = v.style(ui.Style { bg: .Some(look.solid(c.window)), border: .Some(look.hair(c, c.window)), border_w: 1.0, radius: look.CONTROL_R, clip_children: true })
+    let front = v.style(ui.Style {
+        bg: .Some(look.solid(c.raised))
+        border: .Some(look.hair(c, c.raised))
+        border_w: 1.0
+        radii: .Some(ui.CornerRadii { tl: look.KEY_R, tr: look.KEY_R })
+    })
+    v.col("picture", ui.Box { h: .Fixed(100.0), pad: ui.Insets { left: 13.0, top: 9.0, right: 13.0, bottom: 0.0, specified: true }, style: back }) { mut v =>
+        v.decorative()
+        v.col("card", ui.Box { h: .Fill, pad: ui.Insets { left: TIGHT, top: TIGHT, right: TIGHT, bottom: 0.0, specified: true }, style: front }) { mut v =>
+            small_row(mut v, "first", c.focus, c.text, 34.0, .None)
+            small_row(mut v, "chosen", c.glow, c.selected, 52.0, .Some(look.solid(c.accent)))
+            small_row(mut v, "third", c.dim, c.text, 34.0, .None)
+        }
+    }
+}
+
+fn small_row(mut v: ui.View<Msg>, key: str, app: u32, name: u32, w: f32, bg: Option<ui.Color>) {
+    let row = v.style(ui.Style { bg, radius: 5.0 })
+    let icon = v.style(ui.Style { bg: .Some(look.solid(app)), radius: 3.0 })
+    let line = v.style(ui.Style { bg: .Some(look.solid(name)), radius: 2.0 })
+    v.row(key, ui.Box { h: .Fill, gap: TIGHT, align: .Center, pad: ui.Insets.xy(TIGHT, 0.0), style: row }) { mut v =>
+        v.rect("app", ui.Box { w: .Fixed(11.0), h: .Fixed(11.0), style: icon })
+        v.rect("name", ui.Box { w: .Fixed(w), h: .Fixed(5.0), style: line })
+    }
+}
+
+/// One choice of the control under the preview, as quiet as the tabs. Its name is for screen readers.
+fn scheme(mut v: ui.View<Msg>, s: State, l: Look, icon: look.Icon, which: themes.Scheme) {
+    let on = s.saved.scheme_used() == which
+    let st = v.style(ui.Style {
+        bg: .Some(look.over(l.c, l.c.raised, if on { 0.12 } else { 0.0 }))
+        hover_bg: .Some(look.over(l.c, l.c.raised, if on { 0.12 } else { 0.06 }))
+        radius: look.CONTROL_R
+    })
+    v.row(which.name(), ui.Box { w: .Fixed(40.0), h: .Fixed(26.0), align: .Center, justify: .Center, style: st }) { mut v =>
+        look.draw_icon(mut v, icon, 16.0, look.solid(if on { l.c.strong } else { l.c.dim }))
+    }
+    v.on_click(.Dress { scheme: which })
+    v.describe_click_label(which.name())
+    v.describe_radio(on)
+}
+
 fn about(mut v: ui.View<Msg>, l: Look) {
     v.col("about", ui.Box { h: .Fill, gap: 13.0, justify: .Center }) { mut v =>
         v.row("name", ui.Box { justify: .Center }) { mut v => v.text("t", "Browserood", l.big) }
@@ -330,6 +477,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             s.tab = tab
             s.sure = false
             s.listening = .None
+            s.trying = .None
         }
         .MakeDefault => { s.wish = .Some(.MakeDefault) }
         .StartAtLogin { on } => { s.wish = .Some(.StartAtLogin { on }) }
@@ -364,6 +512,19 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             }
             .End | .Cancel => { s.held = .None }
         }
+        .Try { theme } => {
+            s.trying = if theme == s.saved.theme_used() { .None } else { .Some(theme) }
+            cmds.focus(theme_id(theme))
+        }
+        .Keep { theme } => {
+            s.saved.theme = theme.name()
+            s.trying = .None
+        }
+        .Untry => {
+            s.trying = .None
+            cmds.focus(theme_id(s.saved.theme_used()))
+        }
+        .Dress { scheme } => { s.saved.scheme = scheme.name() }
     }
     move cmds
 }

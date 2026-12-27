@@ -358,8 +358,8 @@ spacing.switch: 3
 
 // Themes proposal (Themes.bl). The second colour of a theme, next to color.focus.
 color.theme.glow: #8B7CF6
-size.theme.key.height: { $type: number, $default: 32 }
-size.theme.segment: { $type: number, $default: 52 }
+size.theme.key.height: { $type: number, $default: 26 }
+size.theme.segment: { $type: number, $default: 40 }
 size.prefs.large.width: { $type: number, $default: 800 }
 size.prefs.large.height: { $type: number, $default: 548 }
 
@@ -379,11 +379,11 @@ size.look.corner: { $type: number, $default: 78 }
 visibility.hair: 0.12
 
 // Theme previews: a small picture of the picker, drawn in the theme's own colours.
-size.theme.mini.height: { $type: number, $default: 66 }
-size.theme.mini.icon: { $type: number, $default: 9 }
-size.theme.mini.text: { $type: number, $default: 4 }
-size.theme.mini.short: { $type: number, $default: 28 }
-size.theme.mini.long: { $type: number, $default: 44 }
+size.theme.mini.height: { $type: number, $default: 100 }
+size.theme.mini.icon: { $type: number, $default: 11 }
+size.theme.mini.text: { $type: number, $default: 5 }
+size.theme.mini.short: { $type: number, $default: 34 }
+size.theme.mini.long: { $type: number, $default: 52 }
 
 // Text and icons on color.accent. The same as strong text, unless a theme's accent needs another.
 color.text.selected: color.text.strong

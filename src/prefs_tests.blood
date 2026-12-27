@@ -127,3 +127,86 @@ test "leaving the Apps tab stops waiting for a hotkey" {
     send(mut scene, mut s, .Activate { id: tab_id("about") })
     assert !s.press(keys.Press { code: "KeyZ" })
 }
+
+test "the arrows try themes, and only Enter keeps one" {
+    let s = sample()
+    let scene = open(s)
+    let before = s.colours()
+    send(mut scene, mut s, .Activate { id: tab_id("themes") })
+    // The first press goes to the theme in use, at the top left.
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Down })
+    assert scene.focused() == theme_id(.Browserood)
+    assert s.trying.is_none()
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Left })
+    assert scene.focused() == theme_id(.Browserood)
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Down })
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Right })
+    assert s.trying == .Some(.Catppuccin)
+    assert scene.focused() == theme_id(.Catppuccin)
+    assert s.colours() == before
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Escape })
+    assert s.trying.is_none()
+    assert scene.focused() == theme_id(.Browserood)
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Right })
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Enter })
+    assert s.saved.theme_used() == .Blood
+    assert s.trying.is_none()
+    assert s.colours() == themes.Theme.Blood.colours(true)
+}
+
+test "clicking a theme keeps it, and leaving the tab stops trying one" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: tab_id("themes") })
+    let .Some(card) = scene.rect_of(theme_id(.Dracula)) else { assert false; return }
+    send(mut scene, mut s, .Down { x: card.x + 20.0, y: card.y + 20.0 })
+    send(mut scene, mut s, .Up { x: card.x + 20.0, y: card.y + 20.0 })
+    assert s.saved.theme_used() == .Dracula
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Up })
+    assert s.trying == .Some(.Nord)
+    send(mut scene, mut s, .Activate { id: tab_id("about") })
+    assert s.trying.is_none()
+}
+
+test "light and dark can be chosen, or follow the system" {
+    let s = sample()
+    let scene = open(s)
+    let choice = ui.key("root").child("themes").child("columns").child("right").child("choice").child("scheme")
+    send(mut scene, mut s, .Activate { id: tab_id("themes") })
+    send(mut scene, mut s, .Activate { id: choice.child("Light") })
+    assert s.colours() == themes.Theme.Browserood.colours(false)
+    send(mut scene, mut s, .Activate { id: choice.child("System") })
+    assert s.colours() == themes.Theme.Browserood.colours(true)
+    s.system_dark = false
+    assert s.colours() == themes.Theme.Browserood.colours(false)
+    send(mut scene, mut s, .Activate { id: choice.child("Dark") })
+    assert s.colours() == themes.Theme.Browserood.colours(true)
+}
+
+test "everything in the Themes tab fits in the smallest window" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: tab_id("themes") })
+    let .Some(last) = scene.rect_of(theme_id(.Dracula)) else { assert false; return }
+    assert last.y + last.h <= HEIGHT
+    let .Some(card) = scene.rect_of(theme_id(.Raycast)) else { assert false; return }
+    let .Some(stage) = scene.rect_of(ui.key("root").child("themes").child("columns").child("right").child("stage")) else { assert false; return }
+    assert stage.x > card.x + card.w && stage.x + stage.w <= WIDTH
+    let .Some(left) = scene.rect_of(ui.key("root").child("themes").child("columns").child("left")) else { assert false; return }
+    let .Some(right) = scene.rect_of(ui.key("root").child("themes").child("columns").child("right")) else { assert false; return }
+    // The preview and its control are in the middle of the themes' height.
+    assert right.h < left.h
+    assert std.f32.abs((left.y + left.h / 2.0) - (right.y + right.h / 2.0)) <= 1.0
+}
+
+test "seven apps and the hint fit in the smallest window without scrolling" {
+    let s = saved.State {}
+    let names: Vec<str> = ["Arc", "Brave Browser", "Firefox", "Google Chrome", "Microsoft Edge", "Safari", "Vivaldi"]
+    assert names.len() == ROOMY
+    s.scanned(names)
+    let p = State.new(s, [])
+    let scene = open(p)
+    send(mut scene, mut p, .Activate { id: tab_id("apps") })
+    let .Some(hint) = scene.rect_of(ui.key("root").child("apps").child("hint")) else { assert false; return }
+    assert hint.y + hint.h <= HEIGHT
+}

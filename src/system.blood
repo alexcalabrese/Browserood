@@ -20,6 +20,8 @@ pub extern service Native {
     fn starts_at_login() -> u32 = "browserood_starts_at_login"
     /// Turns that on with 1, off with 0.
     fn start_at_login(on: u32) = "browserood_start_at_login"
+    /// 1 when the system is set to dark colours. On Linux see src/linux.blood.
+    fn is_dark() -> u32 = "browserood_is_dark"
 }
 
 /// What only Windows has. Elsewhere these answer 0 or do nothing.
@@ -32,8 +34,9 @@ pub extern service Windows {
     fn launch(exe: [u8], line: [u8]) -> u32 = "browserood_launch"
     /// Draws the icon of the program `exe` as `side` by `side` RGBA pixels. 1 when it has one.
     fn icon(exe: [u8], side: u32, mut rgba: [u8]) -> u32 = "browserood_icon"
-    /// Gives the window `title` round corners and a dark title bar. Windows 10 has no round corners.
-    fn dress(title: [u8]) = "browserood_dress"
+    /// Gives the window `title` round corners, and a dark title bar with 1 or a light one with 0.
+    /// Windows 10 has no round corners.
+    fn dress(title: [u8], dark: u32) = "browserood_dress"
 }
 
 /// What only Linux has. Elsewhere these do nothing.

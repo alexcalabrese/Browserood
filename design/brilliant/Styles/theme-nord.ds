@@ -1,5 +1,5 @@
-// Nord, for the Themes proposal.
-color.window { $default: #2E3440, light: #ECEFF4 }
+// Nord: nordtheme.com. Shades between its own are ours.
+color.window { $default: #2E3440, light: #E5E9F0 }
 color.window.frosted { $default: #3B4252, light: #ECEFF4 }
 color.window.edge { $default: #4C566A, light: #C2CAD8 }
 color.row { $default: #3B4252, light: #E5E9F0 }

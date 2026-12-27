@@ -406,9 +406,9 @@ static BOOL CALLBACK is_wanted(HWND w, LPARAM p) {
     return FALSE;
 }
 
-// Gives this app's window `title` round corners and a dark title bar. A version of Windows that
-// lacks one of these keeps its own look.
-void browserood_dress(const uint8_t *title, size_t n) {
+// Gives this app's window `title` round corners and a dark or light title bar. A version of
+// Windows that lacks one of these keeps its own look.
+void browserood_dress(const uint8_t *title, size_t n, uint32_t is_dark) {
     // DWMWA_USE_IMMERSIVE_DARK_MODE, and DWMWA_WINDOW_CORNER_PREFERENCE with DWMWCP_ROUND. Older
     // SDKs lack the names.
     enum { DARK = 20, CORNERS = 33, ROUND = 2 };
@@ -417,10 +417,17 @@ void browserood_dress(const uint8_t *title, size_t n) {
     if (wide) EnumWindows(is_wanted, (LPARAM)&want);
     free(wide);
     if (!want.found) return;
-    BOOL dark = TRUE;
+    BOOL dark = is_dark != 0;
     DWORD corners = ROUND;
     DwmSetWindowAttribute(want.found, DARK, &dark, sizeof dark);
     DwmSetWindowAttribute(want.found, CORNERS, &corners, sizeof corners);
+}
+
+// 1 when Windows is set to dark colours for apps. Versions without the setting are light.
+uint32_t browserood_is_dark(void) {
+    DWORD light = 1, n = sizeof light;
+    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, NULL, &light, &n);
+    return light == 0;
 }
 
 // -- Pointer and focus ------------------------------------------------------------------------

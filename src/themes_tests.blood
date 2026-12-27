@@ -1,0 +1,44 @@
+namespace themes
+
+/// How bright `rgb` looks, from 0 to 1, by the WCAG rules.
+fn brightness(rgb: u32) -> f32 {
+    // `ui.Color` holds linear light already.
+    let c = ui.Color.from_rgb(rgb, 1.0)
+    0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+}
+
+fn contrast(a: u32, b: u32) -> f32 {
+    let x = brightness(a)
+    let y = brightness(b)
+    if x > y { (x + 0.05) / (y + 0.05) } else { (y + 0.05) / (x + 0.05) }
+}
+
+test "text can be read in every theme, light and dark" {
+    for t in ALL {
+        for dark in [true, false] {
+            let c = t.colours(dark)
+            for back in [c.window, c.raised, c.control] {
+                assert contrast(c.strong, back) >= 4.5
+                assert contrast(c.text, back) >= 4.5
+            }
+            assert contrast(c.dim, c.raised) >= 4.5
+            assert contrast(c.dim, c.window) >= 4.5
+            assert contrast(c.selected, c.accent) >= 4.5
+        }
+    }
+}
+
+test "themes and schemes are found by the name they are saved under" {
+    for t in ALL { assert named(t.name()) == t }
+    assert named("Unknown") == .Browserood
+    for s in [Scheme.System, Scheme.Light, Scheme.Dark] { assert scheme_named(s.name()) == s }
+    assert scheme_named("") == .System
+}
+
+test "the scheme decides, unless it follows the system or the theme is dark only" {
+    assert Theme.Nord.is_dark(.System, true)
+    assert !Theme.Nord.is_dark(.System, false)
+    assert !Theme.Nord.is_dark(.Light, true)
+    assert Theme.Nord.is_dark(.Dark, false)
+    assert Theme.Dracula.is_dark(.Light, false)
+}

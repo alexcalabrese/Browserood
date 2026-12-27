@@ -12,4 +12,4 @@ uint32_t browserood_icon(const uint8_t *exe, size_t exe_n, uint32_t side, uint8_
     (void)exe; (void)exe_n; (void)side; (void)rgba; (void)n;
     return 0;
 }
-void browserood_dress(const uint8_t *title, size_t n) { (void)title; (void)n; }
+void browserood_dress(const uint8_t *title, size_t n, uint32_t dark) { (void)title; (void)n; (void)dark; }

@@ -74,8 +74,11 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
   the setting, so it's right even when it's changed there. A factory reset turns it off.
 - A factory reset asks inside the window, not in a separate dialog.
 - The preferences are 800 x 548.
-- The look is Browserood's own: `src/look.blood` holds its colours, corners and icons, and
-  `design/brilliant` the design. The picker's corners are round on macOS and Windows 11, and square on
+- The Themes tab offers nine colour themes, and a choice of light, dark or the system's setting, which
+  is the default. Arrow keys try a theme in the preview, Enter or a click keeps it, and Escape goes back.
+  A kept theme applies to both windows at once and is saved. Dracula is dark only.
+- The look is Browserood's own: `src/themes.blood` holds the colours, `src/look.blood` the corners and
+  icons, and `design/brilliant` the design. The picker's corners are round on macOS and Windows 11, and square on
   Windows 10 and Linux, where a thin line marks the edge on Linux.
 - There is no update check yet, so the app itself makes no network requests.
 - After Escape or a copy, the app that was in front gets the focus back.
@@ -95,8 +98,8 @@ picker once and exits.
 - Browsers come from `Software\Clients\StartMenuInternet`, in HKCU and HKLM. Only those in the
   catalogue are shown, as on macOS. Browsers from the Microsoft Store and apps such as Teams aren't
   in that list, so they aren't found yet.
-- `browserood_dress` has Windows round the picker's corners and draw a dark title bar. Windows 10
-  has no round corners.
+- `browserood_dress` has Windows round the picker's corners and draw a dark or light title bar, like
+  the theme. Windows 10 has no round corners.
 - The app registers itself for the current user only, the first time it runs or when asked in the
   preferences, and then opens its page in Settings. Windows doesn't let an app make itself the default.
 - Alt opens the link normally, because Windows has no general way to open in the background.
@@ -121,6 +124,8 @@ rest with files, by the freedesktop.org rules.
   keyboard for the picker if the desktop has layer-shell, as Sway does. There, clicking elsewhere may
   not hide the picker; Escape does. Without layer-shell, as on GNOME, the desktop decides where the
   picker opens and whether it stays on top.
+- The desktop's light or dark setting is looked at after the picker is on screen and when the
+  preferences open, not while they're open. The app is dark if the desktop doesn't say.
 - Alt opens the link normally, as on Windows.
 
 ## Hotkeys
@@ -140,6 +145,7 @@ marked † was found in Blood 0.0.25's `ui`, so expect a small native shim for e
 | Receive a URL † | `kAEGetURL` Apple Event to an app bundle | URL as a command-line argument | URL as a command-line argument (`%u`) |
 | Reach the running copy | Handled by the system | `WM_COPYDATA` to its hidden window | Unix socket |
 | Become the default browser † | Ask through `NSWorkspace` | Register in the registry, then open Settings; Windows makes the user choose | `.desktop` file, then `xdg-mime` |
+| See whether the system is dark | `AppleInterfaceStyle` in the user's defaults | `AppsUseLightTheme` in the user's registry | GNOME's `color-scheme`, by `gsettings`; `kdeglobals` on KDE |
 | Start at login | `SMAppService` | `Run` key in the user's registry, with `--hidden` | Entry in `~/.config/autostart`, with `--hidden` |
 | Find browsers | Bundles in the Applications folders | `Software\Clients\StartMenuInternet` in HKLM and HKCU | `.desktop` files that handle `x-scheme-handler/https` |
 | Open a URL | `open -a` | Start the browser's executable | Run the `.desktop` file's `Exec` line |

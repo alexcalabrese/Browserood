@@ -1,25 +1,12 @@
-/// The app's colours, corners and icons, shared by both windows. They match `Styles/` in
-/// design/brilliant: change them there too.
+/// The app's corners, mixed colours and icons, shared by both windows. They match `Styles/` in
+/// design/brilliant: change them there too. The colours themselves are in themes.blood.
 namespace look
 
-pub const WINDOW: u32 = 0x12101c
-/// The picker, the cards and the tab bar.
-pub const RAISED: u32 = 0x211d30
-/// Around the picker, where the system doesn't draw an edge.
-pub const EDGE: u32 = 0x494362
-/// A card being dragged or focused.
-pub const HELD: u32 = 0x3f3959
-/// The app that Enter opens.
-pub const ACCENT: u32 = 0x3a3356
-pub const CONTROL: u32 = 0x332e49
-pub const CONTROL_EDGE: u32 = 0x514a6d
+// The same in every theme.
 pub const DANGER: u32 = 0xb91c1c
 pub const DANGER_HOVER: u32 = 0xdc2626
-pub const SWITCH_ON: u32 = 0x2f74ea
-pub const FOCUS: u32 = 0x3b82f6
-pub const STRONG: u32 = 0xffffff
-pub const TEXT: u32 = 0xe5e2ef
-pub const DIM: u32 = 0xada7c2
+/// On `DANGER`, and the thumb of a switch that's on.
+pub const WHITE: u32 = 0xffffff
 
 // Corners. What's inside something round is a little less round.
 pub const KEY_R: f32 = 9.0
@@ -33,14 +20,14 @@ pub const SMALL: f32 = 11.5
 
 pub fn solid(rgb: u32) -> ui.Color { ui.Color.from_rgb(rgb, 1.0) }
 
-/// White over `rgb`, as design tools mix it. `ui` blends see-through colours in linear light, which
-/// comes out lighter.
-pub fn over(rgb: u32, alpha: f32) -> ui.Color { ui.Color.mix_srgb(solid(rgb), solid(0xffffff), alpha) }
+/// The theme's `overlay` over `rgb`, as design tools mix it. `ui` blends see-through colours in
+/// linear light, which comes out lighter.
+pub fn over(c: themes.Colours, rgb: u32, alpha: f32) -> ui.Color { ui.Color.mix_srgb(solid(rgb), solid(c.overlay), alpha) }
 
 /// The thin lines around and between things that lie on `rgb`.
-pub fn hair(rgb: u32) -> ui.Color { over(rgb, 0.12) }
+pub fn hair(c: themes.Colours, rgb: u32) -> ui.Color { over(c, rgb, 0.12) }
 
-@derive(Copy, Eq, Show) pub enum Icon { Gear, Grid, Info }
+@derive(Copy, Eq, Show) pub enum Icon { Gear, Grid, Palette, Info, Check, Monitor, Sun, Moon }
 
 /// Icons are drawn on a grid this wide and high.
 const GRID: f32 = 16.0
@@ -92,7 +79,45 @@ fn paint(mut c: ui.canvas.Ctx, icon: Icon, side: f32, ink: ui.Color) {
             c.line(at(from, k, 7.4, 7.4), at(from, k, 8.0, 7.4), pen)
             c.line(at(from, k, 8.0, 7.4), at(from, k, 8.0, 11.6), pen)
             c.line(at(from, k, 8.0, 11.6), at(from, k, 8.6, 11.6), pen)
-            c.line(at(from, k, 7.7, 4.6), at(from, k, 7.72, 4.6), ui.canvas.StrokeStyle { width: 1.8 * k, ..pen })
+            dot(mut c, at(from, k, 7.7, 4.6), k, pen)
+        }
+        .Palette => {
+            let edge: [(f32, f32); 19] = [
+                (15.4, 7.9), (15.4, 3.9), (12.1, 0.6), (8.0, 0.6), (3.9, 0.6), (0.6, 3.9), (0.6, 8.0)
+                (0.6, 11.05), (2.5, 13.6), (5.5, 14.7), (6.6, 15.1), (8.0, 14.1), (8.0, 12.9)
+                (8.0, 11.9), (8.8, 11.1), (9.85, 11.1), (13.9, 11.1), (15.4, 11.0), (15.4, 7.9)
+            ]
+            for i in 0..6 {
+                let j = i * 3
+                c.cubic_bezier(at(from, k, edge[j].0, edge[j].1), at(from, k, edge[j + 1].0, edge[j + 1].1), at(from, k, edge[j + 2].0, edge[j + 2].1), at(from, k, edge[j + 3].0, edge[j + 3].1), pen)
+            }
+            let wells: [(f32, f32); 4] = [(8.0, 4.0), (4.6, 5.85), (4.6, 10.15), (11.4, 5.85)]
+            for well in wells { dot(mut c, at(from, k, well.0, well.1), k, pen) }
+        }
+        .Check => {
+            c.line(at(from, k, 0.7, 6.5), at(from, k, 5.1, 10.9), pen)
+            c.line(at(from, k, 5.1, 10.9), at(from, k, 15.3, 0.9), pen)
+        }
+        .Monitor => {
+            let corners: [(f32, f32); 5] = [(0.7, 1.3), (15.3, 1.3), (15.3, 12.4), (0.7, 12.4), (0.7, 1.3)]
+            for i in 1..corners.len() { c.line(at(from, k, corners[i - 1].0, corners[i - 1].1), at(from, k, corners[i].0, corners[i].1), pen) }
+            c.line(at(from, k, 5.5, 14.8), at(from, k, 10.5, 14.8), pen)
+        }
+        .Sun => {
+            c.arc(at(from, k, 8.0, 8.0), 3.7 * k, 0.0, turn, pen)
+            for q in 0..8 {
+                let angle = turn * q.to_f32() / 8.0
+                c.line(at(from, k, 8.0, 0.7).rotate(at(from, k, 8.0, 8.0), angle), at(from, k, 8.0, 2.0).rotate(at(from, k, 8.0, 8.0), angle), pen)
+            }
+        }
+        // A circle with a smaller one taken out at the top right. The angles are where they cross.
+        .Moon => {
+            c.arc(at(from, k, 7.3, 8.7), 6.7 * k, 0.084, 4.628, pen)
+            c.arc(at(from, k, 11.0, 5.0), 5.2 * k, 0.961, 3.751, pen)
         }
     }
+}
+
+fn dot(mut c: ui.canvas.Ctx, p: ui.canvas.Pt, k: f32, pen: ui.canvas.StrokeStyle) {
+    c.line(p, p.translate(0.02 * k, 0.0), ui.canvas.StrokeStyle { width: 1.8 * k, ..pen })
 }

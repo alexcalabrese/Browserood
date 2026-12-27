@@ -1,5 +1,5 @@
-// Dracula, for the Themes proposal. Dark only.
-color.window: #282A36
+// Dracula: draculatheme.com. Dark only. The window is its darker background.
+color.window: #21222C
 color.window.frosted: #282A36
 color.window.edge: #6272A4
 color.row: #343746

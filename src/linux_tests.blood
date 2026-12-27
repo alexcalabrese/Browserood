@@ -96,3 +96,11 @@ test "the first folder with an entry wins, even to hide it" {
         assert seen.ids.contains("sub-brave.desktop")
     }
 }
+
+test "dark colours are found in GNOME's and KDE's settings" {
+    assert says_dark("'prefer-dark'\n")
+    assert !says_dark("'default'\n")
+    let kde = "[Colors:Window]\nColorScheme=no\n\n[General]\nColorScheme=BreezeDark\n"
+    assert general(kde, "ColorScheme") == .Some("BreezeDark")
+    assert general("[Icons]\nTheme=breeze\n", "ColorScheme").is_none()
+}

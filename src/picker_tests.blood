@@ -8,7 +8,7 @@ fn sample() -> State {
     s.scanned(names)
     s.apps[1].hot_code = .Some("KeyF")
     let found: Vec<desktop.Found> = [desktop.Found { name: "Safari", icon: .File { path: "/Applications/Safari.app" } }]
-    State.new("https://www.example.com:8000/x", s, found)
+    State.new("https://www.example.com:8000/x", s, found, themes.Theme.Browserood.colours(true))
 }
 
 fn open(s: State) -> ui.Scene<Msg> {
@@ -74,7 +74,7 @@ test "the bar and Cmd+C copy the link" {
 }
 
 test "without a link there is nothing to copy" {
-    let s = State.new("", saved.State {}, [])
+    let s = State.new("", saved.State {}, [], themes.Theme.Browserood.colours(true))
     let scene = open(s)
     send(mut scene, mut s, .Activate { id: ui.key("root").child("bar") })
     assert s.wish.is_none()

@@ -321,3 +321,35 @@ pub fn make_default() needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails {
     set.args = ["set", "default-web-browser", ID]
     let _ = std.sys.Process.run(set)?
 }
+
+/// Whether a desktop setting asks for dark colours: `'prefer-dark'` or a theme such as `'Adwaita-dark'`.
+fn says_dark(value: str) -> bool { std.text.ascii_lower_str(value).contains("dark") }
+
+/// The value of `key` in the group `[General]` of `text`, a KDE settings file.
+fn general(text: str, key: str) -> Option<str> {
+    let here = false
+    for line in text.lines() {
+        if line.starts_with("[") {
+            here = std.text.trim(line) == "[General]"
+            continue
+        }
+        if here {
+            if value(line, key) is .Some(v) { return .Some(v) }
+        }
+    }
+    .None
+}
+
+/// Whether the desktop is set to dark colours. KDE says it in its own file, the others in GSettings.
+/// Dark when neither says.
+pub fn is_dark() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    if (std.sys.Env.var("XDG_CURRENT_DESKTOP") ?? "").contains("KDE") {
+        let .Some(config) = home_or("XDG_CONFIG_HOME", ".config") else { return true }
+        let text = std.sys.Fs.read_text(std.path.join(config, "kdeglobals")) catch { std.sys.IoError { .. } | std.Malformed { .. } => return true }
+        return says_dark(general(text, "ColorScheme") ?? "")
+    }
+    let ask = std.sys.command("gsettings")
+    ask.args = ["get", "org.gnome.desktop.interface", "color-scheme"]
+    ask.timeout_ns = 1000000000
+    try { says_dark(std.sys.Process.run(ask)?.stdout) } catch { std.sys.IoError { .. } | std.sys.Nonzero { .. } => true }
+}

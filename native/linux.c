@@ -338,3 +338,4 @@ uint32_t browserood_is_default(void) { return 0; }
 void browserood_make_default(void) {}
 uint32_t browserood_starts_at_login(void) { return 0; }
 void browserood_start_at_login(uint32_t on) { (void)on; }
+uint32_t browserood_is_dark(void) { return 0; }

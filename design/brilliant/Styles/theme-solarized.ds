@@ -1,5 +1,5 @@
-// Solarized, for the Themes proposal.
-color.window { $default: #002B36, light: #FDF6E3 }
+// Solarized: github.com/altercation/solarized. Shades between its own are ours.
+color.window { $default: #002B36, light: #EEE8D5 }
 color.window.frosted { $default: #073642, light: #FDF6E3 }
 color.window.edge { $default: #586E75, light: #CCC4AE }
 color.row { $default: #073642, light: #EEE8D5 }
@@ -10,9 +10,9 @@ color.divider { $default: #00212B, light: #B8B19C }
 color.divider.picker { $default: #00212B, light: #B8B19C }
 color.text.strong { $default: #FDF6E3, light: #073642 }
 color.text.primary { $default: #EEE8D5, light: #073642 }
-color.text.secondary { $default: #93A1A1, light: #586E75 }
-color.text.disabled { $default: #93A1A1, light: #586E75 }
-color.text.host { $default: #93A1A1, light: #586E75 }
+color.text.secondary { $default: #93A1A1, light: #52676E }
+color.text.disabled { $default: #93A1A1, light: #52676E }
+color.text.host { $default: #93A1A1, light: #52676E }
 color.accent { $default: #14505F, light: #DDD6C1 }
 color.focus { $default: #268BD2, light: #268BD2 }
 color.switch.on { $default: #268BD2, light: #268BD2 }

@@ -149,6 +149,14 @@ void browserood_start_at_login(uint32_t on) {
     }
 }
 
+// 1 when macOS is set to dark. Automatic counts as what it is now.
+uint32_t browserood_is_dark(void) {
+    @autoreleasepool {
+        NSString *style = [NSUserDefaults.standardUserDefaults persistentDomainForName:NSGlobalDomain][@"AppleInterfaceStyle"];
+        return [style isKindOfClass:NSString.class] && [style caseInsensitiveCompare:@"Dark"] == NSOrderedSame;
+    }
+}
+
 // Writes the pointer's x and y in points from the primary display's bottom left. Returns 1.
 uint32_t browserood_pointer(float *xy, size_t n) {
     if (!xy || n < 2) return 0;

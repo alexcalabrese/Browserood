@@ -1,0 +1,188 @@
+/// The colour themes. The numbers are the ones in design/brilliant/Styles/theme-*.ds: change both.
+namespace themes
+
+@derive(Copy, Eq, Show) pub enum Theme { Browserood, Blood, Raycast, Linear, Catppuccin, Nord, Gruvbox, Solarized, Dracula }
+
+/// In the order the preferences show them.
+pub const ALL: [Theme; 9] = [.Browserood, .Blood, .Raycast, .Linear, .Catppuccin, .Nord, .Gruvbox, .Solarized, .Dracula]
+
+/// Whether the app is light or dark. System follows the computer's setting.
+@derive(Copy, Eq, Show) pub enum Scheme { System, Light, Dark }
+
+/// The colours of a theme, as 0xRRGGBB.
+@derive(Eq, Show) pub struct Colours {
+    pub window: u32
+    /// The picker, the cards and the tab bar.
+    pub raised: u32
+    /// Around the picker, where the system doesn't draw an edge.
+    pub edge: u32
+    pub row: u32
+    /// A card being dragged or focused.
+    pub held: u32
+    pub control: u32
+    pub control_edge: u32
+    pub strong: u32
+    pub text: u32
+    pub dim: u32
+    /// The app that Enter opens.
+    pub accent: u32
+    /// Text on `accent`.
+    pub selected: u32
+    pub focus: u32
+    pub switch_on: u32
+    /// A second bright colour, for the small picture of the theme.
+    pub glow: u32
+    /// Behind the preview.
+    pub shade: u32
+    /// Lines and the selected tab, mixed thinly into what's below.
+    pub overlay: u32
+}
+
+/// The name on screen, and in the saved state.
+pub fn Theme.name(t: Theme) -> str {
+    match t {
+        .Browserood => "Browserood"
+        .Blood => "Blood"
+        .Raycast => "Raycast"
+        .Linear => "Linear"
+        .Catppuccin => "Catppuccin"
+        .Nord => "Nord"
+        .Gruvbox => "Gruvbox"
+        .Solarized => "Solarized"
+        .Dracula => "Dracula"
+    }
+}
+
+/// The theme called `name`. One this version doesn't know is the app's own.
+pub fn named(name: str) -> Theme {
+    for t in ALL {
+        if t.name() == name { return t }
+    }
+    .Browserood
+}
+
+pub fn Scheme.name(s: Scheme) -> str {
+    match s {
+        .System => "System"
+        .Light => "Light"
+        .Dark => "Dark"
+    }
+}
+
+pub fn scheme_named(name: str) -> Scheme {
+    match name {
+        "Light" => .Light
+        "Dark" => .Dark
+        _ => .System
+    }
+}
+
+pub fn Theme.has_light(t: Theme) -> bool { t != .Dracula }
+
+/// Whether `t` is dark under `scheme`, when the system is set to dark or not. A theme without light
+/// colours always is.
+pub fn Theme.is_dark(t: Theme, scheme: Scheme, system_dark: bool) -> bool {
+    match scheme {
+        .System => system_dark || !t.has_light()
+        .Light => !t.has_light()
+        .Dark => true
+    }
+}
+
+pub fn Theme.colours(t: Theme, dark: bool) -> Colours { if dark { t.dark_colours() } else { t.light_colours() } }
+
+fn Theme.dark_colours(t: Theme) -> Colours {
+    match t {
+        .Browserood => Colours {
+            window: 0x12101c, raised: 0x211d30, edge: 0x494362, row: 0x2a263c, held: 0x3f3959, control: 0x332e49
+            control_edge: 0x514a6d, strong: 0xffffff, text: 0xe5e2ef, dim: 0xada7c2, accent: 0x3a3356, selected: 0xffffff
+            focus: 0x3b82f6, switch_on: 0x2f74ea, glow: 0x8b7cf6, shade: 0x000000, overlay: 0xffffff
+        }
+        .Blood => Colours {
+            window: 0x0a0a0a, raised: 0x161616, edge: 0x404040, row: 0x1c1c1c, held: 0x2c2c2c, control: 0x262626
+            control_edge: 0x444444, strong: 0xffffff, text: 0xe6e6e6, dim: 0xa2a2a2, accent: 0xa8172d, selected: 0xffffff
+            focus: 0xf0384f, switch_on: 0xc41c35, glow: 0xfff3ec, shade: 0x000000, overlay: 0xffffff
+        }
+        .Raycast => Colours {
+            window: 0x111111, raised: 0x1c1c1c, edge: 0x454545, row: 0x232323, held: 0x3a3a3a, control: 0x2d2d2d
+            control_edge: 0x4a4a4a, strong: 0xffffff, text: 0xe6e6e6, dim: 0xa8a8a8, accent: 0x303030, selected: 0xffffff
+            focus: 0x5b9df5, switch_on: 0x3f82e0, glow: 0xff6363, shade: 0x000000, overlay: 0xffffff
+        }
+        .Linear => Colours {
+            window: 0x0e1012, raised: 0x17191c, edge: 0x3a3d45, row: 0x1d1f23, held: 0x30333a, control: 0x26282e
+            control_edge: 0x41444d, strong: 0xf7f8f8, text: 0xd0d6e0, dim: 0x969ba5, accent: 0x282b32, selected: 0xf7f8f8
+            focus: 0x7a84e8, switch_on: 0x5e6ad2, glow: 0xb5baf0, shade: 0x000000, overlay: 0xffffff
+        }
+        .Catppuccin => Colours {
+            window: 0x181825, raised: 0x1e1e2e, edge: 0x585b70, row: 0x313244, held: 0x45475a, control: 0x45475a
+            control_edge: 0x585b70, strong: 0xcdd6f4, text: 0xcdd6f4, dim: 0xa6adc8, accent: 0x45475a, selected: 0xcdd6f4
+            focus: 0xcba6f7, switch_on: 0xcba6f7, glow: 0x89b4fa, shade: 0x11111b, overlay: 0xcdd6f4
+        }
+        .Nord => Colours {
+            window: 0x2e3440, raised: 0x3b4252, edge: 0x4c566a, row: 0x3b4252, held: 0x4c566a, control: 0x434c5e
+            control_edge: 0x4c566a, strong: 0xeceff4, text: 0xe5e9f0, dim: 0xd8dee9, accent: 0x4c566a, selected: 0xeceff4
+            focus: 0x88c0d0, switch_on: 0x88c0d0, glow: 0xb48ead, shade: 0x242933, overlay: 0xe5e9f0
+        }
+        .Gruvbox => Colours {
+            window: 0x282828, raised: 0x32302f, edge: 0x665c54, row: 0x3c3836, held: 0x504945, control: 0x504945
+            control_edge: 0x665c54, strong: 0xfbf1c7, text: 0xebdbb2, dim: 0xbdae93, accent: 0x504945, selected: 0xfbf1c7
+            focus: 0xfe8019, switch_on: 0xfe8019, glow: 0xb8bb26, shade: 0x1d2021, overlay: 0xebdbb2
+        }
+        .Solarized => Colours {
+            window: 0x002b36, raised: 0x073642, edge: 0x586e75, row: 0x073642, held: 0x0e4655, control: 0x0b4250
+            control_edge: 0x586e75, strong: 0xfdf6e3, text: 0xeee8d5, dim: 0x93a1a1, accent: 0x14505f, selected: 0xfdf6e3
+            focus: 0x268bd2, switch_on: 0x268bd2, glow: 0x2aa198, shade: 0x00212b, overlay: 0xeee8d5
+        }
+        .Dracula => Colours {
+            window: 0x21222c, raised: 0x282a36, edge: 0x6272a4, row: 0x343746, held: 0x44475a, control: 0x44475a
+            control_edge: 0x6272a4, strong: 0xf8f8f2, text: 0xf8f8f2, dim: 0xbfc4d9, accent: 0x44475a, selected: 0xf8f8f2
+            focus: 0xbd93f9, switch_on: 0xbd93f9, glow: 0xff79c6, shade: 0x191a21, overlay: 0xf8f8f2
+        }
+    }
+}
+
+fn Theme.light_colours(t: Theme) -> Colours {
+    match t {
+        .Browserood => Colours {
+            window: 0xf3f1fa, raised: 0xffffff, edge: 0xccc7dd, row: 0xeae7f4, held: 0xdad5ea, control: 0xffffff
+            control_edge: 0xccc7dd, strong: 0x15121f, text: 0x2c2839, dim: 0x5f5a72, accent: 0xe4dff5, selected: 0x15121f
+            focus: 0x2563eb, switch_on: 0x2563eb, glow: 0x8b7cf6, shade: 0xb8b2cc, overlay: 0x15121f
+        }
+        .Blood => Colours {
+            window: 0xf2f2f2, raised: 0xffffff, edge: 0xcccccc, row: 0xeaeaea, held: 0xdadada, control: 0xffffff
+            control_edge: 0xcccccc, strong: 0x0a0a0a, text: 0x262626, dim: 0x5c5c5c, accent: 0xb0182e, selected: 0xffffff
+            focus: 0xb0182e, switch_on: 0xb0182e, glow: 0xfff3ec, shade: 0xb5b5b5, overlay: 0x0a0a0a
+        }
+        .Raycast => Colours {
+            window: 0xf4f4f4, raised: 0xffffff, edge: 0xcdcdcd, row: 0xebebeb, held: 0xdadada, control: 0xffffff
+            control_edge: 0xcdcdcd, strong: 0x111111, text: 0x2b2b2b, dim: 0x616161, accent: 0xe2e2e2, selected: 0x111111
+            focus: 0x1f6fe0, switch_on: 0x1f6fe0, glow: 0xff6363, shade: 0xb5b5b5, overlay: 0x111111
+        }
+        .Linear => Colours {
+            window: 0xf6f7f8, raised: 0xffffff, edge: 0xcfd2d8, row: 0xecedf0, held: 0xdcdee4, control: 0xffffff
+            control_edge: 0xcfd2d8, strong: 0x16181b, text: 0x2e3138, dim: 0x5f636b, accent: 0xe2e4ee, selected: 0x16181b
+            focus: 0x5e6ad2, switch_on: 0x5e6ad2, glow: 0xa5adf0, shade: 0xb9bdc7, overlay: 0x16181b
+        }
+        .Catppuccin => Colours {
+            window: 0xe6e9ef, raised: 0xeff1f5, edge: 0xbcc0cc, row: 0xe6e9ef, held: 0xccd0da, control: 0xe6e9ef
+            control_edge: 0xbcc0cc, strong: 0x4c4f69, text: 0x4c4f69, dim: 0x5c5f77, accent: 0xccd0da, selected: 0x4c4f69
+            focus: 0x8839ef, switch_on: 0x8839ef, glow: 0xea76cb, shade: 0xacb0be, overlay: 0x4c4f69
+        }
+        .Nord => Colours {
+            window: 0xe5e9f0, raised: 0xeceff4, edge: 0xc2cad8, row: 0xe5e9f0, held: 0xd8dee9, control: 0xe5e9f0
+            control_edge: 0xc2cad8, strong: 0x2e3440, text: 0x3b4252, dim: 0x4c566a, accent: 0xd8dee9, selected: 0x2e3440
+            focus: 0x5e81ac, switch_on: 0x5e81ac, glow: 0x88c0d0, shade: 0xb8c2d2, overlay: 0x3b4252
+        }
+        .Gruvbox => Colours {
+            window: 0xfbf1c7, raised: 0xf2e5bc, edge: 0xbdae93, row: 0xebdbb2, held: 0xd5c4a1, control: 0xebdbb2
+            control_edge: 0xbdae93, strong: 0x282828, text: 0x3c3836, dim: 0x665c54, accent: 0xd5c4a1, selected: 0x282828
+            focus: 0xaf3a03, switch_on: 0xaf3a03, glow: 0x79740e, shade: 0xa89984, overlay: 0x3c3836
+        }
+        .Solarized => Colours {
+            window: 0xeee8d5, raised: 0xfdf6e3, edge: 0xccc4ae, row: 0xeee8d5, held: 0xddd6c1, control: 0xeee8d5
+            control_edge: 0xccc4ae, strong: 0x073642, text: 0x073642, dim: 0x52676e, accent: 0xddd6c1, selected: 0x073642
+            focus: 0x268bd2, switch_on: 0x268bd2, glow: 0xb58900, shade: 0xb8b19c, overlay: 0x073642
+        }
+        .Dracula => t.dark_colours()
+    }
+}

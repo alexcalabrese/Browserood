@@ -28,8 +28,8 @@ and `Styles/default.ds` holds the tokens. Follow https://brilliant.design/docs f
   component.
 - **Bind every value.** Colours, spacing, radii, strokes and sizes use tokens, and text uses a
   `typography.ui.*` style. Add a missing token to `default.ds` instead of typing a value.
-- **Themes are modes.** The app is dark only, so design in `theme(dark)`. Never draw separate
-  components for light.
+- **Themes are modes.** The app has light and dark, so check both `theme(light)` and `theme(dark)`.
+  Never draw separate components for light.
 - **Use auto layout** for anything that grows, such as app names and lists.
 - **Keep proposals apart.** Draw them on their own canvas. Change the screens in `main.bl` when the
   app changes, in the same PR.
