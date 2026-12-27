@@ -1,0 +1,23 @@
+Source: 5eb04b4 (app code). Blood 0.0.25 (#e480e909), Apple clang 17.0.0, macOS 15.8.5 arm64.
+blood check --frozen: ok. blood lint: 0 findings. blood test: 117 passed, 0 failed.
+CI on 5eb04b4, Windows, Linux and macOS passed: https://github.com/alexcalabrese/Browserood/actions/runs/52185827000
+The CI downloads hold WinSparkle.dll and version.txt (Windows), version.txt (Linux), and the public key, signed (macOS).
+
+Update runs. A test key and a local server; the files are signed by tools/feeds.sh as in a release.
+
+macOS, the real app, at 5eb04b4 with the test key put in:
+  0.1.0 to 0.2.0            installed and started again as 0.2.0
+  one byte changed          refused, stayed 0.1.0
+macOS, the real app, before #7 was merged in:
+  edited feed, other key    refused, stayed 0.1.0
+Linux, the real app, Ubuntu 24.04 arm64 in a container, before #7 was merged in:
+  0.1.0 to 0.2.0            installed and started again as 0.2.0
+  changed, forged           refused, stayed 0.1.0
+  folder can't be written   no Updates row
+Windows, native/win.c and native/win_updates.c in a small test program under Wine, with a stand-in for
+tar.exe, before #7 was merged in. Not the real app, and not real Windows:
+  0.1.0 to 0.2.0            installed and started again as 0.2.0
+  changed, old archive      refused, stayed 0.1.0
+  folder can't be written   updates off
+
+Size: Mac app 4.09 MB (was 2.91). Windows app 5.4 MB, of which WinSparkle.dll is 2.9 MB.

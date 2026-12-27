@@ -6,7 +6,7 @@
 
 ### The browser picker that's there before you blink
 
-**Ready in about 8 ms · Under 3 MB**
+**Ready in about 8 ms · About 4 MB**
 
 For macOS, Windows and Linux
 
@@ -23,7 +23,7 @@ Work links in one browser, personal ones in another? Make Browserood your defaul
 click a link in any app, a small window appears and you choose where it opens.
 
 - **Instant:** the picker is ready about 8 milliseconds after your link arrives.
-- **Tiny:** the whole Mac app is under 3 MB, smaller than many photos.
+- **Tiny:** the whole Mac app is about 4 MB, smaller than many photos.
 - **Easy:** one click or one key, and it opens right where your pointer is.
 - **Yours:** put your apps in any order, give each its own key, and choose from nine themes.
 - **Quiet:** it waits in the background. Its only network request is a daily look for a new version.
@@ -37,7 +37,7 @@ click a link in any app, a small window appears and you choose where it opens.
 
 ## Small and fast
 
-| About 8 ms | 2.9 MB |
+| About 8 ms | 4.1 MB |
 |:---:|:---:|
 | from your link arriving to the picker being drawn | for the whole Mac app |
 
@@ -46,8 +46,8 @@ remembers your apps, so a link has nothing to wait for.
 
 <sub>Measured on a MacBook Pro with M4 Pro and macOS 15.8.5, with Browserood already running: a median of
 6 to 8 ms and at most about 10 ms, over two runs of 33 links. The app you click in and your display add
-a little of their own. The Windows program is 2.3 MB, and the Linux download is 4.4 MB because it brings
-a graphics library. [All the numbers](docs/evidence/pr-24/speed.txt).</sub>
+a little of their own. The Mac size includes 1.2 MB for installing updates. The Windows app is 5.4 MB,
+and the Linux download is 4.5 MB because it brings a graphics library. [All the numbers](docs/evidence/pr-24/speed.txt).</sub>
 
 ## How to use it
 
