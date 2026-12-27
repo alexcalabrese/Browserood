@@ -32,7 +32,7 @@
 
 - **Tested source:** <!-- commit SHA; name any uncommitted changes in the build, such as a test harness -->
 - **Environment/build:** <!-- OS version, compiler, Blood version and the build's hash -->
-- **Passed:** <!-- `blood check --frozen`, `blood lint`, `blood test`, `blood build`, CI per platform, and what was seen in the real window. Failures go under Gaps -->
+- **Passed:** <!-- `blood check --frozen`, `blood lint`, `blood test`, `blood build`, CI per platform or why it wasn't needed, and what was seen in the real window. Failures go under Gaps -->
 - **Evidence:** <!-- logs under docs/evidence/pr-N/, with a one-line summary -->
 - **Performance:** <!-- binary size, and idle CPU if the event loop changed. Docs-only: "n/a, no app code". -->
 

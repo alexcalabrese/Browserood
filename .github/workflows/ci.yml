@@ -1,9 +1,9 @@
 name: CI
 
+# Started by hand, to save Actions minutes: gh workflow run ci.yml --ref <branch>
+# AGENTS.md says when.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
