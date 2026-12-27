@@ -1,0 +1,20 @@
+main at 1148a61, macOS 15.8.5, Apple M4 Pro: ms from the link's Apple Event arriving to each step.
+Measured in a copy with time stamps added, already running and hidden. Two runs; each is 3 starts
+with 11 links after the first. The first link after each start is listed apart, from all six starts.
+"First frame presented" is when the app hands its first picture to the system, not when the display
+shows it.
+
+== run A
+window shown             median    5.17  max    9.25   n=33
+first frame presented    median    6.45  max    9.87   n=33
+== run B
+window shown             median    5.64  max    9.76   n=33
+first frame presented    median    8.27  max   10.16   n=33
+
+First link after a start, first frame presented: 42.3 7.8 8.3 8.3 8.1 8.3
+The 42.3 is the first start ever, when the app has no list of apps yet and has to look for them.
+
+Sizes in bytes
+macOS, dist/Browserood.app      2913197  (program 2375728, icon 533962, the rest 3507)
+Windows, browserood.exe         2329088  (CI run 52163268890)
+Linux, browserood-linux.tar.gz  4402944  (as the CI artifact, same run)
