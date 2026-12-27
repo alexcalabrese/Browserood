@@ -335,3 +335,13 @@ color.shade: #000000
 visibility.shade: 0.18
 
 focus: boldness(color(#3B82F6))
+
+// Boards that explain the design, such as References. Not used by the app's own screens.
+typography.ui.heading: { fontSize: font.size.lg, fontWeight: font.weight.firm, lineHeight: font.lineHeight.snug, letterSpacing: font.letterSpacing.normal }
+typography.ui.reading: { fontSize: font.size.lg, fontWeight: font.weight.soft, lineHeight: font.lineHeight.snug, letterSpacing: font.letterSpacing.normal }
+typography.ui.note: { fontSize: font.size.md, fontWeight: font.weight.soft, lineHeight: font.lineHeight.normal, letterSpacing: font.letterSpacing.normal }
+size.board.width: { $type: number, $default: 1836 }
+size.board.content: { $type: number, $default: 1732 }
+size.board.label: { $type: number, $default: 160 }
+size.reference.width: { $type: number, $default: 560 }
+size.reference.height: { $type: number, $default: 350 }
