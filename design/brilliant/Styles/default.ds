@@ -436,3 +436,10 @@ typography.web.serif.phone: { fontSize: font.size.5xl, fontWeight: font.weight.s
 // Each selling point on the landing page has one colour, in its pill and in its number.
 color.web.fast: { $default: #FFC078, light: #9A4E00 }
 color.web.tiny: { $default: #BBAAFF, light: #5B3FC4 }
+
+// The demo video on the landing page. It is 1600 by 992.
+size.web.video.width: { $type: number, $default: 1024 }
+size.web.video.height: { $type: number, $default: 635 }
+size.web.video.phone.width: { $type: number, $default: 338 }
+size.web.video.phone.height: { $type: number, $default: 210 }
+size.web.control: { $type: number, $default: 44 }
