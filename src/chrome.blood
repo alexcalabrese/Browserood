@@ -33,6 +33,9 @@ pub fn folder_of(name: str) -> Option<str> {
     .Some(rest.clone())
 }
 
+/// The app that the row `name` belongs under, or `.None` when it's an app itself.
+pub fn parent_of(name: str) -> Option<str> { if folder_of(name).is_some() { .Some(APP.clone()) } else { .None } }
+
 /// Whether `folder` is a plain name: it comes from a file that others can write.
 fn is_plain(folder: str) -> bool {
     if folder.is_empty() || folder == "." || folder == ".." { return false }

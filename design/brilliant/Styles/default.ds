@@ -443,3 +443,8 @@ size.web.video.height: { $type: number, $default: 635 }
 size.web.video.phone.width: { $type: number, $default: 338 }
 size.web.video.phone.height: { $type: number, $default: 210 }
 size.web.control: { $type: number, $default: 44 }
+
+// A switch that can't be used because its group is off, and the arrow that folds a group.
+visibility.stuck: 0.35
+visibility.stuck.thumb: 0.4
+size.arrow: 26

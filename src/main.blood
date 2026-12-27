@@ -553,6 +553,7 @@ fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Nee
             if now != app.found {
                 app.found = move now
                 s.rows = picker.rows(app.state, app.found)
+                s.all_off = app.state.all_off()
                 scene.invalidate()
                 continue
             }
