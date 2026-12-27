@@ -23,7 +23,8 @@ open /Applications/Browserood.app
 
 The first launch asks to make it your default browser. You can also do that later: click the
 globe icon in the menu bar and choose Preferences... The order of the apps and their hotkeys are
-there too. To go back, choose another browser in System Settings > Desktop & Dock.
+there too. Until you choose a hotkey, an app has the number of its place in the list, 1 to 9. To go
+back, choose another browser in System Settings > Desktop & Dock.
 
 ## Develop
 

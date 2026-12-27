@@ -67,6 +67,8 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
   installed while the preferences are open.
 - Apps can also be reordered with Alt+Up and Alt+Down. While a hotkey is being set, Backspace clears
   it and Escape keeps the old one.
+- An app without a hotkey of its own answers to its place in the list, 1 to 9. If another listed app
+  has that number as its own hotkey, it stays with that app.
 - A factory reset asks inside the window, not in a separate dialog.
 - There is no update check yet, so the app itself makes no network requests.
 - After Escape or a copy, the app that was in front gets the focus back.

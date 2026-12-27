@@ -50,7 +50,7 @@ pub fn State.new(url: str, s: saved.State, found: [desktop.Found]) -> State {
         for f in found {
             if f.name == name { icon = f.icon.clone() }
         }
-        rows.push(Row { name: name.clone(), hot_code: s.hotkey_of(name), icon })
+        rows.push(Row { name: name.clone(), hot_code: s.key_of(name), icon })
     }
     State { url: url.clone(), rows }
 }

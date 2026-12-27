@@ -62,3 +62,36 @@ test "a broken file is reported" {
     let _ = State.from_text("{\"apps\":") catch { std.json.Bad { .. } => { failed = true; State {} } }
     assert failed
 }
+
+test "apps without a hotkey answer to their place in the list" {
+    let s = three()
+    s.set_hotkey("Firefox", .Some("KeyF"))
+    assert s.key_of("Arc") == .Some("Digit1")
+    assert s.key_of("Firefox") == .Some("KeyF")
+    assert s.key_of("Safari") == .Some("Digit3")
+    assert s.hotkey_of("Arc").is_none()
+    s.reorder("Safari", "Arc")
+    assert s.key_of("Safari") == .Some("Digit1")
+    assert s.key_of("Arc") == .Some("Digit2")
+    assert s.key_of("Unknown").is_none()
+}
+
+test "a number the user gave to an app isn't also another app's place" {
+    let s = three()
+    s.set_hotkey("Safari", .Some("Digit1"))
+    assert s.key_of("Safari") == .Some("Digit1")
+    assert s.key_of("Arc").is_none()
+    assert s.key_of("Firefox") == .Some("Digit2")
+    // An app that's gone keeps its hotkey, but doesn't hold the number.
+    let left: Vec<str> = ["Arc", "Firefox"]
+    s.scanned(left)
+    assert s.key_of("Arc") == .Some("Digit1")
+}
+
+test "only the first nine apps get a number" {
+    let names: Vec<str> = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]
+    let s = State {}
+    s.scanned(names)
+    assert s.key_of("i") == .Some("Digit9")
+    assert s.key_of("j").is_none()
+}

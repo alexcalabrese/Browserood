@@ -86,7 +86,23 @@ pub fn State.listed(s: State) -> Vec<str> {
     move names
 }
 
-/// The hotkey of the app `name`.
+/// The key that opens the app `name` in the picker: its own hotkey, or else its place in the list,
+/// 1 to 9. A number that is another listed app's own hotkey stays with that app.
+pub fn State.key_of(s: State, name: str) -> Option<str> {
+    if s.hotkey_of(name) is .Some(own) { return .Some(own) }
+    let names = s.listed()
+    for i in 0..std.num.min(names.len(), 9) {
+        if names[i] != name { continue }
+        let code = "Digit${i + 1}"
+        for other in names {
+            if s.hotkey_of(other) == .Some(code.clone()) { return .None }
+        }
+        return .Some(code)
+    }
+    .None
+}
+
+/// The hotkey the user gave the app `name`.
 pub fn State.hotkey_of(s: State, name: str) -> Option<str> {
     let .Some(at) = s.index(name) else { return .None }
     s.apps[at].hot_code.clone()
