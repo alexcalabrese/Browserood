@@ -1,0 +1,59 @@
+---
+import { PUBLIC_POSTHOG_PROJECT_TOKEN } from "astro:env/client";
+import { links, repo } from "../lib/links";
+---
+
+<footer>
+  <div class="wrap">
+    <div class="muted">
+      <p>Made by <a class="author" href={links.author}>Alex Calabrese</a>.</p>
+      <p>Written in Blood, but not an official Blood project. Licensed under GPL-3.0.</p>
+      <p>{PUBLIC_POSTHOG_PROJECT_TOKEN && "This site counts visits without cookies. "}The app collects nothing.</p>
+    </div>
+    <nav aria-label="Project">
+      <a href={repo} data-track="github" data-place="footer">Source code</a>
+      <a href={links.issues}>Report an issue</a>
+      <a href={links.licence}>Licence</a>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  footer {
+    border-top: 1px solid var(--hair);
+  }
+
+  .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xl);
+    padding-block: var(--3xl);
+  }
+
+  .author {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  nav {
+    display: flex;
+    flex: none;
+    gap: var(--xl);
+  }
+
+  @media (max-width: 860px) {
+    .wrap {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      gap: var(--lg);
+      padding-block: var(--2xl);
+    }
+
+    nav {
+      flex-direction: column;
+      gap: var(--lg);
+    }
+  }
+</style>

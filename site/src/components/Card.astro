@@ -1,0 +1,41 @@
+---
+interface Props {
+  title: string;
+  text: string;
+  id?: string;
+}
+
+const { title, text, id } = Astro.props;
+---
+
+<article class="river" {id}>
+  <div class="picture"><slot /></div>
+  <h3>{title}</h3>
+  <p class="muted">{text}</p>
+</article>
+
+<style>
+  article {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    padding: var(--xl);
+    border: 1px solid var(--hair);
+    border-radius: var(--radius-card);
+    background:
+      linear-gradient(rgb(33 29 48 / 0.8), var(--card) 80%),
+      var(--picture) center / cover;
+    scroll-margin-top: var(--xl);
+  }
+
+  .picture {
+    flex: 1;
+    min-height: 216px;
+    margin-bottom: var(--xl);
+  }
+
+  h3 {
+    margin-bottom: var(--sm);
+  }
+</style>

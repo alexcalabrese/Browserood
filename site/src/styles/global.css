@@ -1,0 +1,191 @@
+/* Tokens from design/brilliant/Styles/default.ds. The page is dark only, like its design. */
+:root {
+  --window: #12101c;
+  --card: #211d30;
+  --control: #332e49;
+  --control-border: #514a6d;
+  --strong: #ffffff;
+  --text: #e5e2ef;
+  --muted: #ada7c2;
+  --link: #f4708a;
+  --action: #c9304a;
+  --fast: #ffc078;
+  --tiny: #bbaaff;
+  --hair: rgb(255 255 255 / 0.12);
+
+  --xs: 5px;
+  --sm: 6.5px;
+  --md: 9px;
+  --lg: 13px;
+  --xl: 26px;
+  --2xl: 39px;
+  --3xl: 52px;
+  --4xl: 78px;
+  --5xl: 104px;
+  --6xl: 130px;
+
+  --radius-row: 9.75px;
+  --radius-card: 16px;
+  --side: clamp(26px, 7.2vw, 104px);
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--window);
+  color: var(--text);
+  font: 400 1rem/1.375 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+h1,
+h2,
+.stat {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--strong);
+}
+
+h1 {
+  font-size: clamp(3rem, 1.3rem + 6.9vw, 6rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  font-size: clamp(3rem, 2.3rem + 2.7vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+h3,
+.name {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.0125em;
+  color: var(--strong);
+}
+
+.lead {
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:not(.button, .brand):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.link {
+  color: var(--link);
+}
+
+:focus-visible {
+  outline: 2px solid var(--tiny);
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--side);
+}
+
+/* The pixel pattern behind every section. It's drawn at one image pixel per CSS pixel and kept sharp. */
+.retro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.retro::before,
+.retro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.retro::before {
+  background: var(--picture) center / cover;
+  image-rendering: pixelated;
+}
+
+.retro::after {
+  background: var(--fade);
+}
+
+.river {
+  --picture: url("../assets/river.webp");
+}
+
+.glow {
+  --picture: url("../assets/glow.webp");
+  --fade: linear-gradient(
+    var(--window),
+    rgb(18 16 28 / 0.6) 20%,
+    rgb(18 16 28 / 0.6) 80%,
+    var(--window)
+  );
+}
+
+.glow.flip::before {
+  scale: -1 1;
+}
+
+.hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

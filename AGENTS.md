@@ -15,6 +15,8 @@ A Blood package (`package.blood` plus `.blood` files in `src/`).
   once, on the final commit, before merging. Shared code, design and docs need only the local
   checks. Don't add automatic triggers, throwaway ones included, without asking.
 - URLs are untrusted input. Pass them to processes as a separate argument, never through a shell.
+- `site/` is the landing page (Astro, on Cloudflare Workers). After edits there run `npm run build` in it
+  instead of the Blood checks. Publish it only when asked.
 - Pull requests follow `.github/pull_request_template.md`. Screenshots use sample apps only.
 
 ## Design

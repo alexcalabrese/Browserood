@@ -1,0 +1,51 @@
+---
+import { Image } from "astro:assets";
+import blood from "../../../design/brilliant/Assets/logo-blood.png";
+import Icon from "./Icon.astro";
+
+interface Props {
+  kind: "fast" | "tiny" | "blood";
+}
+
+const { kind } = Astro.props;
+---
+
+<span class:list={["pill", kind]}>
+  {kind === "fast" && <Icon name="bolt" height={20} />}
+  {kind === "tiny" && <Icon name="feather" height={20} />}
+  {kind === "blood" && <Image src={blood} alt="" width={22} height={22} densities={[1, 2, 3]} />}
+  <b><slot /></b>
+</span>
+
+<style>
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sm);
+    height: 32px;
+    padding: 0 var(--lg) 0 var(--md);
+    border: 1px solid rgb(255 255 255 / 0.2);
+    border-radius: 99px;
+    background: rgb(18 16 28 / 0.8);
+    font-size: 1rem;
+    line-height: 1.375;
+    white-space: nowrap;
+  }
+
+  .fast {
+    color: var(--fast);
+  }
+
+  .tiny {
+    color: var(--tiny);
+  }
+
+  img {
+    border-radius: 3px;
+  }
+
+  b {
+    font-weight: 600;
+    color: var(--strong);
+  }
+</style>
