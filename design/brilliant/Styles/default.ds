@@ -1,0 +1,337 @@
+ds:v1
+// This is the default system shipped with Brilliant, and a project's own design system starts here.
+// The default design system, carrying Brilliant's own visual identity.
+// Every token below is something your designs reference, so one edit
+// here ripples through the whole project.
+//
+// Comments like this reach the AI as it designs. Brief it the way you'd
+// brief a teammate: the intent behind a value, when to reach for it,
+// and what to avoid.
+//
+// DSL reference: https://brilliant.design/docs/design-system
+
+// Browserood today, from src/picker.blood and src/prefs.blood. The app is dark only, so dark is
+// the default theme. Light is what the ramp mirrors to: nobody has designed it yet.
+modes {
+  theme:         [dark, light]
+  density:       [comfortable, compact]
+  accessibility: [standard, high-contrast, large-text]
+}
+
+// The four colors of the Brilliant mark: a confident blue lead, with
+// magenta, orange, and yellow in support. They are vivid on purpose, so
+// spend them sparingly: one primary action, an accent, a moment of
+// focus. Color earns attention here, it does not fill space.
+primary: boldness(color(#1D4ED8))
+secondary:  boldness(color(#FF3377))
+tertiary:   boldness(color(#FF9900))
+quaternary: boldness(color(#FFDD00))
+
+// Neutral is the workhorse. Black, white, and greys carry nearly every
+// surface, border, and label; hierarchy and depth come from neutral
+// steps, not from hue.
+// The app's greys, darkest first in the default theme. Stops are the exact colours on screen.
+neutral: boldness(color(#6E6D73), transforms: { theme.dark: mirror, accessibility.high-contrast: outward(1) })
+
+// Tailwind's palettes, kept here as utility accents: chart series, data
+// viz, an illustration's exact hue. They are not part of Brilliant's
+// identity: they are for emphasis and data viz. Surfaces and text use the
+// color.* roles below.
+red:      boldness(color(oklch(63.7%, 0.237, 25.331)))
+orange:   boldness(color(oklch(70.5%, 0.213, 47.604)))
+amber:    boldness(color(oklch(76.9%, 0.188, 70.08)))
+yellow:   boldness(color(oklch(79.5%, 0.184, 86.047)))
+lime:     boldness(color(oklch(76.8%, 0.233, 130.85)))
+green:    boldness(color(oklch(72.3%, 0.219, 149.579)))
+emerald:  boldness(color(oklch(69.6%, 0.17,  162.48)))
+teal:     boldness(color(oklch(70.4%, 0.14,  182.503)))
+cyan:     boldness(color(oklch(71.5%, 0.143, 215.221)))
+sky:      boldness(color(oklch(68.5%, 0.169, 237.323)))
+blue:     boldness(color(oklch(62.3%, 0.214, 259.815)))
+indigo:   boldness(color(oklch(58.5%, 0.233, 277.117)))
+violet:   boldness(color(oklch(60.6%, 0.25,  292.717)))
+purple:   boldness(color(oklch(62.7%, 0.265, 303.9)))
+fuchsia:  boldness(color(oklch(66.7%, 0.295, 322.15)))
+pink:     boldness(color(oklch(65.6%, 0.241, 354.308)))
+rose:     boldness(color(oklch(64.5%, 0.246, 16.439)))
+slate:    boldness(color(oklch(55.4%, 0.046, 257.417)))
+gray:     boldness(color(oklch(55.1%, 0.027, 264.364)))
+zinc:     boldness(color(oklch(55.2%, 0.016, 285.938)))
+stone:    boldness(color(oklch(55.3%, 0.013, 58.071)))
+
+// Geometry. Keep spacing and sizing on these scales: consistent rhythm
+// is what makes a layout feel composed. Brilliant runs sharp and precise,
+// so heavy rounding and thick strokes are the exception, not the default.
+// One scale each; the names below say what a step is for.
+spacing: tshirt(number([5, 6.5, 9, 13, 26, 39, 52, 78, 104, 130]), min: { none: 0 })
+radius: tshirt(number([3.25, 6.5, 9.75, 10, 13, 16]), min: { none: 0 }, max: { full: 9999 }, transforms: none)
+stroke.width: boldness(number([0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4]),
+                       min: { none: 0 }, max: { thick: 8, thicker: 16, thickest: 48 })
+visibility:   boldness(number([0.05, 0.10, 0.20, 0.40, 0.50, 0.60, 0.80, 0.90, 0.95]),
+                       min: { invisible: 0 }, max: { opaque: 1 })
+
+// Negative spacing for overlap. Auto layout accepts negative gaps, so
+// these "pull children together" instead of pushing them apart. Reach
+// for them when you want avatars in a stack, a badge biting into a
+// card corner, or content breaking out of its container.
+spacing.overlap.xs:  -2
+spacing.overlap.sm:  -4
+spacing.overlap.md:  -8
+spacing.overlap.lg:  -16
+spacing.overlap.xl:  -24
+spacing.overlap.2xl: -32
+
+// Type pairs two voices. Manrope is the default: a clean, modern
+// workhorse for UI, labels, and body. The serif brings warmth and
+// maturity to editorial moments, headlines, and hero text. A serif
+// headline can anchor a page; a paragraph uses one of the two faces.
+// `$font.family.sans` is an alias of the default, for when you want to
+// name the sans out loud beside `$font.family.serif`: same face, one
+// home. Retint the type by editing `font.family` and both follow.
+// Browserood today, as drawn by src/picker.blood and src/prefs.blood. Dark only.
+// Translucent whites and blacks are stored as the opaque colour they give on screen:
+// the app blends in linear light, so the same alpha here would look darker.
+font.family: "SF Pro"
+font.family.sans:   font.family
+font.family.serif:  "Noto Serif"
+font.family.mono:   "JetBrains Mono"
+
+// font.size opts out of the tshirt default compact shift, shrinking
+// text by mode is a readability regression. Large-text still widens.
+font.size: tshirt(number([10, 11.5, 13, 16, 24, 29, 36, 40, 48, 64, 80, 96, 128]), transforms: { accessibility.large-text: shift(+1) })
+font.weight:        boldness(number([100, 200, 300, 400, 500, 600, 700, 800, 900]))
+font.lineHeight:    looseness(number([1.0, 1.25, 1.375, 1.5, 1.625, 2.0]))
+font.letterSpacing: looseness(number([-0.05, -0.025, -0.0125, 0, 0.025, 0.1]))
+
+// Semantic roles. Build interfaces from these, not from raw palette
+// stops: they re-tint with the brand and flip correctly between light
+// and dark, so a surface stays a surface and text stays legible on its
+// own. Most of a screen lives in these neutrals; the brand roles are
+// the highlights.
+color.surface:                neutral.hint
+color.surface.container:      neutral.faint
+color.surface.container.high: neutral.subtle
+color.on-surface:             neutral.strong
+
+// Interactive states for items sitting on `$color.surface`. Swap the role
+// in for the cursor's feedback: hover for "I see you", pressed for the
+// moment of click, selected for the current row in a nav/menu/list.
+// Disabled state uses `$color.text.disabled` on the muted label/icon
+// while the surface stays at rest, the same pattern apps actually use, no
+// extra background token needed. For items on a deeper container, step
+// one boldness role darker (e.g. `$neutral.subtle` for hover).
+color.surface.hover:          neutral.faint
+color.surface.pressed:        neutral.subtle
+color.surface.selected:       primary.hint
+color.on-surface.selected:    neutral.bold
+
+color.outline:                neutral.mid
+color.outline.variant:        neutral.soft
+
+color.text.primary:   neutral.strong
+color.text.secondary: neutral.bold
+color.text.disabled:  neutral.bold
+color.text.display:           primary.firm
+color.text.display.alt:       secondary.firm
+
+color.primary:        primary.mid
+color.on-primary:             neutral.50
+color.primary.container:      primary.hint
+
+color.secondary:              secondary.mid
+color.on-secondary:           neutral.50
+color.secondary.container:    secondary.hint
+
+color.tertiary:               tertiary.mid
+color.on-tertiary:            neutral.50
+color.tertiary.container:     tertiary.hint
+
+color.quaternary:             quaternary.mid
+color.on-quaternary:          neutral.900     // dark text: yellow is too bright to carry white
+color.quaternary.container:   quaternary.hint
+
+color.success:                green.mid
+color.on-success:             neutral.50
+color.success.container:      green.hint
+
+color.error:          danger.mid
+color.on-error:               neutral.50
+color.error.container:        red.hint
+
+color.warning:                orange.mid
+color.on-warning:             neutral.900     // dark text: orange needs a dark foreground too
+color.warning.container:      orange.hint
+
+color.info:                   blue.mid
+color.on-info:                neutral.50
+color.info.container:         blue.hint
+
+// shadow and glow take absolute colors on purpose: a shadow stays dark
+// whether it falls on a light or dark surface. Shadows are painted with
+// $color.shadow. A brand or neutral role here flips in dark mode and
+// turns the shadow into a glowing halo.
+// Absolute on purpose, like shadows: these stay dark in every theme.
+color.shadow:         #000000
+color.glow:                   neutral.50
+
+// Composites bundle several atoms into one decision: a full heading
+// style, a layered shadow. typography.h1 and shadow.md are those composites,
+// set once instead of re-assembling size, weight, and blur each time.
+typography.display.lg: { fontSize: font.size.6xl, fontWeight: font.weight.bold, lineHeight: 1.1  }
+typography.display.md: { fontSize: 52,            fontWeight: font.weight.bold, lineHeight: 1.1  }
+typography.display.sm: { fontSize: 44,            fontWeight: font.weight.bold, lineHeight: 1.15 }
+
+typography.h1: { fontSize: font.size.3xl, fontWeight: font.weight.bold, lineHeight: 1.2  }
+typography.h2: { fontSize: 30,            fontWeight: font.weight.bold, lineHeight: 1.25 }
+typography.h3: { fontSize: font.size.xl,  fontWeight: font.weight.firm, lineHeight: 1.3  }
+typography.h4: { fontSize: font.size.lg,  fontWeight: font.weight.firm, lineHeight: 1.35 }
+
+typography.body.lg: { fontSize: 18,             fontWeight: font.weight.soft, lineHeight: font.lineHeight.normal }
+typography.body.md: { fontSize: font.size.md,   fontWeight: font.weight.soft, lineHeight: font.lineHeight.normal }
+typography.body.sm: { fontSize: font.size.sm,   fontWeight: font.weight.soft, lineHeight: font.lineHeight.normal }
+
+typography.button:  { fontSize: font.size.sm,   fontWeight: font.weight.firm, lineHeight: font.lineHeight.tight }
+typography.input:   { fontSize: font.size.md,   fontWeight: font.weight.soft, lineHeight: 1.4 }
+typography.label:   { fontSize: font.size.sm,   fontWeight: font.weight.mid,  lineHeight: 1.4 }
+typography.caption: { fontSize: font.size.xs,   fontWeight: font.weight.soft, lineHeight: 1.4 }
+typography.code:    { fontSize: font.size.sm,   fontWeight: font.weight.soft,
+                       lineHeight: font.lineHeight.normal, fontFamily: font.family.mono }
+
+typography.editorial.lg: { fontSize: font.size.6xl, fontWeight: font.weight.bold, lineHeight: 1.1,  fontFamily: font.family.serif }
+typography.editorial.md: { fontSize: 52,            fontWeight: font.weight.bold, lineHeight: 1.1,  fontFamily: font.family.serif }
+typography.editorial.sm: { fontSize: 44,            fontWeight: font.weight.bold, lineHeight: 1.15, fontFamily: font.family.serif }
+
+shadow.2xs: [ drop(y: 1, blur: 0, color: rgba(0, 0, 0, 0.05)) ]
+shadow.xs:  [ drop(y: 1, blur: 1, color: rgba(0, 0, 0, 0.05)) ]
+shadow.sm:  [ drop(y: 1, blur: 2, color: rgba(0, 0, 0, 0.05)) ]
+
+shadow.md: [
+  drop(y: 2, blur: 4, spread: -1, color: rgba(0, 0, 0, 0.06)),
+  drop(y: 4, blur: 6, spread: -1, color: rgba(0, 0, 0, 0.10)),
+]
+
+shadow.lg: [
+  drop(y: 4,  blur: 6,  spread: -2, color: rgba(0, 0, 0, 0.05)),
+  drop(y: 10, blur: 15, spread: -3, color: rgba(0, 0, 0, 0.10)),
+]
+
+shadow.xl: [
+  drop(y: 10, blur: 10, spread: -5, color: rgba(0, 0, 0, 0.04)),
+  drop(y: 20, blur: 25, spread: -5, color: rgba(0, 0, 0, 0.10)),
+]
+
+shadow.2xl:   [ drop(y: 25, blur: 50, spread: -12, color: rgba(0, 0, 0, 0.25)) ]
+shadow.inner: [ drop(y: 2,  blur: 4,                color: rgba(0, 0, 0, 0.06)) ]
+
+// In-app color-picker housekeeping: which palettes stay tucked away and
+// which pin to the top. No effect on what designs or the AI can use.
+hide: red, orange, amber, yellow, lime, green, emerald, teal, cyan, sky,
+      blue, indigo, violet, purple, fuchsia, pink, rose,
+      slate, gray, zinc, stone
+pin:  primary, secondary, tertiary, quaternary,
+      color.primary, color.on-primary,
+      color.secondary, color.on-secondary,
+      color.tertiary, color.on-tertiary,
+      color.quaternary, color.on-quaternary,
+      color.surface, color.surface.container, color.on-surface,
+      color.text.primary, color.text.secondary, color.text.disabled,
+      color.outline, color.outline.variant
+
+color.window:         neutral.hint
+color.window.frosted: neutral.faint
+color.window.edge:    neutral.firm
+// Surfaces, back to front.
+color.divider:        #000000
+color.divider.picker: #111827
+color.text.strong:    neutral.intense
+
+color.text.host:      neutral.bold
+color.accent:         primary.mid
+color.focus: focus.mid
+color.row:            neutral.subtle
+color.row.held:       neutral.mid
+color.control:        neutral.soft
+color.control.border: neutral.mid
+color.danger:         danger.mid
+// Drawn by the system, not by Browserood.
+color.os.close:           #ED6A5E
+color.os.minimise:        #F4BF4F
+color.os.zoom:            #61C454
+color.os.titlebar:        #202020
+color.os.menu.mac:        #646464
+color.os.menu.mac.line:   #7A7A7A
+color.os.menu.win:        #F9F9F9
+color.os.menu.win.line:   #D7D7D7
+color.os.menu.win.text:   #1A1A1A
+// 13 points to the rem, as in Browserosaurus.
+spacing.half:   spacing.sm
+spacing.rem:    spacing.lg
+spacing.double: spacing.xl
+spacing.triple: spacing.2xl
+spacing.hint:   spacing.md
+spacing.button: spacing.xs
+radius.key:     radius.xs
+radius.control: radius.sm
+radius.row:     radius.md
+radius.window:  radius.lg
+font.size.key:   font.size.xs
+font.size.small: font.size.sm
+font.size.body:  font.size.md
+font.size.hero:  font.size.2xl
+font.letterSpacing.body:  0.0535
+font.letterSpacing.small: 0.061
+font.letterSpacing.hero:  0.01
+font.lineHeight.body:     1.154
+typography.ui.key:   { fontSize: font.size.key,   fontWeight: font.weight.bold, lineHeight: font.lineHeight.body, letterSpacing: font.letterSpacing.hero }
+typography.ui.small: { fontSize: font.size.small, fontWeight: font.weight.soft, lineHeight: font.lineHeight.body, letterSpacing: font.letterSpacing.small }
+typography.ui.body:  { fontSize: font.size.body,  fontWeight: font.weight.soft, lineHeight: font.lineHeight.body, letterSpacing: font.letterSpacing.body }
+typography.ui.title: { fontSize: font.size.body,  fontWeight: font.weight.firm, lineHeight: font.lineHeight.body, letterSpacing: font.letterSpacing.body }
+typography.ui.hero:  { fontSize: font.size.hero,  fontWeight: font.weight.soft, lineHeight: font.lineHeight.body, letterSpacing: font.letterSpacing.hero }
+
+// Roles read these stops in dark: hint 950, faint 900, subtle 800, soft 700, mid 500, firm 400,
+// bold 300, strong 200, intense 100.
+// In dark, roles read these stops: hint 900 (window), faint 800 (frosted), subtle 700 (row),
+// soft 600 (control), mid 500 (border), firm 300 (window edge), bold 200, strong 100, intense 50 (text).
+neutral.950: #25232F
+neutral.900: #2D2B3A
+neutral.800: #3B3A47
+neutral.700: #4D4C55
+neutral.600: #56555C
+neutral.500: #6E6D73
+neutral.400: #7F7E84
+neutral.300: #8E8D91
+neutral.200: #B4B7BD
+neutral.100: #D1D5DB
+
+danger:  boldness(color(#B91C1C))
+
+// Laid over a surface at visibility.overlay: a hovered picker row, the selected tab.
+color.overlay:        neutral.intense
+visibility.overlay:   0.25
+
+// Fixed sizes, named after what they size.
+size.picker.width:   { $type: number, $default: 250 }
+size.picker.height:  { $type: number, $default: 200 }
+size.picker.row:     { $type: number, $default: 39 }
+size.picker.bar:     { $type: number, $default: 32 }
+size.picker.icon:    { $type: number, $default: 19.5 }
+size.keycap:         { $type: number, $default: 19 }
+size.prefs.width:    { $type: number, $default: 600 }
+size.prefs.height:   { $type: number, $default: 500 }
+size.prefs.row:      { $type: number, $default: 52 }
+size.prefs.label:    { $type: number, $default: 200 }
+size.icon:           { $type: number, $default: 26 }
+size.hotkey.width:   { $type: number, $default: 39 }
+size.hotkey.height:  { $type: number, $default: 26 }
+size.divider:        { $type: number, $default: 1 }
+size.os.titlebar:    { $type: number, $default: 30 }
+size.os.light:       { $type: number, $default: 12 }
+size.os.menu:        { $type: number, $default: 212 }
+typography.ui.section: { fontSize: font.size.xl, fontWeight: font.weight.firm, lineHeight: font.lineHeight.body, letterSpacing: font.letterSpacing.hero }
+
+neutral.50:  #FFFFFF
+// Black laid over a surface at visibility.shade: the preferences header, a keycap.
+color.shade: #000000
+visibility.shade: 0.18
+
+focus: boldness(color(#3B82F6))

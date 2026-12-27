@@ -9,3 +9,6 @@
 *.exp
 *.o
 *.obj
+# Brilliant rebuilds these
+/design/**/.brilliant/
+/design/**/.thumbs/
