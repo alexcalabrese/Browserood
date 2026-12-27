@@ -159,7 +159,7 @@ marked † was found in Blood 0.0.25's `ui`, so expect a small native shim for e
 | Open in the background | `open --background` | No general equivalent | No general equivalent |
 | Tray † | `NSStatusItem` | `Shell_NotifyIcon` | Not yet: StatusNotifierItem over D-Bus; some desktops need an extension |
 | Place the picker at the pointer | Yes | Yes | X11 yes; Wayland no, it doesn't tell where the pointer is |
-| Package | Signed `.app` | Installer | A `.tar.gz` for now; `.deb`, AppImage or similar later |
+| Package | A `.dmg`, without a paid signature for now | The `.exe` for now; an installer later | A `.tar.gz` for now; `.deb`, AppImage or similar later |
 
 The catalogue needs an identifier per platform, because Browserosaurus knows only macOS app names.
 

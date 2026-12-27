@@ -29,7 +29,7 @@ click a link in any app, a small window appears and you choose where it opens.
 - **Quiet:** it waits in the background, and makes no network requests of its own.
 
 > [!NOTE]
-> Browserood is young. It works on all three systems, but there is no installer or automatic update yet.
+> Browserood is young. It works on all three systems, but it doesn't update itself yet.
 
 ## Small and fast
 
@@ -76,38 +76,33 @@ Dracula is dark only.
 
 ## Install
 
+| Your computer | Download |
+|---|---|
+| **Mac** with Apple Silicon, macOS 15 or later | [Browserood-macOS.dmg](https://github.com/alexcalabrese/Browserood/releases/latest/download/Browserood-macOS.dmg) |
+| **Windows** 10 or 11, x86-64 | [Browserood-Windows.exe](https://github.com/alexcalabrese/Browserood/releases/latest/download/Browserood-Windows.exe) |
+| **Linux**, x86-64 | [Browserood-Linux.tar.gz](https://github.com/alexcalabrese/Browserood/releases/latest/download/Browserood-Linux.tar.gz) |
+
+> [!IMPORTANT]
+> Your Mac or PC will warn you the first time. Browserood isn't signed yet, because that needs a paid
+> certificate. The steps below show how to allow it, once.
+
 ### macOS
 
-You need macOS 15 or later on Apple Silicon, and Xcode or its Command Line Tools, 16.3 or later.
-
-1. Install [Blood](https://github.com/anomalyco/blood), the language Browserood is written in:
-
-   ```sh
-   curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/v0.0.25/tools/install/install.sh | sh -s -- --version 0.0.25
-   export PATH="$HOME/.blood/bin:$PATH"
-   ```
-
-2. In this project's folder, build the app, install it and open it:
-
-   ```sh
-   tools/bundle-mac.sh &&
-     cp -R dist/Browserood.app /Applications/ &&
-     touch /Applications/Browserood.app &&
-     open /Applications/Browserood.app
-   ```
-
-3. Say yes when it asks to be your default browser.
+1. Open the download and drag Browserood onto Applications.
+2. Open Browserood from Applications. macOS says it can't check it: click **Done**.
+3. Go to System Settings > Privacy & Security, scroll down to the message about Browserood, and click
+   **Open Anyway**. Confirm, and enter your password if asked.
+4. Say yes when Browserood asks to be your default browser.
 
 For Preferences, click the drop icon in the menu bar.
 
 <details>
 <summary><b>Update, fix or remove it</b></summary>
 
-- **Update:** quit Browserood from the menu bar, then repeat step 2.
-- **`blood: command not found`:** your terminal doesn't know where Blood is. Add it for good with
-  `echo 'export PATH="$HOME/.blood/bin:$PATH"' >> ~/.zshrc`, then open a new terminal.
-- **The old icon is still there:** macOS keeps a copy. `touch /Applications/Browserood.app` refreshes
-  it. If that isn't enough, log out and back in.
+- **Update:** quit Browserood from the menu bar, then install the new download over it. macOS may ask you
+  to allow it again.
+- **The old icon is still there:** macOS keeps a copy. Run `touch /Applications/Browserood.app` in
+  Terminal, or log out and back in.
 - **Remove:** choose another browser in System Settings > Desktop & Dock, quit Browserood, and delete it
   from Applications.
 
@@ -115,21 +110,18 @@ For Preferences, click the drop icon in the menu bar.
 
 ### Windows
 
-You need Windows 10 or 11 on x86-64.
-
-1. Download `browserood-windows` from the latest successful
-   [CI run](https://github.com/alexcalabrese/Browserood/actions/workflows/ci.yml).
-2. Put `browserood.exe` where it can stay, then start it. It isn't signed, so Windows may warn about it.
+1. Put the download where it can stay, such as a folder of its own, then open it.
+2. If Windows says it protected your PC, click **More info**, then **Run anyway**.
 3. Choose Browserood as your default browser on the Settings page that opens.
 
 For Preferences, right-click the drop icon in the tray.
 
 <details>
-<summary><b>Build, fix or remove it</b></summary>
+<summary><b>Update, fix or remove it</b></summary>
 
-- **Build it yourself:** run `blood build browserood.main -o browserood.exe`, then
-  `tools/icon-windows.ps1 browserood.exe` to give the file its icon.
-- **VCRUNTIME140.dll is missing:** install Microsoft's Visual C++ Redistributable.
+- **Update:** quit Browserood from the tray, then replace the file with the new download.
+- **VCRUNTIME140.dll is missing:** install Microsoft's
+  [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
 - **Start with Windows:** turn it on in Preferences. Without it, a link still starts Browserood when
   needed.
 - **Remove:** choose another default browser, quit Browserood from the tray, and delete the file and its
@@ -146,30 +138,27 @@ For Preferences, right-click the drop icon in the tray.
 
 ### Linux
 
-It's built for x86-64 on Ubuntu 24.04, so an older system may not run it. You also need a Vulkan driver:
-if you have none, install `mesa-vulkan-drivers`.
-
-1. Download `browserood-linux` from the latest successful
-   [CI run](https://github.com/alexcalabrese/Browserood/actions/workflows/ci.yml).
-2. Unpack it and start it:
+1. In the folder with the download, unpack it and start it:
 
    ```sh
-   tar -xzf browserood-linux.tar.gz -C ~/.local/share
+   mkdir -p ~/.local/share
+   tar -xzf Browserood-Linux.tar.gz -C ~/.local/share
    ~/.local/share/browserood-linux/browserood
    ```
 
-3. In the window that opens, click the button that makes it your default browser.
+2. In the window that opens, click the button that makes it your default browser.
 
-For Preferences, start Browserood from your app launcher. There is no tray icon yet.
+It's built on Ubuntu 24.04, so an older system may not run it. It needs a Vulkan driver: if you have none,
+install `mesa-vulkan-drivers`. For Preferences, start Browserood from your app launcher. There is no tray
+icon yet.
 
 <details>
-<summary><b>Good to know, build or remove it</b></summary>
+<summary><b>Good to know, or remove it</b></summary>
 
 - **Wayland:** the picker opens in the middle of the screen, because apps can't see where the pointer is.
 - **Restore the last link, or quit:** right-click Browserood in the app launcher.
 - **Start with your session:** turn it on in Preferences. Without it, a link still starts Browserood when
   needed.
-- **Build it yourself:** run `tools/bundle-linux.sh`.
 - **Remove:** choose another default browser, quit Browserood, and delete
   `~/.local/share/browserood-linux`, `~/.local/share/applications/browserood.desktop`,
   `~/.local/share/icons/hicolor/scalable/apps/browserood.svg`,
@@ -179,7 +168,15 @@ For Preferences, start Browserood from your app launcher. There is no tray icon 
 
 ## Develop
 
-Install the Blood version pinned in [package.blood](package.blood), then:
+Browserood is written in [Blood](https://github.com/anomalyco/blood). Install the version pinned in
+[package.blood](package.blood). On macOS and Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/v0.0.25/tools/install/install.sh | sh -s -- --version 0.0.25
+export PATH="$HOME/.blood/bin:$PATH"   # add this line to ~/.zshrc or ~/.bashrc to keep it
+```
+
+Then, in this project's folder:
 
 ```sh
 blood check                        # types and ownership
@@ -197,6 +194,17 @@ blood run -- https://example.com   # shows the picker once
 | Windows 10/11, x86-64 | Clang and `lld-link`, plus Visual Studio Build Tools with the C++ workload and a Windows SDK. Blood calls this target experimental. |
 
 To use another compiler, set `BLOOD_CC` to its path.
+
+To build what people download:
+
+| System | Command | Result |
+|---|---|---|
+| macOS | `tools/dmg-mac.sh` | `dist/Browserood-macOS.dmg`, and the app itself in `dist` |
+| Windows | `blood build browserood.main -o browserood.exe`, then `tools/icon-windows.ps1 browserood.exe` | `browserood.exe`, with its icon |
+| Linux | `tools/bundle-linux.sh` | `dist/browserood-linux.tar.gz` |
+
+To release a version, raise it in `package.blood` and `src/prefs.blood`, start CI by hand, and run
+`tools/release.sh` once it passes. That makes a draft on GitHub, which you publish there.
 
 - [docs/spec.md](docs/spec.md): how Browserood should behave, and how it works on each system.
 - [design/brilliant](design/brilliant): the design, made in [Brilliant](https://brilliant.design).

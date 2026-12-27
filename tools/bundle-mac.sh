@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds dist/Browserood.app. macOS sends links only to an app bundle, not to a bare binary.
-# The signature is ad hoc: fine on this Mac, not for giving the app to others.
+# The signature is ad hoc: fine on this Mac, but on others macOS asks people to allow the app once.
 set -eu
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/^ *version: "\(.*\)"$/\1/p' package.blood)

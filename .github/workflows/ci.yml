@@ -75,4 +75,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: browserood-linux, path: dist/browserood-linux.tar.gz }
       - if: runner.os == 'macOS'
-        run: tools/bundle-mac.sh
+        run: tools/dmg-mac.sh
+      - if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with: { name: browserood-macos, path: dist/Browserood-macOS.dmg }
