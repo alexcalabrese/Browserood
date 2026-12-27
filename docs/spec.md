@@ -77,7 +77,7 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
 
 `native/mac.m` takes links, shows the menu bar icon and asks for the default browser;
 `src/system.blood` declares it. Only the app bundle stays in the background. A bare binary shows the
-picker once and exits, which is also what Linux does for now, through `native/stub.c`.
+picker once and exits.
 
 ## Background on Windows
 
@@ -91,6 +91,28 @@ picker once and exits, which is also what Linux does for now, through `native/st
 - The app registers itself for the current user only, the first time it runs or when asked in the
   preferences, and then opens its page in Settings. Windows doesn't let an app make itself the default.
 - Alt opens the link normally, because Windows has no general way to open in the background.
+
+## Background on Linux
+
+`native/linux.c` keeps one running copy, starts browsers and deals with X11. `src/linux.blood` does the
+rest with files, by the freedesktop.org rules.
+
+- A new copy gives its link to the one already running through a socket in `$XDG_RUNTIME_DIR`, and
+  exits once that copy says it took it. If that copy ends first, the new one takes its place. Without
+  that folder there's no background copy: each start shows its window once and exits.
+- There's no tray icon yet. The launcher entry offers Restore, Preferences and Quit instead, as
+  `--restore`, `--preferences` and `--quit`. Started without a link, the app shows its preferences.
+- The first launch adds the app's own entry to `~/.local/share/applications`. It doesn't become the
+  default browser by itself, because Linux wouldn't ask the user: that waits for the button.
+- The button uses `xdg-mime`, and `xdg-settings` only if that fails. Outside the big desktops,
+  `xdg-settings` moves the `MimeType` line of the entry out of its group.
+- Browsers are the entries that open https links and are in the catalogue, from the system, Flatpak
+  and Snap. Icons are PNG files only.
+- On X11 the app asks the window manager for no frame and for the keyboard. On Wayland it takes the
+  keyboard for the picker if the desktop has layer-shell, as Sway does. There, clicking elsewhere may
+  not hide the picker; Escape does. Without layer-shell, as on GNOME, the desktop decides where the
+  picker opens and whether it stays on top.
+- Alt opens the link normally, as on Windows.
 
 ## Hotkeys
 
@@ -108,13 +130,13 @@ marked † was found in Blood 0.0.25's `ui`, so expect a small native shim for e
 |---|---|---|---|
 | Receive a URL † | `kAEGetURL` Apple Event to an app bundle | URL as a command-line argument | URL as a command-line argument (`%u`) |
 | Reach the running copy | Handled by the system | `WM_COPYDATA` to its hidden window | Unix socket |
-| Become the default browser † | Ask through `NSWorkspace` | Register in the registry, then open Settings; Windows makes the user choose | `.desktop` file, then `xdg-settings` |
+| Become the default browser † | Ask through `NSWorkspace` | Register in the registry, then open Settings; Windows makes the user choose | `.desktop` file, then `xdg-mime` |
 | Find browsers | Bundles in the Applications folders | `Software\Clients\StartMenuInternet` in HKLM and HKCU | `.desktop` files that handle `x-scheme-handler/https` |
 | Open a URL | `open -a` | Start the browser's executable | Run the `.desktop` file's `Exec` line |
 | Open in the background | `open --background` | No general equivalent | No general equivalent |
-| Tray † | `NSStatusItem` | `Shell_NotifyIcon` | StatusNotifierItem over D-Bus; some desktops need an extension |
-| Place the picker at the pointer | Yes | Yes | X11 yes; Wayland doesn't let ordinary windows position themselves |
-| Package | Signed `.app` | Installer | `.deb`, AppImage or similar |
+| Tray † | `NSStatusItem` | `Shell_NotifyIcon` | Not yet: StatusNotifierItem over D-Bus; some desktops need an extension |
+| Place the picker at the pointer | Yes | Yes | X11 yes; Wayland no, it doesn't tell where the pointer is |
+| Package | Signed `.app` | Installer | A `.tar.gz` for now; `.deb`, AppImage or similar later |
 
 The catalogue needs an identifier per platform, because Browserosaurus knows only macOS app names.
 

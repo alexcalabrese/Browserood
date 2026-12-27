@@ -73,6 +73,16 @@ fn physical(board: Board, hw: i32) -> Option<str> {
     .None
 }
 
+/// The character a US keyboard types with `ch`'s key alone, when `ch` needs Shift there.
+fn unshifted(ch: u32) -> u32 {
+    let up = ")!@#$%^&*(~|{}<+_>\":?"
+    let base = "0123456789`\\[],=-.';/"
+    for i in 0..up.len() {
+        if up.byte(i).to_u32() == ch { return base.byte(i).to_u32() }
+    }
+    ch
+}
+
 fn from_char(ch: u32) -> Option<str> {
     for k in table() {
         if k.ch == ch { return .Some(k.code.clone()) }
@@ -131,7 +141,7 @@ pub fn Decoder.feed(mut d: Decoder, ev: ui.engine.HostEvent) -> Option<Press> {
     // Tab, Enter, Escape, Space, arrows and function keys keep their own meaning.
     if ch <= 32 || ch == 127 || (ch >= 0xF700 && ch <= 0xF8FF) { return .None }
     if d.board is .Linux {
-        let .Some(code) = from_char(lower(ch)) else { return .None }
+        let .Some(code) = from_char(if shift { unshifted(lower(ch)) } else { lower(ch) }) else { return .None }
         return .Some(Press { code, alt, shift })
     }
     if chord {

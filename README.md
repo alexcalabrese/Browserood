@@ -9,9 +9,9 @@ appears and you choose which browser opens it.
 
 ![The picker, with Firefox selected](docs/evidence/pr-4/selected.png)
 
-> **Status: early.** It works on macOS and Windows, in the background with an icon in the menu
-> bar or the tray. Linux doesn't find or open apps yet. [docs/spec.md](docs/spec.md) has the target
-> behaviour and the build order.
+> **Status: early.** It works on macOS, Windows and Linux, and stays in the background. On
+> macOS and Windows it has an icon in the menu bar or the tray; on Linux not yet.
+> [docs/spec.md](docs/spec.md) has the target behaviour and the build order.
 
 ## Use it on macOS
 
@@ -46,6 +46,27 @@ reg delete HKCU\Software\Clients\StartMenuInternet\Browserood /f
 reg delete HKCU\Software\RegisteredApplications /v Browserood /f
 ```
 
+## Use it on Linux
+
+Download `browserood-linux` from the latest CI run, or build it with `tools/bundle-linux.sh`. It's
+built for x86-64 on Ubuntu 24.04, and an older system may not run it. It needs a Vulkan driver; if you
+have none, install `mesa-vulkan-drivers`.
+
+```sh
+tar -xzf browserood-linux.tar.gz -C ~/.local/share
+~/.local/share/browserood-linux/browserood
+```
+
+That opens the preferences, where a button makes it your default browser. It also adds Browserood to
+your app launcher: start it there for the preferences, or right-click it to restore the last link or
+to quit. It doesn't start with your session, but a link starts it when needed.
+
+On Wayland the picker opens in the middle of the screen, because apps can't see where the pointer is.
+
+To remove it, choose another default browser, quit Browserood, and delete
+`~/.local/share/browserood-linux`, `~/.local/share/applications/browserood.desktop` and
+`~/.config/browserood`.
+
 ## Develop
 
 Install the Blood version pinned in [package.blood](package.blood), then:
@@ -63,7 +84,7 @@ Blood's `ui` package, which needs a recent C compiler:
 | Platform | Needs |
 |---|---|
 | macOS 15+ (Apple Silicon) | Xcode or Command Line Tools 16.3+. Older ones fail on `-std=c23` and `#embed`. |
-| Linux | Clang 19+. To open a window: a Vulkan driver, `wgpu-native` v29, and the development packages for Wayland, XCB, xkbcommon, FreeType, HarfBuzz and Fontconfig. |
+| Linux | Clang 19+. On Ubuntu 24.04, `tools/setup-ubuntu.sh` installs everything. To open a window: a Vulkan driver, `wgpu-native` v29, and the development packages for Wayland, XCB, xkbcommon, FreeType, HarfBuzz and Fontconfig. |
 | Windows 10/11 x86-64 | Clang and `lld-link`, plus Visual Studio Build Tools with the C++ workload and a Windows SDK. Blood calls this target experimental. |
 
 To use a compiler other than the default, set `BLOOD_CC` to its path.

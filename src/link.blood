@@ -68,8 +68,9 @@ pub fn mac_open_args(app: apps.App, url: str, how: How) -> Vec<str> fails { Erro
     move args
 }
 
-/// Arguments for a browser's program on Windows, which has no way to open a link in the background.
-pub fn windows_open_args(app: apps.App, url: str, how: How) -> Vec<str> fails { Error } {
+/// Arguments for a browser's program on Windows and Linux, which have no general way to open a link
+/// in the background.
+pub fn program_args(app: apps.App, url: str, how: How) -> Vec<str> fails { Error } {
     if !is_web(url) { fail .NotWeb }
     let args: Vec<str> = []
     if how.private_window && app.private_arg is .Some(flag) { args.push(flag.clone()) }

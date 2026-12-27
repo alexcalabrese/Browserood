@@ -7,7 +7,8 @@ pub extern service Native {
     fn start() = "browserood_start"
     /// 1 when the app stays in the background, 0 when it shows one link and exits.
     fn resident() -> u32 = "browserood_resident"
-    /// Where the pointer is. 1 when y goes up, 2 when it goes down, 0 when unknown.
+    /// Where the pointer is. 1 when y goes up, 2 when it goes down, 3 when it
+    /// goes down and counts pixels, 0 when unknown.
     fn pointer(mut xy: [f32]) -> u32 = "browserood_pointer"
     fn next_url(mut out: [u8]) -> u64 = "browserood_next_url"
     fn next_command() -> u32 = "browserood_next_command"
@@ -29,8 +30,49 @@ pub extern service Windows {
     fn icon(exe: [u8], side: u32, mut rgba: [u8]) -> u32 = "browserood_icon"
 }
 
+/// What only Linux has. Elsewhere these do nothing.
+pub extern service Linux {
+    /// Gives a command and a link to the copy that's already running. 1 when there is one, so this
+    /// one should exit. Commands are numbered as in `Command`.
+    fn hand_over_to(command: u32, url: [u8]) -> u32 = "browserood_hand_over_to"
+    /// Readable when another copy has something to say, or -1.
+    fn wake_fd() -> i32 = "browserood_wake_fd"
+    /// Has the hidden window `title` show without a frame. X11 only: Wayland adds none.
+    fn frameless(title: [u8]) = "browserood_frameless"
+    /// Raises the window `title` and gives it the keyboard. X11 only.
+    fn activate(title: [u8]) = "browserood_activate"
+    /// Starts a program. `args` are its name and arguments, each ending with a NUL. 1 when it started.
+    fn spawn(args: [u8]) -> u32 = "browserood_spawn"
+}
+
 /// A choice from the menu bar icon.
 @derive(Copy, Eq, Show) pub enum Command { Restore, Quit, Preferences }
+
+/// The command that the launch arguments ask for, and its number. Only Linux uses these: its app
+/// launchers show them as a menu.
+pub fn asked(args: [str]) -> u32 {
+    for arg in args {
+        match arg {
+            "--restore" => return 1
+            "--quit" => return 2
+            _ => {}
+        }
+    }
+    3
+}
+
+/// Starts a program with the arguments after its name. False when it couldn't.
+pub fn spawn(args: [str]) -> bool needs { Linux } {
+    let all: Vec<u8> = []
+    for arg in args {
+        for c in std.bytes.of_str(arg) {
+            if c == 0 { return false }
+            all.push(c)
+        }
+        all.push(0)
+    }
+    Linux.spawn(all) == 1
+}
 
 fn command(raw: u32) -> Option<Command> {
     match raw {

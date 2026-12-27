@@ -1,0 +1,286 @@
+/// Finding browsers and becoming the default one on Linux, by the freedesktop.org rules. It's all
+/// files: `.desktop` entries describe the apps, and `mimeapps.list` says which one opens links.
+namespace linux
+
+/// Browserood's own entry.
+const ID: str = "browserood.desktop"
+
+/// What Browserood needs to know from a `.desktop` file.
+@derive(Eq, Show) pub struct Entry {
+    pub name: str = ""
+    pub exec: str = ""
+    pub icon: str = ""
+    browser: bool = false
+    hidden: bool = false
+}
+
+/// The value of `line` when it sets `key`.
+fn value(line: str, key: str) -> Option<str> {
+    let eq = std.text.find(line, "=") catch { NotFound { .. } => return .None }
+    if std.text.trim(line[0..eq]) != key { return .None }
+    .Some(std.text.trim(line[eq + 1..line.len()]))
+}
+
+/// Reads the text of a `.desktop` file. Only its main group counts: actions have names too.
+fn parse(text: str) -> Entry {
+    let e = Entry {}
+    let main = false
+    for line in text.lines() {
+        if line.starts_with("[") {
+            main = std.text.trim(line) == "[Desktop Entry]"
+            continue
+        }
+        // In any group: xdg-settings can move this line to the end of the file, after the actions.
+        if value(line, "MimeType") is .Some(v) {
+            for kind in v.split(";") {
+                if std.text.trim(kind) == "x-scheme-handler/https" { e.browser = true }
+            }
+        }
+        if !main { continue }
+        if value(line, "Name") is .Some(v) { e.name = v }
+        // Files double their backslashes; the quoting comes on top of that.
+        if value(line, "Exec") is .Some(v) { e.exec = v.replace("\\\\", "\\") }
+        if value(line, "Icon") is .Some(v) { e.icon = v }
+        if value(line, "Hidden") is .Some(v) { e.hidden = v == "true" }
+    }
+    move e
+}
+
+/// The words of an `Exec` line, without their quotes.
+fn words(exec: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let word: Vec<u8> = []
+    let started = false
+    let quoted = false
+    let escaped = false
+    for c in std.bytes.of_str(exec) {
+        if escaped {
+            word.push(c)
+            escaped = false
+        } else if quoted {
+            // 34 is a quote, 92 a backslash.
+            if c == 34 { quoted = false } else if c == 92 { escaped = true } else { word.push(c) }
+        } else if c == 34 {
+            quoted = true
+            started = true
+        } else if c == 32 || c == 9 {
+            if started {
+                out.push(std.text.from_utf8(word) ?? "")
+                word = []
+                started = false
+            }
+        } else {
+            word.push(c)
+            started = true
+        }
+    }
+    if started { out.push(std.text.from_utf8(word) ?? "") }
+    move out
+}
+
+/// The program and arguments that open `args` with the app that `exec` starts. The last of `args`
+/// is the link and goes where the entry wants it; the ones before it go right before that.
+pub fn command(exec: str, args: [str]) -> Vec<str> {
+    let out: Vec<str> = []
+    let placed = false
+    for word in words(exec) {
+        match word {
+            "%u" | "%U" | "%f" | "%F" => {
+                if placed || args.is_empty() { continue }
+                placed = true
+                // Flatpak marks its links with "@@u" before and "@@" after.
+                let mark = !out.is_empty() && out[out.len() - 1].starts_with("@@")
+                let end = if mark { out.pop() ?? "" } else { "" }
+                for i in 0..args.len() - 1 { out.push(args[i].clone()) }
+                if mark { out.push(end) }
+                out.push(args[args.len() - 1].clone())
+            }
+            // The icon, name and file of the entry, which no browser needs, and old codes.
+            "%i" | "%c" | "%k" | "%d" | "%D" | "%n" | "%N" | "%v" | "%m" => {}
+            _ => out.push(word.replace("%%", "%"))
+        }
+    }
+    if !placed {
+        for arg in args { out.push(arg.clone()) }
+    }
+    move out
+}
+
+/// The catalogue's name for a browser that calls itself `name` on Linux.
+fn known_name(name: str) -> str {
+    let short = std.text.strip_suffix(name, " Web Browser") ?? name.clone()
+    match short {
+        "Brave" => "Brave Browser"
+        "Tor Browser Launcher" => "Tor Browser"
+        "Chromium (Flatpak)" => "Chromium"
+        _ => move short
+    }
+}
+
+fn home_or(var: str, under: str) -> Option<str> needs { std.sys.Env } {
+    if std.sys.Env.var(var) is .Some(dir) {
+        if dir.starts_with("/") { return .Some(dir) }
+    }
+    let .Some(home) = std.sys.Env.var("HOME") else { return .None }
+    .Some(std.path.join(home, under))
+}
+
+/// The folders with data about apps, the user's own first.
+fn data_folders() -> Vec<str> needs { std.sys.Env } {
+    let out: Vec<str> = []
+    if home_or("XDG_DATA_HOME", ".local/share") is .Some(own) { out.push(own) }
+    let shared = std.sys.Env.var("XDG_DATA_DIRS") ?? ""
+    if shared.is_empty() { shared = "/usr/local/share:/usr/share" }
+    for dir in shared.split(":") {
+        if dir.starts_with("/") { out.push(dir.clone()) }
+    }
+    // Where Flatpak and Snap put theirs. Sessions started in unusual ways miss these.
+    if home_or("XDG_DATA_HOME", ".local/share") is .Some(own) { out.push(std.path.join(own, "flatpak/exports/share")) }
+    out.push("/var/lib/flatpak/exports/share")
+    out.push("/var/lib/snapd/desktop")
+    move out
+}
+
+/// Folders inside the applications folders are searched this deep.
+const MAX_DEPTH: u64 = 3
+
+struct Seen { ids: Vec<str> = [], entries: Vec<Entry> = [] }
+
+/// Adds the browsers under `dir`. An id seen before is skipped: the first folder with it wins, even
+/// if only to hide it.
+fn collect(dir: str, prefix: str, depth: u64, mut seen: Seen) needs { std.sys.Fs } {
+    let files = std.sys.Fs.list(dir) catch { std.sys.IoError { .. } => return }
+    for f in files {
+        let path = std.path.join(dir, f.name)
+        if f.kind is .Dir {
+            if depth < MAX_DEPTH { collect(path, "$prefix${f.name}-", depth + 1, mut seen) }
+            continue
+        }
+        let id = "$prefix${f.name}"
+        if !id.ends_with(".desktop") || id == ID || seen.ids.contains(id) { continue }
+        let text = std.sys.Fs.read_text(path) catch { std.sys.IoError { .. } | std.Malformed { .. } => continue }
+        seen.ids.push(id)
+        let e = parse(text)
+        if e.browser && !e.hidden && !e.exec.is_empty() {
+            e.name = known_name(e.name)
+            seen.entries.push(e)
+        }
+    }
+}
+
+/// The installed browsers.
+pub fn browsers() -> Vec<Entry> needs { std.sys.Fs, std.sys.Env } {
+    let seen = Seen {}
+    for dir in data_folders() { collect(std.path.join(dir, "applications"), "", 0, mut seen) }
+    seen.entries.clone()
+}
+
+/// The PNG file of the icon `name`, preferring sizes that need little shrinking.
+pub fn icon_file(name: str) -> Option<str> needs { std.sys.Fs, std.sys.Env } {
+    let tries: Vec<str> = []
+    if name.starts_with("/") {
+        tries.push(name.clone())
+    } else if !name.is_empty() && !name.contains("/") {
+        for dir in data_folders() {
+            for size in ["64x64", "48x48", "128x128", "256x256", "32x32"] { tries.push("$dir/icons/hicolor/$size/apps/$name.png") }
+            tries.push("$dir/pixmaps/$name.png")
+        }
+    }
+    for path in tries {
+        if !path.ends_with(".png") { continue }
+        let there = std.sys.Fs.exists(path) catch { std.sys.IoError { .. } => false }
+        if there { return .Some(path.clone()) }
+    }
+    .None
+}
+
+/// Whether `path` needs no quotes in an `Exec` line.
+fn plain(path: str) -> bool {
+    for c in std.bytes.of_str(path) {
+        let letter = (c >= 97 && c <= 122) || (c >= 65 && c <= 90)
+        // Digits with "-", "." and "/" right before them, then "_".
+        if !letter && !(c >= 45 && c <= 57) && c != 95 { return false }
+    }
+    true
+}
+
+/// `path` as a word of an `Exec` line, quoted and escaped as the rules ask. Without a need there are
+/// no quotes: outside the big desktops, `xdg-open` doesn't understand them.
+fn exec_word(path: str) -> str {
+    if plain(path) { return path.clone() }
+    let out = path.replace("\\", "\\\\")
+    for c in ["\"", "`", "$"] { out = out.replace(c, "\\$c") }
+    // Doubled once more, because that's how the file writes a backslash.
+    "\"${out.replace("\\", "\\\\").replace("%", "%%")}\""
+}
+
+/// Browserood's own `.desktop` file, for the program at `exe`.
+fn own_entry(exe: str) -> str {
+    let run = exec_word(exe)
+    let text = "[Desktop Entry]\nType=Application\nName=Browserood\nComment=Choose a browser for each link\nExec=$run %u\nIcon=web-browser\nTerminal=false\n"
+    text = "${text}Categories=Network;WebBrowser;\nMimeType=x-scheme-handler/http;x-scheme-handler/https;\nActions=restore;preferences;quit;\n"
+    text = "$text\n[Desktop Action restore]\nName=Restore recently closed URL\nExec=$run --restore\n"
+    text = "$text\n[Desktop Action preferences]\nName=Preferences\nExec=$run --preferences\n"
+    "$text\n[Desktop Action quit]\nName=Quit\nExec=$run --quit\n"
+}
+
+/// Lists this program among the user's apps, so the desktop can offer it as a browser. Changes
+/// nothing when it's there already.
+pub fn register() needs { std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
+    let .Some(data) = home_or("XDG_DATA_HOME", ".local/share") else { return }
+    let dir = std.path.join(data, "applications")
+    let path = std.path.join(dir, ID)
+    let text = own_entry(std.sys.Fs.resolve("/proc/self/exe")?)
+    let same = std.sys.Fs.exists(path)? && std.sys.Fs.read(path)? == std.bytes.of_str(text)
+    if same { return }
+    std.sys.Fs.make_dir_all(dir)?
+    std.sys.write_text(path, text)?
+}
+
+/// The app that `list`, the text of a `mimeapps.list`, opens https links with.
+fn default_in(list: str) -> Option<str> {
+    let here = false
+    for line in list.lines() {
+        if line.starts_with("[") {
+            here = std.text.trim(line) == "[Default Applications]"
+            continue
+        }
+        if !here { continue }
+        if value(line, "x-scheme-handler/https") is .Some(v) {
+            for id in v.split(";") {
+                if !id.is_empty() { return .Some(std.text.trim(id)) }
+            }
+        }
+    }
+    .None
+}
+
+/// Whether links open with Browserood. The user's list for the running desktop comes before the
+/// general one.
+pub fn is_default() -> bool needs { std.sys.Fs, std.sys.Env } {
+    let .Some(config) = home_or("XDG_CONFIG_HOME", ".config") else { return false }
+    let lists: Vec<str> = []
+    for name in (std.sys.Env.var("XDG_CURRENT_DESKTOP") ?? "").split(":") {
+        if !name.is_empty() && !name.contains("/") { lists.push("${std.text.ascii_lower_str(name)}-mimeapps.list") }
+    }
+    lists.push("mimeapps.list")
+    for list in lists {
+        let text = std.sys.Fs.read_text(std.path.join(config, list)) catch { std.sys.IoError { .. } | std.Malformed { .. } => continue }
+        if default_in(text) is .Some(id) { return id == ID }
+    }
+    false
+}
+
+/// Makes Browserood the default browser, with the tools every desktop has for it.
+pub fn make_default() needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    register()?
+    // First the one that only writes the lists. Without a big desktop, xdg-settings also edits the
+    // app's own entry, and badly, and takes seconds.
+    let mime = std.sys.command("xdg-mime")
+    mime.args = ["default", ID, "x-scheme-handler/http", "x-scheme-handler/https"]
+    let done = try { std.sys.Process.run(mime)?; is_default() } catch { std.sys.IoError { .. } | std.sys.Nonzero { .. } => false }
+    if done { return }
+    let set = std.sys.command("xdg-settings")
+    set.args = ["set", "default-web-browser", ID]
+    let _ = std.sys.Process.run(set)?
+}

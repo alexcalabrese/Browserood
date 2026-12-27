@@ -1,8 +1,8 @@
 /// What Browserood asks of the operating system about other apps. One layer per system.
 namespace desktop
 
-/// This system's layer isn't written yet.
-@derive(Copy, Eq, Show) pub struct Unsupported {}
+/// The app isn't there any more, or didn't start.
+@derive(Copy, Eq, Show) pub struct NotOpened {}
 
 /// Where an app's icon comes from.
 @derive(Eq, Show) pub enum Icon {
@@ -11,6 +11,8 @@ namespace desktop
     File { path: str }
     /// A program on Windows. It becomes an `Image` before it's shown.
     Program { path: str }
+    /// A PNG file on Linux. It becomes an `Image` too.
+    Picture { path: str }
     /// A picture in the window that shows it.
     Image { id: ui.ImageId }
 }
@@ -24,7 +26,7 @@ pub fn draw_icon<Msg>(mut v: ui.View<Msg>, icon: Icon, side: f32) {
     match icon {
         .File { path } => v.icon("icon", path, size, ui.IconSpec { kind: .File, tint: .Native { alpha: 1.0 } })
         .Image { id } => v.image("icon", size, id)
-        .Program { .. } | .None => return
+        .Program { .. } | .Picture { .. } | .None => return
     }
     v.decorative()
 }
@@ -33,7 +35,7 @@ pub service Desktop {
     /// All installed apps, known to Browserood or not.
     fn installed() -> Vec<Found>
     /// Opens `url` in `app`.
-    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported }
+    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened }
 }
 
 /// Folders inside the Applications folders are searched this deep.
@@ -60,7 +62,7 @@ pub layer Mac: Desktop needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
         if std.sys.Env.var("HOME") is .Some(home) { bundles(std.path.join(home, "Applications"), 0, mut found) }
         move found
     }
-    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported } {
+    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened } {
         let cmd = std.sys.command("/usr/bin/open")
         cmd.args = link.mac_open_args(app, url, how)?
         let _ = std.sys.Process.run(cmd)?
@@ -137,8 +139,8 @@ fn programs() -> Vec<Found> needs { std.sys.Fs, system.Windows } {
 
 pub layer Windows: Desktop needs { std.sys.Fs, system.Windows } {
     fn installed() -> Vec<Found> { programs() }
-    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported } {
-        let args = link.windows_open_args(app, url, how)?
+    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened } {
+        let args = link.program_args(app, url, how)?
         for one in programs() {
             if one.name != app.name { continue }
             if one.icon is .Program(path) {
@@ -147,15 +149,25 @@ pub layer Windows: Desktop needs { std.sys.Fs, system.Windows } {
                 if system.Windows.launch(std.bytes.of_str(path), std.bytes.of_str(line)) == 1 { return }
             }
         }
-        fail std.sys.IoError { path: app.name.clone(), kind: .NotFound }
+        fail NotOpened {}
     }
 }
 
-/// Linux, until its layer is written: no apps.
-pub layer Missing: Desktop {
-    fn installed() -> Vec<Found> { [] }
-    fn open(_app: apps.App, _url: str, _how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported } {
-        fail Unsupported {}
+pub layer Linux: Desktop needs { std.sys.Fs, std.sys.Env, system.Linux } {
+    fn installed() -> Vec<Found> {
+        let found: Vec<Found> = []
+        for b in linux.browsers() {
+            let icon: Icon = if linux.icon_file(b.icon) is .Some(path) { .Picture { path } } else { .None }
+            found.push(Found { name: b.name.clone(), icon })
+        }
+        move found
+    }
+    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened } {
+        let args = link.program_args(app, url, how)?
+        for b in linux.browsers() {
+            if b.name == app.name && system.spawn(linux.command(b.exec, args)) { return }
+        }
+        fail NotOpened {}
     }
 }
 

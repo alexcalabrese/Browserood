@@ -22,6 +22,7 @@ pub fn at_pointer(mut sh: ui.Window, w: f32, h: f32) needs { ui.WindowHost, syst
     let known = system.Native.pointer(mut xy)
     if known == 0 { return }
     let .Some(screen) = sh.display_at_pointer() else { return }
-    let (x, y) = origin(xy[0], xy[1], w, h, screen.visible_rect(), known == 2)
+    let per_point = if known == 3 && screen.scale > 0.0 { screen.scale } else { 1.0 }
+    let (x, y) = origin(xy[0] / per_point, xy[1] / per_point, w, h, screen.visible_rect(), known != 1)
     let _ = sh.set_panel_origin(x, y)
 }

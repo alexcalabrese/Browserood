@@ -36,17 +36,14 @@ jobs:
           test -n "$version"
           echo "BLOOD_VERSION=$version" >> "$GITHUB_ENV"
 
-      - name: Install Clang 19
+      - name: Install Clang 19 and what ui needs to open windows
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq clang-19 lld-19
-          echo "BLOOD_CC=/usr/lib/llvm-19/bin/clang" >> "$GITHUB_ENV"
+        run: tools/setup-ubuntu.sh && echo "BLOOD_CC=/usr/lib/llvm-19/bin/clang" >> "$GITHUB_ENV"
 
       - name: Install Blood
         if: runner.os != 'Windows'
         run: |
-          curl -fsSL "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh" -o "$RUNNER_TEMP/install.sh"
+          curl -fsSL --retry 5 "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh" -o "$RUNNER_TEMP/install.sh"
           sh "$RUNNER_TEMP/install.sh" --version "$BLOOD_VERSION"
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
 
@@ -56,7 +53,7 @@ jobs:
         run: |
           $installer = Join-Path $env:RUNNER_TEMP 'install.ps1'
           $root = Join-Path $env:RUNNER_TEMP 'blood'
-          Invoke-WebRequest "https://raw.githubusercontent.com/anomalyco/blood/v$env:BLOOD_VERSION/tools/install/install.ps1" -OutFile $installer
+          Invoke-WebRequest "https://raw.githubusercontent.com/anomalyco/blood/v$env:BLOOD_VERSION/tools/install/install.ps1" -OutFile $installer -MaximumRetryCount 5 -RetryIntervalSec 3
           & $installer -Version $env:BLOOD_VERSION -InstallRoot $root -NoPathUpdate
           Join-Path $root 'bin' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 
@@ -69,5 +66,10 @@ jobs:
       - if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with: { name: browserood-windows, path: dist/browserood.exe }
+      - if: runner.os == 'Linux'
+        run: tools/bundle-linux.sh
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with: { name: browserood-linux, path: dist/browserood-linux.tar.gz }
       - if: runner.os == 'macOS'
         run: tools/bundle-mac.sh

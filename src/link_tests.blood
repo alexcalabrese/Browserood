@@ -58,15 +58,15 @@ test "a link is picked out of the launch arguments" {
     assert from_args(none).is_none()
 }
 
-test "Windows browsers get the private argument, then the link" {
+test "browser programs get the private argument, then the link" {
     let url = "https://example.com/?a=1&b=2"
     let plain: Vec<str> = [url.clone()]
     let private: Vec<str> = ["--private-window", url.clone()]
     let app = apps.find("Firefox") ?? apps.App { name: "" }
-    assert windows_open_args(app, url, How { background: true })? == plain
-    assert windows_open_args(app, url, How { private_window: true })? == private
+    assert program_args(app, url, How { background: true })? == plain
+    assert program_args(app, url, How { private_window: true })? == private
     let refused = false
     let none: Vec<str> = []
-    let _ = windows_open_args(app, "--version", How {}) catch { Error.NotWeb => { refused = true; none } }
+    let _ = program_args(app, "--version", How {}) catch { Error.NotWeb => { refused = true; none } }
     assert refused
 }

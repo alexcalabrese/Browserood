@@ -1,0 +1,87 @@
+namespace linux
+
+test "only the main group of an entry counts" {
+    let e = parse("[Desktop Entry]\nName=Firefox Web Browser\nName[it]=Browser\nExec=firefox %u\nIcon=firefox\nMimeType=text/html;x-scheme-handler/https;\n\n[Desktop Action new]\nName=New Window\nExec=firefox --new\n")
+    assert e.name == "Firefox Web Browser"
+    assert e.exec == "firefox %u"
+    assert e.icon == "firefox"
+    assert e.browser && !e.hidden
+    assert !parse("[Desktop Entry]\nName=Files\nMimeType=text/html;\n").browser
+}
+
+fn run(exec: str, args: [str]) -> str {
+    let out = ""
+    for word in command(exec, args) { out = "$out[$word]" }
+    move out
+}
+
+test "the link goes where the entry wants it, as one argument" {
+    let one: Vec<str> = ["https://x/?a=1 \"b\" %u;$(c)"]
+    assert run("firefox %u", one) == "[firefox][https://x/?a=1 \"b\" %u;$(c)]"
+    assert run("\"/opt/My Browser/b\" --x=\"a b\" %U --last", one) == "[/opt/My Browser/b][--x=a b][https://x/?a=1 \"b\" %u;$(c)][--last]"
+    assert run("env A=1 b --p=100%% %i", one) == "[env][A=1][b][--p=100%][https://x/?a=1 \"b\" %u;$(c)]"
+    let private: Vec<str> = ["--incognito", "https://x/"]
+    assert run("chrome %U", private) == "[chrome][--incognito][https://x/]"
+}
+
+test "Flatpak's marks stay around the link alone" {
+    let private: Vec<str> = ["--private-window", "https://x/"]
+    let exec = "/usr/bin/flatpak run --command=firefox --file-forwarding org.mozilla.firefox @@u %u @@"
+    assert run(exec, private) == "[/usr/bin/flatpak][run][--command=firefox][--file-forwarding][org.mozilla.firefox][--private-window][@@u][https://x/][@@]"
+}
+
+test "browsers get the catalogue's names" {
+    for name in ["Firefox Web Browser", "Firefox", "Chromium Web Browser", "Google Chrome", "Brave Web Browser", "Brave", "Microsoft Edge", "Vivaldi", "Opera", "LibreWolf", "Zen Browser"] {
+        assert apps.find(known_name(name)).is_some()
+    }
+}
+
+test "our own entry starts the program wherever it is" {
+    let exe = "/home/a b/50%/q\"$`\\/browserood"
+    let e = parse(own_entry(exe))
+    assert e.browser && e.name == "Browserood"
+    let link: Vec<str> = ["https://x/"]
+    let want: Vec<str> = [exe.clone(), "https://x/"]
+    assert command(e.exec, link) == want
+}
+
+test "a browser whose entry xdg-settings has changed still counts" {
+    let e = parse("[Desktop Entry]\nName=Firefox\nExec=firefox %u\n[Desktop Action new]\nName=New\nExec=firefox --new\nMimeType=x-scheme-handler/https;\n")
+    assert e.browser && e.name == "Firefox" && e.exec == "firefox %u"
+}
+
+test "an ordinary path needs no quotes" {
+    assert parse(own_entry("/opt/browserood-1.0/bin_x/browserood")).exec == "/opt/browserood-1.0/bin_x/browserood %u"
+    assert parse(own_entry("/opt/a;b/browserood")).exec == "\"/opt/a;b/browserood\" %u"
+}
+
+test "the default browser is read from the right group" {
+    assert default_in("[Added Associations]\nx-scheme-handler/https=a.desktop;\n[Default Applications]\nx-scheme-handler/https=browserood.desktop;b.desktop\n") == .Some("browserood.desktop")
+    assert default_in("[Default Applications]\ntext/html=a.desktop\n").is_none()
+}
+
+test "the first folder with an entry wins, even to hide it" {
+    provide { std.sys.MemFs } {
+        let browser = "MimeType=x-scheme-handler/https;\n"
+        for (path, text) in [
+            ("/home/applications/firefox.desktop", "[Desktop Entry]\nName=Firefox\nExec=mine %u\n$browser")
+            ("/home/applications/opera.desktop", "[Desktop Entry]\nHidden=true\n")
+            ("/home/applications/browserood.desktop", "[Desktop Entry]\nName=Browserood\nExec=b %u\n$browser")
+            ("/usr/applications/firefox.desktop", "[Desktop Entry]\nName=Firefox\nExec=theirs %u\n$browser")
+            ("/usr/applications/opera.desktop", "[Desktop Entry]\nName=Opera\nExec=opera %u\n$browser")
+            ("/usr/applications/sub/brave.desktop", "[Desktop Entry]\nName=Brave Web Browser\nExec=brave %u\n$browser")
+            ("/usr/applications/files.desktop", "[Desktop Entry]\nName=Files\nExec=files\n")
+        ] {
+            std.sys.Fs.make_dir_all(std.path.parent(path)?)?
+            std.sys.write_text(path, text)?
+        }
+        let seen = Seen {}
+        collect("/home/applications", "", 0, mut seen)
+        collect("/usr/applications", "", 0, mut seen)
+        collect("/nowhere", "", 0, mut seen)
+        assert seen.entries.len() == 2
+        assert seen.entries[0].exec == "mine %u"
+        assert seen.entries[1].name == "Brave Browser"
+        assert seen.ids.contains("sub-brave.desktop")
+    }
+}

@@ -39,6 +39,8 @@ pub struct State {
     pub wish: Option<Wish> = .None
     /// Whether the window has a frosted backdrop to let through.
     pub frosted: bool = false
+    /// Whether to draw an edge around the window, where the system doesn't.
+    pub edged: bool = false
 }
 
 /// The picker for `url`. `found` are the apps installed now, for their icons.
@@ -79,7 +81,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     let black = ui.Color.from_rgb(0x000000, 1.0)
     let small = ui.Font { size_pt: 11.5 }
     let bold = ui.Font { size_pt: 10.0, face: ui.FACE_BOLD, explicit_face: true }
-    let root = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x2d2b3a, if s.frosted { 0.85 } else { 1.0 })) })
+    let root = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x2d2b3a, if s.frosted { 0.85 } else { 1.0 })), border_w: if s.edged { 1.0 } else { 0.0 }, border: .Some(white.with_alpha(0.25)) })
     let row_st = v.style(ui.Style {
         radius: 9.75
         pad: ui.Insets.xy(13.0, 0.0)

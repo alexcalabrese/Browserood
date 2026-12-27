@@ -7,13 +7,13 @@ const IDLE_WAIT_MS: u64 = 1000
 
 pub fn main() -> u8 {
     match std.os.target() {
-        .MacOs => provide { std.sys.Host, ui.WindowHost, system.Native, system.Windows, desktop.Mac } { start(.Mac) }
-        .Windows => provide { std.sys.Host, ui.WindowHost, system.Native, system.Windows, desktop.Windows } { start(.Windows) }
-        _ => provide { std.sys.Host, ui.WindowHost, system.Native, system.Windows, desktop.Missing } { start(.Linux) }
+        .MacOs => provide { std.sys.Host, ui.WindowHost, ui.WaylandHost, system.Native, system.Windows, system.Linux, desktop.Mac } { start(.Mac) }
+        .Windows => provide { std.sys.Host, ui.WindowHost, ui.WaylandHost, system.Native, system.Windows, system.Linux, desktop.Windows } { start(.Windows) }
+        _ => provide { std.sys.Host, ui.WindowHost, ui.WaylandHost, system.Native, system.Windows, system.Linux, desktop.Linux } { start(.Linux) }
     }
 }
 
-bundle Needs = { std.sys.Fs, std.sys.Env, std.sys.Stdio, ui.WindowHost, system.Native, system.Windows, desktop.Desktop }
+bundle Needs = { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, ui.WindowHost, ui.WaylandHost, system.Native, system.Windows, system.Linux, desktop.Desktop }
 
 /// The system refused to open a window.
 @derive(Copy) struct NoWindow {}
@@ -35,8 +35,8 @@ fn start(board: keys.Board) -> u8 needs { Needs } {
             std.sys.Stdio.eprintln("browserood: not a web link")
             1
         }
-        desktop.Unsupported { .. } => {
-            std.sys.Stdio.eprintln("browserood: opening apps isn't supported on this system yet")
+        desktop.NotOpened { .. } => {
+            std.sys.Stdio.eprintln("browserood: the app could not be opened")
             1
         }
         NoWindow { .. } => {
@@ -56,37 +56,51 @@ struct App {
     state: saved.State
     /// The last link, for "Restore recently closed URL".
     url: str = ""
+    /// See `watch`: the picker's window.
+    wakes: Vec<ui.FdWake> = []
     /// The icons in the picker's window.
     icons: Icons = Icons {}
 }
+
+/// The title of the picker's window.
+const TITLE: str = "Browserood"
+const PREFS_TITLE: str = "Browserood Preferences"
 
 /// Pixels along the side of an icon: enough for twice the biggest size it's shown at.
 const ICON_PX: u32 = 52
 
 struct Drawn { path: str, id: ui.ImageId }
 
-/// The program icons one window has already. Windows only: elsewhere `ui` shows icons by itself.
+/// The icons one window has already, on Windows and Linux. On macOS `ui` shows icons by itself.
 struct Icons { drawn: Vec<Drawn> = [] }
 
-/// `found`, with each program's icon as a picture in the window `w`.
-fn Icons.show(mut icons: Icons, mut w: ui.Window, found: [desktop.Found]) -> Vec<desktop.Found> needs { ui.WindowHost, system.Windows } {
+/// `found`, with each icon that `ui` can't show by itself as a picture in the window `w`.
+fn Icons.show(mut icons: Icons, mut w: ui.Window, found: [desktop.Found]) -> Vec<desktop.Found> needs { std.sys.Fs, ui.WindowHost, system.Windows } {
     let out: Vec<desktop.Found> = []
     for f in found {
         let one = f.clone()
-        if f.icon is .Program(path) { one.icon = icons.picture(mut w, path) }
+        match f.icon {
+            .Program { path } | .Picture { path } => { one.icon = icons.picture(mut w, f.icon, path) }
+            _ => {}
+        }
         out.push(one)
     }
     move out
 }
 
-fn Icons.picture(mut icons: Icons, mut w: ui.Window, path: str) -> desktop.Icon needs { ui.WindowHost, system.Windows } {
+fn Icons.picture(mut icons: Icons, mut w: ui.Window, icon: desktop.Icon, path: str) -> desktop.Icon needs { std.sys.Fs, ui.WindowHost, system.Windows } {
     for d in icons.drawn {
         if d.path == path { return if d.id.is_none() { .None } else { .Image { id: d.id } } }
     }
-    let side = ICON_PX.to_u64()
-    let rgba = Vec.filled<u8>(side * side * 4, 0)
     let id = ui.ImageId.none()
-    if system.Windows.icon(std.bytes.of_str(path), ICON_PX, mut rgba) == 1 { id = w.upload_image(rgba, side, side) }
+    if icon is .Program(_) {
+        let side = ICON_PX.to_u64()
+        let rgba = Vec.filled<u8>(side * side * 4, 0)
+        if system.Windows.icon(std.bytes.of_str(path), ICON_PX, mut rgba) == 1 { id = w.upload_image(rgba, side, side) }
+    } else {
+        let file = std.sys.Fs.read(path) catch { std.sys.IoError { .. } => [] }
+        if png.decode(file) is .Some(p) { id = w.upload_image(p.rgba, p.w, p.h) }
+    }
     icons.drawn.push(Drawn { path: path.clone(), id })
     if id.is_none() { .None } else { .Image { id } }
 }
@@ -108,21 +122,26 @@ fn App.scan(mut a: App) -> Vec<desktop.Found> needs { Needs } fails { std.sys.Io
 @derive(Copy, Eq) enum Next { Wait, Preferences, Quit }
 
 /// Opens the window and shows the picker for each link that comes in.
-fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.Unsupported, NoWindow } {
+fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.NotOpened, NoWindow } {
     let first = link.from_args(std.os.args()) ?? ""
-    // On Windows each link starts a new copy, which leaves it to the one already running.
+    // On Windows and Linux each link starts a new copy, which leaves it to the one already running.
+    let asked = system.asked(std.os.args())
     if system.Windows.hand_over(std.bytes.of_str(first)) == 1 { return }
+    if system.Linux.hand_over_to(asked, std.bytes.of_str(first)) == 1 { return }
+    // Asked to quit, and there was nothing to quit.
+    if board == .Linux && asked == 2 { return }
     system.Native.start()
     let dir = store.folder()
     let state = if dir is .Some(d) { store.load(d)? } else { saved.State {} }
 
-    let sh = ui.Window.open(picker.WIDTH, state.height.to_f32(), "Browserood", .Dark, .FloatingPanel {
+    // On Wayland, a panel that only accepts the keyboard may not get it until it's clicked.
+    let sh = ui.Window.open_layer(picker.WIDTH, state.height.to_f32(), TITLE, .Dark, .FloatingPanel {
         start_hidden: true
         focus: .Activating
         ignores_mouse: false
         min_w_pt: picker.WIDTH
         min_h_pt: saved.MIN_HEIGHT.to_f32()
-    })
+    }, ui.WaylandOptions { keyboard: .Exclusive })
     if !sh.is_open() { fail NoWindow {} }
     defer sh.close()
     let _ = sh.set_dock_icon_visible(false)
@@ -133,9 +152,18 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
     system.Native.start()
 
     let app = App { board, dir, resident: system.Native.resident() == 1, frosted, state }
+    if board == .Linux {
+        app.wakes = watch(sh)
+        register()
+    }
     if app.resident && !app.state.setup_done { set_up(mut app)? }
 
-    let next: Next = .Wait
+    // Linux has no icon to click, so starting the app shows its preferences.
+    let next: Next = if board == .Linux && first.is_empty() { .Preferences } else { .Wait }
+    if !app.resident && next == .Preferences {
+        let _ = preferences(mut sh, mut app)?
+        return
+    }
     if !app.resident || !first.is_empty() { next = pick(mut sh, mut app, first)? }
     if !app.resident { return }
     while next != .Quit {
@@ -143,7 +171,7 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
             next = preferences(mut sh, mut app)?
             continue
         }
-        next = match wait(mut sh) {
+        next = match wait(mut sh, app.wakes) {
             .Quit => Next.Quit
             .Preferences => Next.Preferences
             .Restore => {
@@ -159,18 +187,40 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
 fn set_up(mut app: App) needs { Needs } fails { std.sys.IoError } {
     app.state.setup_done = true
     app.save()?
-    system.Native.make_default()
+    // On Linux this wouldn't ask the user, so it waits for the button in the preferences.
+    if app.board != .Linux { system.Native.make_default() }
+}
+
+/// Lists this copy among the user's apps on Linux. The app works without, except as the default.
+fn register() needs { Needs } {
+    linux.register() catch { std.sys.IoError { path, kind } => std.sys.Stdio.eprintln("browserood: $path: $kind") }
+}
+
+/// Becomes the default browser, or asks the system to ask the user.
+fn make_default(board: keys.Board) needs { Needs } {
+    if board != .Linux {
+        system.Native.make_default()
+        return
+    }
+    linux.make_default() catch {
+        std.sys.IoError { .. } | std.sys.Nonzero { .. } => std.sys.Stdio.eprintln("browserood: could not become the default browser")
+    }
+}
+
+fn is_default(board: keys.Board) -> bool needs { Needs } {
+    if board == .Linux { linux.is_default() } else { system.Native.is_default() == 1 }
 }
 
 /// Shows the picker for `url`, and for any link that comes in meanwhile, and does what the user
 /// picks.
-fn pick(mut sh: ui.Window, mut app: App, url: str) -> Next needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.Unsupported } {
+fn pick(mut sh: ui.Window, mut app: App, url: str) -> Next needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.NotOpened } {
     app.url = url.clone()
     while true {
         let found = app.icons.show(mut sh, app.scan()?)
         let s = picker.State.new(app.url, app.state, found)
         s.frosted = app.frosted
-        match show(mut sh, mut s, app.state.height.to_f32(), app.board) {
+        s.edged = app.board == .Linux
+        match show(mut sh, mut s, app) {
             .Quit => return .Quit
             .Preferences => {
                 sh.set_visible(false)
@@ -184,7 +234,7 @@ fn pick(mut sh: ui.Window, mut app: App, url: str) -> Next needs { Needs } fails
                 }
                 // One link that can't be opened mustn't end the app.
                 try { carry_out(mut sh, s, front)? } catch {
-                    std.sys.IoError { .. } | std.sys.Nonzero { .. } | link.Error.NotWeb | desktop.Unsupported { .. } =>
+                    std.sys.IoError { .. } | std.sys.Nonzero { .. } | link.Error.NotWeb | desktop.NotOpened { .. } =>
                         std.sys.Stdio.eprintln("browserood: the link could not be opened")
                 }
                 return .Wait
@@ -195,8 +245,8 @@ fn pick(mut sh: ui.Window, mut app: App, url: str) -> Next needs { Needs } fails
 }
 
 /// Shows the preferences until they're closed. Links that come in still open the picker `sh`.
-fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.Unsupported } {
-    let w = ui.Window.open(prefs.WIDTH, prefs.HEIGHT, "Browserood Preferences", .Dark, .Standard { start_hidden: true, min_w_pt: prefs.WIDTH, min_h_pt: prefs.HEIGHT })
+fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.NotOpened } {
+    let w = ui.Window.open(prefs.WIDTH, prefs.HEIGHT, PREFS_TITLE, .Dark, .Standard { start_hidden: true, min_w_pt: prefs.WIDTH, min_h_pt: prefs.HEIGHT })
     if !w.is_open() {
         std.sys.Stdio.eprintln("browserood: the preferences could not be opened")
         return .Wait
@@ -211,10 +261,13 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
     let events = no_events()
     // macOS doesn't tell when the default browser changes, so look whenever nothing else happens.
     let quiet = true
-    w.set_visible(true)
+    let wakes = watch(w)
+    defer unwatch(mut wakes)
+    come_up(mut w, PREFS_TITLE)
     while true {
+        rearm(wakes)
         if quiet {
-            let mine = system.Native.is_default() == 1
+            let mine = is_default(app.board)
             if mine != s.is_default {
                 s.is_default = mine
                 scene.invalidate()
@@ -240,7 +293,7 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
         }
         let call: Option<Call> = if next_link() is .Some(url) { .Some(.Link { url }) } else { next_call() }
         match s.wish.clone() {
-            .Some(.MakeDefault) => system.Native.make_default()
+            .Some(.MakeDefault) => make_default(app.board)
             .Some(.Rescan) => { s.found = icons.show(mut w, app.scan()?) }
             .Some(.Reset) => {
                 app.state = saved.State {}
@@ -258,7 +311,7 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
         let url = match move call {
             .Some(.Quit) => return .Quit
             .Some(.Preferences) => {
-                w.set_visible(true)
+                come_up(mut w, PREFS_TITLE)
                 continue
             }
             .Some(.Restore) => app.url.clone()
@@ -267,7 +320,7 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
         }
         match pick(mut sh, mut app, url)? {
             .Quit => return .Quit
-            .Preferences => w.set_visible(true)
+            .Preferences => come_up(mut w, PREFS_TITLE)
             .Wait => {}
         }
         s.saved = app.state.clone()
@@ -278,7 +331,7 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
 
 /// Does what the user picked, and hides the picker. `front` is the app that was in front before, or
 /// 0; it gets the focus back unless another app opens the link.
-fn carry_out(mut sh: ui.Window, s: picker.State, front: i32) needs { Needs } fails { link.Error, std.sys.IoError, std.sys.Nonzero, desktop.Unsupported } {
+fn carry_out(mut sh: ui.Window, s: picker.State, front: i32) needs { Needs } fails { link.Error, std.sys.IoError, std.sys.Nonzero, desktop.NotOpened } {
     match s.wish {
         .Some(.Open { name, how }) => {
             if how.background { step_back(mut sh, front) } else { sh.set_visible(false) }
@@ -293,6 +346,12 @@ fn carry_out(mut sh: ui.Window, s: picker.State, front: i32) needs { Needs } fai
         // The user went to another app, which has the focus already.
         .None => sh.set_visible(false)
     }
+}
+
+/// Shows the window `w`, called `title`, in front and ready for keys.
+fn come_up(mut w: ui.Window, title: str) needs { ui.WindowHost, system.Linux } {
+    w.set_visible(true)
+    system.Linux.activate(std.bytes.of_str(title))
 }
 
 fn step_back(mut sh: ui.Window, front: i32) needs { ui.WindowHost } {
@@ -324,10 +383,28 @@ fn next_link() -> Option<str> needs { system.Native } {
     .None
 }
 
+/// Ends `w`'s waits when another copy sends something. Linux only: elsewhere such messages come
+/// through the window's own.
+fn watch(w: ui.Window) -> Vec<ui.FdWake> needs { ui.WindowHost, system.Linux } {
+    let wakes: Vec<ui.FdWake> = []
+    if move w.watch_fd(system.Linux.wake_fd()) is .Some(k) { wakes.push(k) }
+    move wakes
+}
+
+fn unwatch(mut wakes: Vec<ui.FdWake>) needs { ui.WindowHost } {
+    for k in mut wakes { k.close() }
+}
+
+/// Makes the next wait end too. Each wake counts only once.
+fn rearm(wakes: [ui.FdWake]) needs { ui.WindowHost } {
+    for k in wakes { let _ = k.rearm() }
+}
+
 /// Waits, hidden, for a link or a menu choice.
-fn wait(mut sh: ui.Window) -> Call needs { ui.WindowHost, system.Native } {
+fn wait(mut sh: ui.Window, wakes: [ui.FdWake]) -> Call needs { ui.WindowHost, system.Native } {
     let events = no_events()
     while true {
+        rearm(wakes)
         if next_link() is .Some(url) { return .Link { url } }
         if next_call() is .Some(call) { return call }
         let n = sh.poll(IDLE_WAIT_MS, mut events)
@@ -351,15 +428,19 @@ enum End {
 ///
 /// This is `Window.run_with` with a look at each raw event first: hotkeys need the hardware code,
 /// and clicks the held modifiers.
-fn show(mut sh: ui.Window, mut s: picker.State, height: f32, board: keys.Board) -> End needs { ui.WindowHost, system.Native } {
+fn show(mut sh: ui.Window, mut s: picker.State, app: App) -> End needs { ui.WindowHost, system.Native, system.Linux } {
+    let height = app.state.height.to_f32()
     let front = system.Native.front_app()
     let scene = ui.Scene.open<picker.Msg>(256, picker.WIDTH, height)
-    let decoder = keys.Decoder.new(board)
+    let decoder = keys.Decoder.new(app.board)
     let events = no_events()
     let had_focus = false
+    let away = false
     place.at_pointer(mut sh, picker.WIDTH, height)
-    sh.set_visible(true)
+    system.Linux.frameless(std.bytes.of_str(TITLE))
+    come_up(mut sh, TITLE)
     while s.wish.is_none() {
+        rearm(app.wakes)
         let kind = scene.step_host_with(s, mut sh, picker.draw)
         let active = scene.wants_frame()
         let _ = sh.present(mut scene, kind, active)
@@ -373,8 +454,11 @@ fn show(mut sh: ui.Window, mut s: picker.State, height: f32, board: keys.Board) 
         for i in 0..n {
             let ev = events[i]
             if ev.kind == ui.engine.EV_QUIT { return .Quit }
-            if ev.kind == ui.engine.EV_FOCUS { had_focus = true }
-            if ev.kind == ui.engine.EV_BLUR && had_focus { return .Decided { front } }
+            if ev.kind == ui.engine.EV_FOCUS {
+                had_focus = true
+                away = false
+            }
+            if ev.kind == ui.engine.EV_BLUR { away = had_focus }
             if ev.kind == ui.engine.EV_DOWN || ev.kind == ui.engine.EV_UP || ev.kind == ui.engine.EV_KEY || ev.kind == ui.engine.EV_MODS {
                 s.hold(ui.engine.mac_mods(ev.mods))
             }
@@ -384,6 +468,9 @@ fn show(mut sh: ui.Window, mut s: picker.State, height: f32, board: keys.Board) 
             if !sh.route_event_with(ev, mut scene, mut s, picker.draw, picker.on) { return .Quit }
             if s.wish.is_some() { return .Decided { front } }
         }
+        // Only now: on Wayland the focus can leave and come straight back, as when a keyboard is
+        // plugged in.
+        if away { return .Decided { front } }
     }
     .Decided { front }
 }

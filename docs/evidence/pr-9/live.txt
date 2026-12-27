@@ -1,0 +1,144 @@
+run 52144952837 completed success
+##### x11
+entries:
+cold start: 275 ms
+== cold start | copies=1 front='Browserood'
+{"apps":[{"name":"Firefox","hot_code":null,"installed":true},{"name":"Google Chrome","hot_code":null,"installed":true},{"name":"Microsoft Edge","hot_code":null,"installed":true}],"height":200,"setup_done":true}
+Window 10485761
+  Position: 275,270 (screen: 0)
+  Geometry: 250x200
+  opened: firefox [https://www.example.com/cold?a=1&b=2]
+== after 1 | copies=1 front='xterm'
+== second link | copies=1 front='Browserood'
+  opened: google-chrome-stable [--incognito] [https://www.example.com/warm]
+== after Shift+2 | copies=1 front='xterm'
+  opened: firefox [https://www.example.com/arrow]
+  opened: firefox [https://www.example.com/click]
+== after click at the pointer | copies=1 front='xterm'
+  clipboard: https://www.example.com/copy
+== after Ctrl+C | copies=1 front='xterm'
+== after Escape | copies=1 front='xterm'
+== after clicking elsewhere | copies=1 front='xterm'
+  Position: 1030,600 (screen: 0)
+  Geometry: 250x200
+  opened: google-chrome-stable [https://www.example.com/q" --flag $(id) %u]
+== three at once | copies=1 front='Browserood'
+  opened: firefox [https://www.example.com/burst2]
+  hidden CPU ticks over 5 s: 1
+== --restore | copies=1 front='Browserood'
+== no link | copies=1 front='Browserood Preferences'
+  preferences CPU ticks over 5 s: 4
+  at 151,177 600 x 500
+{"apps":[{"name":"Firefox","hot_code":"KeyK","installed":true},{"name":"Google Chrome","hot_code":null,"installed":true},{"name":"Microsoft Edge","hot_code":null,"installed":true}],"height":200,"setup_done":true}
+  default before: firefox.desktop
+  default after: browserood.desktop browserood.desktop
+
+[Default Applications]
+text/html=firefox.desktop
+x-scheme-handler/http=browserood.desktop
+x-scheme-handler/https=browserood.desktop
+x-scheme-handler/about=firefox.desktop
+x-scheme-handler/unknown=firefox.desktop
+[Desktop Entry]
+Type=Application
+Name=Browserood
+Comment=Choose a browser for each link
+Exec=…/dist/browserood-linux/browserood %u
+Icon=web-browser
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;
+Actions=restore;preferences;quit;
+
+[Desktop Action restore]
+Name=Restore recently closed URL
+Exec=…/dist/browserood-linux/browserood --restore
+
+[Desktop Action preferences]
+Name=Preferences
+Exec=…/dist/browserood-linux/browserood --preferences
+
+[Desktop Action quit]
+Name=Quit
+Exec=…/dist/browserood-linux/browserood --quit
+  entry is valid
+== link while preferences are open | copies=1 front='Browserood'
+  opened: firefox [https://www.example.com/over-prefs]
+== preferences closed | copies=1 front='xterm'
+xdg-open:
+== link opened the ordinary way | copies=1 front='Browserood'
+  opened: firefox [https://www.example.com/as-default]
+== --quit | copies=0 front='xterm'
+== --quit with none running | copies=0 front='xterm'
+== first launch | copies=1 front='Browserood Preferences'
+.github/live/run.sh: line 10:  6495 Killed                  "$exe" https://www.example.com/k9
+== after a crash | copies=1 front='Browserood'
+  opened: firefox [https://www.example.com/after-kill]
+frame: xprop: error: Invalid window id format: _MOTIF_WM_HINTS. 
+start 1: 138 ms
+  warm 1: 51 ms
+start 2: 142 ms
+  warm 2: 46 ms
+start 3: 138 ms
+  warm 3: 45 ms
+start 4: 133 ms
+  warm 4: 49 ms
+  shown 1: _NET_WM_STATE(ATOM) = _NET_WM_STATE_SKIP_TASKBAR, _NET_WM_STATE_SKIP_PAGER, _NET_WM_STATE_ABOVE
+  opened: firefox [https://www.example.com/after-quit1]
+  shown 2: _NET_WM_STATE(ATOM) = _NET_WM_STATE_SKIP_TASKBAR, _NET_WM_STATE_SKIP_PAGER, _NET_WM_STATE_ABOVE
+  opened: firefox [https://www.example.com/after-quit2]
+  shown 3: _NET_WM_STATE(ATOM) = _NET_WM_STATE_SKIP_TASKBAR, _NET_WM_STATE_SKIP_PAGER, _NET_WM_STATE_ABOVE
+  opened: firefox [https://www.example.com/after-quit3]
+messages:
+tail: cannot open '/tmp/sway.log' for reading: No such file or directory
+xterm: fatal IO error 11 (Resource temporarily unavailable) or KillClient on X server ":9"
+##### wayland
+entries:
+=== Wayland, Sway
+display wayland-1
+    "identifier": "0:0:wlr_virtual_keyboard_v1",
+  focused:     "focus": 4,
+  focused:     "focus": 0,
+  opened: firefox [https://www.example.com/cold1]
+  focused:     "focus": 4,
+  focused:     "focus": 0,
+  opened: firefox [https://www.example.com/cold2]
+  focused:     "focus": 4,
+  focused:     "focus": 0,
+  opened: firefox [https://www.example.com/cold3]
+cut: write error: Broken pipe
+...
+2601
+== cold | copies=1
+  opened: firefox [https://www.example.com/wl1]
+  opened: google-chrome-stable [--incognito] [https://www.example.com/wl2]
+== after Escape | copies=1
+  clipboard: https://www.example.com/wlcopy
+  opened: google-chrome-stable [https://www.example.com/wl4]
+[
+  {
+    "success": true
+  }
+]
+[
+  {
+    "success": true
+  }
+]
+[
+  {
+    "success": true
+  }
+]
+== after clicking elsewhere | copies=1
+== --quit | copies=0
+messages:
+2026-12-27 17:28:35 - [main.c:293] Found config HEADLESS-1 for output HEADLESS-1 ((null))
+00:00:04.544 [ERROR] [wlr] [types/wlr_layer_shell_v1.c:295] A configure is sent to an uninitialized wlr_layer_surface_v1 0x55cd29a895a0
+00:00:09.063 [ERROR] [wlr] [types/wlr_layer_shell_v1.c:295] A configure is sent to an uninitialized wlr_layer_surface_v1 0x55cd29a93350
+00:00:13.588 [ERROR] [wlr] [types/wlr_layer_shell_v1.c:295] A configure is sent to an uninitialized wlr_layer_surface_v1 0x55cd29a99f60
+00:00:18.689 [ERROR] [wlr] [types/wlr_layer_shell_v1.c:295] A configure is sent to an uninitialized wlr_layer_surface_v1 0x55cd29a05fc0
+00:00:21.204 [ERROR] [wlr] [types/wlr_layer_shell_v1.c:295] A configure is sent to an uninitialized wlr_layer_surface_v1 0x55cd29a05fc0
+00:00:23.721 [ERROR] [wlr] [types/wlr_layer_shell_v1.c:295] A configure is sent to an uninitialized wlr_layer_surface_v1 0x55cd29a05fc0
+00:00:26.249 [ERROR] [wlr] [types/wlr_layer_shell_v1.c:295] A configure is sent to an uninitialized wlr_layer_surface_v1 0x55cd29a05fc0
+00:00:29.885 [ERROR] [wlr] [types/wlr_layer_shell_v1.c:295] A configure is sent to an uninitialized wlr_layer_surface_v1 0x55cd29a05fc0

@@ -1,0 +1,109 @@
+/// Reads the PNG pictures that Linux apps use as icons: 8 bits per channel, not interlaced.
+namespace png
+
+@derive(Eq, Show) pub struct Picture { pub w: u64, pub h: u64, pub rgba: Vec<u8> }
+
+/// Bigger pictures aren't icons.
+const MAX_SIDE: u64 = 1024
+
+fn be32(b: [u8], at: u64) -> u64 {
+    (b[at].to_u64() << 24) | (b[at + 1].to_u64() << 16) | (b[at + 2].to_u64() << 8) | b[at + 3].to_u64()
+}
+
+fn far(x: i64) -> i64 { if x < 0 { 0 - x } else { x } }
+
+/// The Paeth predictor of the PNG standard.
+fn paeth(a: i64, b: i64, c: i64) -> i64 {
+    let p = a + b - c
+    let pa = far(p - a)
+    let pb = far(p - b)
+    let pc = far(p - c)
+    if pa <= pb && pa <= pc { a } else if pb <= pc { b } else { c }
+}
+
+/// The picture in `file`, or `.None` when it's broken or of a kind this doesn't read.
+pub fn decode(file: [u8]) -> Option<Picture> {
+    let magic: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10]
+    if file.len() < 33 { return .None }
+    for i in 0..magic.len() {
+        if file[i] != magic[i] { return .None }
+    }
+    let w = be32(file, 16)
+    let h = be32(file, 20)
+    let color = file[25]
+    // Bits per channel, compression, filter and interlacing.
+    if file[24] != 8 || file[26] != 0 || file[27] != 0 || file[28] != 0 { return .None }
+    if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE { return .None }
+    let channels: u64 = match color {
+        0 | 3 => 1
+        2 => 3
+        4 => 2
+        6 => 4
+        _ => return .None
+    }
+
+    let packed: Vec<u8> = []
+    let palette: Vec<u8> = []
+    let clear: Vec<u8> = []
+    let at: u64 = 33
+    while at + 12 <= file.len() {
+        let len = be32(file, at)
+        if len > file.len() - at - 12 { return .None }
+        let kind = be32(file, at + 4)
+        for i in at + 8..at + 8 + len {
+            // IDAT, PLTE and tRNS.
+            if kind == 0x49444154 { packed.push(file[i]) }
+            if kind == 0x504C5445 { palette.push(file[i]) }
+            if kind == 0x74524E53 { clear.push(file[i]) }
+        }
+        at += len + 12
+    }
+    // The two bytes before the data only say how it was packed.
+    if packed.len() < 3 { return .None }
+    let stride = w * channels
+    let size = (stride + 1) * h
+    let options = std.compress.deflate.Options { max_out: size }
+    let raw = std.compress.deflate.inflate(packed[2..packed.len()], options) catch { std.compress.deflate.Error.Malformed | std.compress.deflate.Error.Truncated | std.compress.deflate.Error.OutputTooLarge | std.compress.deflate.Error.ChecksumMismatch | std.compress.deflate.Error.BlockLimit | std.compress.deflate.Error.UnsupportedDictionary => return .None }
+    if raw.len() != size { return .None }
+
+    let px = Vec.filled<u8>(stride * h, 0)
+    for y in 0..h {
+        let filter = raw[y * (stride + 1)]
+        if filter > 4 { return .None }
+        for x in 0..stride {
+            let a = if x >= channels { px[y * stride + x - channels].to_i64() } else { 0 }
+            let b = if y > 0 { px[(y - 1) * stride + x].to_i64() } else { 0 }
+            let c = if x >= channels && y > 0 { px[(y - 1) * stride + x - channels].to_i64() } else { 0 }
+            let add = match filter {
+                1 => a
+                2 => b
+                3 => (a + b) / 2
+                4 => paeth(a, b, c)
+                _ => 0
+            }
+            px[y * stride + x] = ((raw[y * (stride + 1) + 1 + x].to_i64() + add) % 256).to_u8()
+        }
+    }
+
+    let rgba: Vec<u8> = []
+    for i in 0..w * h {
+        let p = i * channels
+        match color {
+            0 | 4 => {
+                for _ in 0..3 { rgba.push(px[p]) }
+                rgba.push(if color == 4 { px[p + 1] } else { 255 })
+            }
+            3 => {
+                let n = px[p].to_u64()
+                if n * 3 + 2 >= palette.len() { return .None }
+                for c in 0..3 { rgba.push(palette[n * 3 + c]) }
+                rgba.push(if n < clear.len() { clear[n] } else { 255 })
+            }
+            _ => {
+                for c in 0..3 { rgba.push(px[p + c]) }
+                rgba.push(if color == 6 { px[p + 3] } else { 255 })
+            }
+        }
+    }
+    .Some(Picture { w, h, rgba })
+}

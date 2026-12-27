@@ -39,6 +39,11 @@ test "Linux goes by the character" {
     let d = Decoder.new(.Linux)
     assert d.feed(ev(ui.engine.EV_TEXT, SHIFT, 0, 70)) == .Some(Press { code: "KeyF", shift: true })
     assert d.feed(ev(ui.engine.EV_TEXT, 0, 0, 233)).is_none()
+    // Shift+2, Shift+; and Shift+`.
+    assert d.feed(ev(ui.engine.EV_TEXT, SHIFT, 0, 64)) == .Some(Press { code: "Digit2", shift: true })
+    assert d.feed(ev(ui.engine.EV_TEXT, SHIFT, 0, 58)) == .Some(Press { code: "Semicolon", shift: true })
+    assert d.feed(ev(ui.engine.EV_TEXT, SHIFT, 0, 126)) == .Some(Press { code: "Backquote", shift: true })
+    assert d.feed(ev(ui.engine.EV_TEXT, 0, 0, 50)) == .Some(Press { code: "Digit2" })
 }
 
 test "Cmd, repeats and named keys are not hotkeys" {
