@@ -23,8 +23,8 @@ fn send(mut scene: ui.Scene<Msg>, mut s: State, ev: ui.Input) {
 
 fn tab_id(name: str) -> ui.Id { ui.key("root").child("head").child("tabs").child(name) }
 
-fn control(row: str, name: str) -> ui.Id {
-    ui.key("root").child("general").child(row).child("controls").child(name)
+fn control(card: str, row: str, name: str) -> ui.Id {
+    ui.key("root").child("general").child(card).child(row).child("controls").child(name)
 }
 
 fn order(s: State) -> str { std.text.join(s.saved.listed(), " ") }
@@ -89,23 +89,23 @@ test "Alt with the arrows reorders the focused app" {
 test "a reset asks first" {
     let s = sample()
     let scene = open(s)
-    send(mut scene, mut s, .Activate { id: control("reset", "ask") })
+    send(mut scene, mut s, .Activate { id: control("care", "reset", "ask") })
     assert s.wish.is_none()
-    send(mut scene, mut s, .Activate { id: control("reset", "no") })
-    send(mut scene, mut s, .Activate { id: control("reset", "ask") })
-    send(mut scene, mut s, .Activate { id: control("reset", "yes") })
+    send(mut scene, mut s, .Activate { id: control("care", "reset", "no") })
+    send(mut scene, mut s, .Activate { id: control("care", "reset", "ask") })
+    send(mut scene, mut s, .Activate { id: control("care", "reset", "yes") })
     assert s.wish == .Some(.Reset)
 }
 
 test "the default browser button is there only when it's needed" {
     let s = sample()
     let scene = open(s)
-    send(mut scene, mut s, .Activate { id: control("default", "set") })
+    send(mut scene, mut s, .Activate { id: control("app", "default", "set") })
     assert s.wish == .Some(.MakeDefault)
     let d = sample()
     d.is_default = true
     let other = open(d)
-    send(mut other, mut d, .Activate { id: control("default", "set") })
+    send(mut other, mut d, .Activate { id: control("app", "default", "set") })
     assert d.wish.is_none()
 }
 
@@ -114,7 +114,7 @@ test "the login switch asks for the other state" {
         let s = sample()
         s.at_login = on
         let scene = open(s)
-        send(mut scene, mut s, .Activate { id: control("login", "switch").child("track") })
+        send(mut scene, mut s, .Activate { id: control("app", "login", "switch").child("track") })
         assert s.wish == .Some(.StartAtLogin { on: !on })
     }
 }
@@ -262,8 +262,9 @@ test "any app can be turned off, and keeps its place and hotkey for when it's ba
 
 test "everything in the General tab fits in the smallest window" {
     let s = sample()
+    s.update = .Found
     let scene = open(s)
-    let .Some(last) = scene.rect_of(ui.key("root").child("general").child("reset")) else { assert false; return }
+    let .Some(last) = scene.rect_of(ui.key("root").child("general").child("care")) else { assert false; return }
     assert last.y + last.h <= HEIGHT - 13.0
 }
 
@@ -354,4 +355,25 @@ test "turning the browser off stops its profiles' switches, and keeps what they 
     assert scene.rect_of(one).is_none()
     send(mut scene, mut s, .Activate { id: whole })
     assert order(s) == "Firefox Google Chrome Google Chrome/B Safari"
+}
+
+test "updates are offered only where the app can update itself" {
+    let s = sample()
+    assert open(s).rect_of(control("care", "update", "look")).is_none()
+    s.update = .Watching
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: control("care", "update", "look") })
+    assert s.wish == .Some(.Update)
+}
+
+test "while an update is on its way there's nothing to click" {
+    let s = sample()
+    for busy in [system.Update.Looking, .Installing] {
+        s.update = busy
+        assert open(s).rect_of(control("care", "update", "look")).is_none()
+    }
+    for idle in [system.Update.Watching, .Found, .Current, .Failed] {
+        s.update = idle
+        assert open(s).rect_of(control("care", "update", "look")).is_some()
+    }
 }

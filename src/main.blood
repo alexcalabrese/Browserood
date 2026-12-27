@@ -9,13 +9,13 @@ const HIDDEN_WAIT_MS: u64 = 60000
 
 pub fn main() -> u8 {
     match std.os.target() {
-        .MacOs => provide { std.sys.Host, ui.WindowHost, ui.WaylandHost, system.Native, system.Windows, system.Linux, desktop.Mac } { start(.Mac) }
-        .Windows => provide { std.sys.Host, ui.WindowHost, ui.WaylandHost, system.Native, system.Windows, system.Linux, desktop.Windows } { start(.Windows) }
-        _ => provide { std.sys.Host, ui.WindowHost, ui.WaylandHost, system.Native, system.Windows, system.Linux, desktop.Linux } { start(.Linux) }
+        .MacOs => provide { std.sys.Host, ui.WindowHost, ui.WaylandHost, system.Native, system.Updates, system.Windows, system.Linux, desktop.Mac } { start(.Mac) }
+        .Windows => provide { std.sys.Host, ui.WindowHost, ui.WaylandHost, system.Native, system.Updates, system.Windows, system.Linux, desktop.Windows } { start(.Windows) }
+        _ => provide { std.sys.Host, ui.WindowHost, ui.WaylandHost, system.Native, system.Updates, system.Windows, system.Linux, desktop.Linux } { start(.Linux) }
     }
 }
 
-bundle Needs = { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, ui.WindowHost, ui.WaylandHost, system.Native, system.Windows, system.Linux, desktop.Desktop }
+bundle Needs = { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, ui.WindowHost, ui.WaylandHost, system.Native, system.Updates, system.Windows, system.Linux, desktop.Desktop }
 
 /// The system refused to open a window.
 @derive(Copy) struct NoWindow {}
@@ -211,6 +211,7 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
         app.wakes = watch(sh)
         register()
     }
+    if app.resident { system.Updates.start(std.bytes.of_str(prefs.VERSION)) }
     if app.resident && !app.state.setup_done { set_up(mut app)? }
 
     // Linux has no icon to click, so starting the app shows its preferences.
@@ -324,6 +325,7 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
     let s = prefs.State.new(app.state, found)
     app.dark = system_dark(app.board)
     s.system_dark = app.dark
+    s.update = system.updates()
     let scene = ui.Scene.open<prefs.Msg>(1024, prefs.WIDTH, prefs.HEIGHT)
     let decoder = keys.Decoder.new(app.board)
     let events = no_events()
@@ -346,7 +348,9 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
                 app.dress(mut w, PREFS_TITLE)
                 scene.invalidate()
             }
-            if mine != s.is_default || login != s.at_login {
+            let update = system.updates()
+            if mine != s.is_default || login != s.at_login || update != s.update {
+                s.update = update
                 s.is_default = mine
                 s.at_login = login
                 scene.invalidate()
@@ -379,10 +383,12 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
                 // What the system says now: it may have refused.
                 s.at_login = starts_at_login(app.board)
             }
+            .Some(.Update) => system.Updates.look()
             .Some(.Rescan) => { s.found = icons.show(mut w, app.scan()?) }
             .Some(.Reset) => {
                 app.state = saved.State {}
                 if starts_at_login(app.board) { start_at_login(app.board, false) }
+                system.Updates.reset()
                 s.found = icons.show(mut w, app.scan()?)
                 set_up(mut app)?
             }

@@ -24,6 +24,19 @@ pub extern service Native {
     fn is_dark() -> u32 = "browserood_is_dark"
 }
 
+/// The app's own updates. Sparkle on macOS and WinSparkle on Windows ask and show how it goes in
+/// windows of their own. On Linux the preferences do.
+pub extern service Updates {
+    /// Starts looking now and then. Called once, after `Native.start`; `version` is this app's.
+    fn start(version: [u8]) = "browserood_updates_start"
+    /// 0 when this copy can't update itself, and otherwise as numbered in `updates`.
+    fn state() -> u32 = "browserood_updates"
+    /// Looks now, or goes on with the update that was found.
+    fn look() = "browserood_update"
+    /// Forgets what the user chose about updates.
+    fn reset() = "browserood_updates_reset"
+}
+
 /// What only Windows has. Elsewhere these answer 0 or do nothing.
 pub extern service Windows {
     /// Gives `url` to the copy that's already running. 1 when there is one, so this one should exit.
@@ -52,6 +65,21 @@ pub extern service Linux {
     fn activate(title: [u8]) = "browserood_activate"
     /// Starts a program. `args` are its name and arguments, each ending with a NUL. 1 when it started.
     fn spawn(args: [u8]) -> u32 = "browserood_spawn"
+}
+
+/// What the preferences say about updates.
+@derive(Copy, Eq, Show) pub enum Update { Unsupported, Watching, Found, Looking, Current, Installing, Failed }
+
+pub fn updates() -> Update needs { Updates } {
+    match Updates.state() {
+        1 => .Watching
+        2 => .Found
+        3 => .Looking
+        4 => .Current
+        5 => .Installing
+        6 => .Failed
+        _ => .Unsupported
+    }
 }
 
 /// A choice from the menu bar icon.

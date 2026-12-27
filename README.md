@@ -6,7 +6,7 @@
 
 ### The browser picker that's there before you blink
 
-**Ready in about 8 ms · Under 3 MB**
+**Ready in about 8 ms · About 4 MB**
 
 For macOS, Windows and Linux
 
@@ -23,13 +23,13 @@ Work links in one browser, personal ones in another? Make Browserood your defaul
 click a link in any app, a small window appears and you choose where it opens.
 
 - **Instant:** the picker is ready about 8 milliseconds after your link arrives.
-- **Tiny:** the whole Mac app is under 3 MB, smaller than many photos.
+- **Tiny:** the whole Mac app is about 4 MB, smaller than many photos.
 - **Easy:** one click or one key, and it opens right where your pointer is.
 - **Yours:** put your apps in any order, give each its own key, and choose from nine themes.
-- **Quiet:** it waits in the background, and makes no network requests of its own.
+- **Quiet:** it waits in the background. Its only network request is a daily look for a new version.
 
 > [!NOTE]
-> Browserood is young. It works on all three systems, but it doesn't update itself yet.
+> Browserood is young. It works on all three systems, and updates itself from the version after 0.1.0.
 
 ## See it
 
@@ -37,7 +37,7 @@ click a link in any app, a small window appears and you choose where it opens.
 
 ## Small and fast
 
-| About 8 ms | 2.9 MB |
+| About 8 ms | 4.1 MB |
 |:---:|:---:|
 | from your link arriving to the picker being drawn | for the whole Mac app |
 
@@ -46,8 +46,8 @@ remembers your apps, so a link has nothing to wait for.
 
 <sub>Measured on a MacBook Pro with M4 Pro and macOS 15.8.5, with Browserood already running: a median of
 6 to 8 ms and at most about 10 ms, over two runs of 33 links. The app you click in and your display add
-a little of their own. The Windows program is 2.3 MB, and the Linux download is 4.4 MB because it brings
-a graphics library. [All the numbers](docs/evidence/pr-24/speed.txt).</sub>
+a little of their own. The Mac size includes 1.2 MB for installing updates. The Windows app is 5.4 MB,
+and the Linux download is 4.5 MB because it brings a graphics library. [All the numbers](docs/evidence/pr-24/speed.txt).</sub>
 
 ## How to use it
 
@@ -103,8 +103,10 @@ For Preferences, click the drop icon in the menu bar.
 <details>
 <summary><b>Update, fix or remove it</b></summary>
 
-- **Update:** quit Browserood from the menu bar, then install the new download over it. macOS may ask you
-  to allow it again.
+- **Update:** Browserood looks for a new version once a day and asks before installing it. To look now,
+  choose **Check for Updates...** in the menu bar.
+- **Update from 0.1.0:** it can't update itself, so quit it from the menu bar and install the new download
+  over it, once. macOS may ask you to allow it again.
 - **The old icon is still there:** macOS keeps a copy. Run `touch /Applications/Browserood.app` in
   Terminal, or log out and back in.
 - **Remove:** choose another browser in System Settings > Desktop & Dock, quit Browserood, and delete it
@@ -124,7 +126,10 @@ For Preferences, right-click the drop icon in the tray.
 <details>
 <summary><b>Update, fix or remove it</b></summary>
 
-- **Update:** quit Browserood from the tray, then replace the files in its folder with the new ones.
+- **Update:** Browserood looks for a new version once a day and asks before installing it. To look now,
+  right-click the drop icon and choose **Check for Updates...**.
+- **Update from 0.1.0:** it can't update itself, so quit it from the tray and replace the files in its
+  folder with the new ones, once.
 - **VCRUNTIME140.dll is missing:** install Microsoft's
   [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
 - **Start with Windows:** turn it on in Preferences. Without it, a link still starts Browserood when
@@ -137,6 +142,7 @@ For Preferences, right-click the drop icon in the tray.
   reg delete HKCU\Software\Clients\StartMenuInternet\Browserood /f
   reg delete HKCU\Software\RegisteredApplications /v Browserood /f
   reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Browserood /f
+  reg delete HKCU\Software\Browserood /f
   ```
 
 </details>
@@ -160,6 +166,9 @@ icon yet.
 <details>
 <summary><b>Good to know, or remove it</b></summary>
 
+- **Update:** Browserood looks for a new version once a day and tells you. Install it in Preferences. This
+  needs libcurl and OpenSSL, which most systems have.
+- **Update from 0.1.0:** it can't update itself, so quit it and unpack the new download over it, once.
 - **Wayland:** the picker opens in the middle of the screen, because apps can't see where the pointer is.
 - **Restore the last link, or quit:** right-click Browserood in the app launcher.
 - **Start with your session:** turn it on in Preferences. Without it, a link still starts Browserood when
@@ -209,7 +218,12 @@ To build what people download:
 | Linux | `tools/bundle-linux.sh` | `dist/browserood-linux.tar.gz` |
 
 To release a version, raise it in `package.blood` and `src/prefs.blood`, start CI by hand, and run
-`tools/release.sh` once it passes. That makes a draft on GitHub, which you publish there.
+`tools/release.sh` once it passes. That makes a draft on GitHub, which you publish there. Publishing it
+offers the update to everyone who has the app.
+
+The release script signs the update with a key in your Keychain. Before the first one, run
+`tools/update-key.sh`, commit `native/update_key.h`, and keep a backup of the key offline: without it,
+nobody who has the app can get another update.
 
 - [docs/spec.md](docs/spec.md): how Browserood should behave, and how it works on each system.
 - [design/brilliant](design/brilliant): the design, made in [Brilliant](https://brilliant.design).
