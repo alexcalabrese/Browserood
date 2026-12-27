@@ -1,8 +1,9 @@
-## New in 0.2.0
+## New in 0.2.1
 
-- **Updates from inside the app:** Browserood looks for a new version once a day and asks before it installs one.
-- **Google Chrome profiles:** give each profile its own row in the picker.
-- **Turn apps off:** leave an app out of the picker with a switch.
+- **The end of a long address always shows:** the picker used to cut it off, and that's the part that says whose site it is.
+- **Updates on Linux:** after an update, Browserood now quits normally when the system asks it to.
+
+**On Linux with 0.2.0?** After this update, quit Browserood and open it again, once. If it doesn't quit, log out and back in.
 
 **Coming from 0.1.0?** It can't update itself, so install this version by hand, one last time.
 
