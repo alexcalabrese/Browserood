@@ -234,7 +234,7 @@ test "the profiles switch is off at first, and looks for them when it's turned o
     assert !s.saved.profiles
 }
 
-test "a profile can be left out of the picker, and still be moved and brought back" {
+test "a profile can be left out of the picker and brought back, and stays under its browser" {
     let s = with_profile()
     let scene = open(s)
     let work = "Google Chrome/Profile 1"
@@ -244,9 +244,20 @@ test "a profile can be left out of the picker, and still be moved and brought ba
     send(mut scene, mut s, .Focus { id: row_id(work) })
     send(mut scene, mut s, .Key { key: ui.KeyIn.Down, mods: ui.Mods { opt: true } })
     send(mut scene, mut s, .Activate { id: row_id(work).child("shown").child("track") })
-    assert order(s) == "Google Chrome Safari $work"
-    // Only profiles have the switch.
-    assert scene.rect_of(row_id("Safari").child("shown")).is_none()
+    assert order(s) == "Google Chrome $work Safari"
+}
+
+test "any app can be turned off, and keeps its place and hotkey for when it's back on" {
+    let s = sample()
+    let scene = open(s)
+    let there = row_id("Arc").child("shown").child("track")
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    send(mut scene, mut s, .Activate { id: there })
+    assert order(s) == "Firefox Safari"
+    assert s.saved.key_of("Firefox") == .Some("Digit1")
+    send(mut scene, mut s, .Activate { id: there })
+    assert order(s) == "Arc Firefox Safari"
+    assert s.saved.hotkey_of("Arc") == .Some("KeyA")
 }
 
 test "everything in the General tab fits in the smallest window" {
@@ -254,4 +265,93 @@ test "everything in the General tab fits in the smallest window" {
     let scene = open(s)
     let .Some(last) = scene.rect_of(ui.key("root").child("general").child("reset")) else { assert false; return }
     assert last.y + last.h <= HEIGHT - 13.0
+}
+
+fn with_group() -> State {
+    let s = saved.State { profiles: true }
+    let found: Vec<desktop.Found> = [
+        desktop.Found { name: "Firefox" }
+        desktop.Found { name: "Google Chrome" }
+        desktop.Found { name: "Google Chrome/A", label: .Some("Chrome – A") }
+        desktop.Found { name: "Google Chrome/B", label: .Some("Chrome – B") }
+        desktop.Found { name: "Safari" }
+    ]
+    s.scanned(found)
+    State.new(s, found)
+}
+
+/// Drags the app `name` down by `rows`, or up.
+fn drag(mut scene: ui.Scene<Msg>, mut s: State, name: str, rows: f32) {
+    let .Some(from) = scene.rect_of(row_id(name)) else { assert false; return }
+    let x = from.x + 60.0
+    let y = from.y + 5.0
+    send(mut scene, mut s, .Down { x, y })
+    send(mut scene, mut s, .Move { x, y: y + rows * (ROW_H + ROW_GAP) })
+    send(mut scene, mut s, .Up { x, y: y + rows * (ROW_H + ROW_GAP) })
+}
+
+test "a group is dragged as one, and nothing lands inside it" {
+    let s = with_group()
+    let scene = open(s)
+    let before = order(s)
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    // Not past the middle of the group, then past it.
+    drag(mut scene, mut s, "Firefox", 1.0)
+    assert order(s) == before
+    drag(mut scene, mut s, "Firefox", 2.0)
+    assert order(s) == "Google Chrome Google Chrome/A Google Chrome/B Firefox Safari"
+    drag(mut scene, mut s, "Google Chrome", 2.0)
+    assert order(s) == "Firefox Safari Google Chrome Google Chrome/A Google Chrome/B"
+    drag(mut scene, mut s, "Google Chrome", 0.0 - 1.0)
+    assert order(s) == "Firefox Google Chrome Google Chrome/A Google Chrome/B Safari"
+    // A profile stops at the ends of its group.
+    drag(mut scene, mut s, "Google Chrome/A", 5.0)
+    assert order(s) == "Firefox Google Chrome Google Chrome/B Google Chrome/A Safari"
+    drag(mut scene, mut s, "Google Chrome/A", 0.0 - 3.0)
+    assert order(s) == before
+}
+
+test "Alt with the arrows steps over a whole group" {
+    let s = with_group()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    send(mut scene, mut s, .Focus { id: row_id("Safari") })
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Up, mods: ui.Mods { opt: true } })
+    assert order(s) == "Firefox Safari Google Chrome Google Chrome/A Google Chrome/B"
+    send(mut scene, mut s, .Focus { id: row_id("Google Chrome/B") })
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Up, mods: ui.Mods { opt: true } })
+    assert order(s) == "Firefox Safari Google Chrome Google Chrome/B Google Chrome/A"
+}
+
+test "the arrow folds the profiles away, and they are indented" {
+    let s = with_group()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    let .Some(top) = scene.rect_of(row_id("Google Chrome")) else { assert false; return }
+    let .Some(child) = scene.rect_of(row_id("Google Chrome/A")) else { assert false; return }
+    assert child.x == top.x + INDENT && child.x + child.w == top.x + top.w
+    assert scene.rect_of(row_id("Safari").child("fold")).is_none()
+    let there = row_id("Google Chrome").child("fold")
+    send(mut scene, mut s, .Activate { id: there })
+    assert scene.rect_of(row_id("Google Chrome/A")).is_none()
+    assert s.saved.listed().len() == 5
+    // Closed, the group is one row high.
+    drag(mut scene, mut s, "Firefox", 1.0)
+    assert order(s) == "Google Chrome Google Chrome/A Google Chrome/B Firefox Safari"
+    send(mut scene, mut s, .Activate { id: there })
+    assert scene.rect_of(row_id("Google Chrome/A")).is_some()
+}
+
+test "turning the browser off stops its profiles' switches, and keeps what they were" {
+    let s = with_group()
+    let scene = open(s)
+    let one = row_id("Google Chrome/A").child("shown").child("track")
+    let whole = row_id("Google Chrome").child("shown").child("track")
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    send(mut scene, mut s, .Activate { id: one })
+    send(mut scene, mut s, .Activate { id: whole })
+    assert order(s) == "Firefox Safari"
+    assert scene.rect_of(one).is_none()
+    send(mut scene, mut s, .Activate { id: whole })
+    assert order(s) == "Firefox Google Chrome Google Chrome/B Safari"
 }

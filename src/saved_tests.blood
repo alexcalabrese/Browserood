@@ -119,14 +119,14 @@ test "profiles turned off keep their place, hotkey and whether they're hidden" {
     s.scanned(with_work())
     let work = "Google Chrome/Profile 1"
     assert s.label_of(work) == "Chrome – Work"
-    s.reorder(work, "Google Chrome")
+    s.reorder("Google Chrome", work)
     s.set_hotkey(work, .Some("KeyW"))
     s.set_profiles(false)
     let one: Vec<str> = ["Google Chrome"]
     assert s.listed() == one
     s.set_profiles(true)
     s.scanned(with_work())
-    assert s.listed()[0] == work
+    assert s.listed()[1] == work
     assert s.hotkey_of(work) == .Some("KeyW")
     assert State.from_text(s.to_text())? == s
 }
@@ -146,4 +146,89 @@ test "a hidden profile isn't listed and has no number" {
     s.set_hidden("Google Chrome/Profile 1", true)
     assert s.listed().len() == 1 && s.installed().len() == 2
     assert s.key_of("Google Chrome/Profile 1").is_none()
+}
+
+test "an app that's turned off stays off after a scan and a restart" {
+    let s = State {}
+    assert !s.all_off()
+    let found: Vec<desktop.Found> = [desktop.Found { name: "Firefox" }, desktop.Found { name: "Safari" }]
+    s.scanned(found)
+    s.set_hidden("Safari", true)
+    let back = State.from_text(s.to_text())?
+    back.scanned(found)
+    let one: Vec<str> = ["Firefox"]
+    assert back.listed() == one && !back.all_off()
+    back.set_hidden("Firefox", true)
+    assert back.all_off()
+}
+
+fn grouped() -> State {
+    let s = State {}
+    let found: Vec<desktop.Found> = [
+        desktop.Found { name: "Firefox" }
+        desktop.Found { name: "Google Chrome" }
+        desktop.Found { name: "Google Chrome/A", label: .Some("Chrome – A") }
+        desktop.Found { name: "Google Chrome/B", label: .Some("Chrome – B") }
+        desktop.Found { name: "Safari" }
+    ]
+    s.scanned(found)
+    move s
+}
+
+fn order(s: State) -> str { std.text.join(s.listed(), ", ") }
+
+test "a browser moves with its profiles, and they stay under it" {
+    let s = grouped()
+    s.reorder("Google Chrome", "Firefox")
+    assert order(s) == "Google Chrome, Google Chrome/A, Google Chrome/B, Firefox, Safari"
+    s.reorder("Google Chrome", "Safari")
+    assert order(s) == "Firefox, Safari, Google Chrome, Google Chrome/A, Google Chrome/B"
+    s.reorder("Google Chrome/B", "Google Chrome/A")
+    assert order(s) == "Firefox, Safari, Google Chrome, Google Chrome/B, Google Chrome/A"
+    s.reorder("Google Chrome/B", "Firefox")
+    assert order(s) == "Firefox, Safari, Google Chrome, Google Chrome/B, Google Chrome/A"
+}
+
+test "profiles that an older version left elsewhere go back under their browser" {
+    let s = State.from_text("{\"apps\":[{\"name\":\"Google Chrome/B\",\"installed\":true},{\"name\":\"Safari\",\"installed\":true},{\"name\":\"Google Chrome\",\"installed\":true},{\"name\":\"Google Chrome/A\",\"installed\":true}]}")?
+    assert order(s) == "Safari, Google Chrome, Google Chrome/B, Google Chrome/A"
+}
+
+test "a new profile goes after the others of its browser" {
+    let s = grouped()
+    let found: Vec<desktop.Found> = [desktop.Found { name: "Google Chrome" }, desktop.Found { name: "Safari" }, desktop.Found { name: "Google Chrome/C", label: .Some("Chrome – C") }]
+    s.scanned(found)
+    assert order(s) == "Google Chrome, Google Chrome/C, Safari"
+    assert s.apps[4].name == "Google Chrome/C"
+}
+
+test "turning a browser off takes its profiles along, and remembers their switches" {
+    let s = grouped()
+    s.set_hidden("Google Chrome/A", true)
+    s.set_hidden("Google Chrome", true)
+    assert order(s) == "Firefox, Safari"
+    assert s.key_of("Google Chrome/B").is_none() && s.key_of("Safari") == .Some("Digit2")
+    s.set_hidden("Google Chrome", false)
+    assert order(s) == "Firefox, Google Chrome, Google Chrome/B, Safari"
+}
+
+test "folded profiles are still in the picker" {
+    let s = grouped()
+    s.set_folded("Google Chrome", true)
+    assert s.unfolded().len() == 3 && s.listed().len() == 5
+    assert State.from_text(s.to_text())? == s
+}
+
+test "turning every app on brings profiles back, and leaves apps that are gone alone" {
+    let s = State {}
+    let found: Vec<desktop.Found> = [desktop.Found { name: "Google Chrome" }, desktop.Found { name: "Google Chrome/Default", label: .Some("Chrome – Personal") }]
+    s.scanned([desktop.Found { name: "Safari" }])
+    s.set_hidden("Safari", true)
+    s.scanned(found)
+    s.set_hidden("Google Chrome", true)
+    s.set_hidden("Google Chrome/Default", true)
+    assert s.all_off()
+    s.turn_all_on()
+    assert s.listed() == ["Google Chrome", "Google Chrome/Default"]
+    assert s.apps[0].name == "Safari" && s.apps[0].hidden
 }

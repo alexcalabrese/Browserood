@@ -1,0 +1,11 @@
+At 50c85aa05c6be45eb00cedcd1ca2dd844ea38164, macOS arm64
+$ blood --frozen check
+ok: check
+$ blood lint
+ok: 0 lint findings
+$ blood test
+ok listed=0 picked=115 executed=48 passed=115 failed=0 skipped=0 refused=0 cached=67
+$ blood build
+ok: built browserood.main -> after.bin
+size 2407302 bytes, before this PR 2390743
+ecfdd55def08b7e35a13ba26b69d87d35f86bc84ce28b24129c54f914ced1959

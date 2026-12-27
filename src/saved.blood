@@ -13,10 +13,12 @@ pub const MIN_HEIGHT: u32 = 112
     pub label: Option<str> = .None
     /// Left out of the picker by the user.
     pub hidden: bool = false
+    /// Whether its profiles are folded away in the preferences.
+    pub folded: bool = false
 }
 
 @derive(Eq, Show, std.Json) pub struct State {
-    /// In the user's order. Apps that disappear stay, so they keep their place and hotkey.
+    /// In the user's order, with a browser's profiles right after it. Apps that disappear stay, so they keep their place and hotkey.
     pub apps: Vec<App> = []
     pub height: u32 = DEFAULT_HEIGHT
     /// Whether the first launch has asked to become the default browser.
@@ -34,6 +36,7 @@ pub fn State.to_text(s: State) -> str { std.json.encode(s) }
 pub fn State.from_text(text: str) -> State fails { std.json.Bad } {
     let s = std.json.decode<State>(text)?
     s.set_height(s.height)
+    s.gather()
     move s
 }
 
@@ -61,7 +64,24 @@ fn State.index(s: State, name: str) -> Option<u64> {
     .None
 }
 
-/// Records a scan: marks each app installed or not, and adds new ones at the end.
+/// Puts each browser's profiles right after it, in the order they have.
+fn State.gather(mut s: State) {
+    let out: Vec<App> = []
+    for app in s.apps {
+        // A profile goes along with its browser, unless that isn't in the list.
+        if chrome.parent_of(app.name) is .Some(parent) {
+            if s.index(parent).is_some() { continue }
+        }
+        out.push(app.clone())
+        for other in s.apps {
+            if chrome.parent_of(other.name) == .Some(app.name.clone()) { out.push(other.clone()) }
+        }
+    }
+    s.apps = move out
+}
+
+/// Records a scan: marks each app installed or not, and adds new ones at the end, or a new profile
+/// after the others of its browser.
 pub fn State.scanned(mut s: State, found: [desktop.Found]) {
     for i in 0..s.apps.len() { s.apps[i].installed = false }
     for f in found {
@@ -72,6 +92,7 @@ pub fn State.scanned(mut s: State, found: [desktop.Found]) {
             s.apps.push(App { name: f.name.clone(), installed: true, label: f.label.clone() })
         }
     }
+    s.gather()
 }
 
 /// Turns Chrome's profiles on or off. A scan finds them; turned off, they go at once but keep their
@@ -87,6 +108,25 @@ pub fn State.set_profiles(mut s: State, on: bool) {
 /// Shows the app `name` in the picker or leaves it out.
 pub fn State.set_hidden(mut s: State, name: str, hidden: bool) {
     if s.index(name) is .Some(at) { s.apps[at].hidden = hidden }
+}
+
+/// Turns on every installed app and profile. Those that are gone keep their switch as it was.
+pub fn State.turn_all_on(mut s: State) {
+    for i in 0..s.apps.len() {
+        if s.apps[i].installed { s.apps[i].hidden = false }
+    }
+}
+
+/// Folds the profiles of the app `name` away in the preferences, or shows them.
+pub fn State.set_folded(mut s: State, name: str, folded: bool) {
+    if s.index(name) is .Some(at) { s.apps[at].folded = folded }
+}
+
+/// Whether the browser that the profile `name` belongs to is turned off, and the profile with it.
+pub fn State.group_off(s: State, name: str) -> bool {
+    let .Some(parent) = chrome.parent_of(name) else { return false }
+    let .Some(at) = s.index(parent) else { return false }
+    s.apps[at].hidden
 }
 
 /// What to call the app `name` on screen.
@@ -106,7 +146,8 @@ pub fn State.set_hotkey(mut s: State, name: str, code: Option<str>) {
     s.apps[at].hot_code = code.clone()
 }
 
-/// Moves the app `name` to where the app `to` is now.
+/// Moves the app `name`, and its profiles with it, to where the app `to` is now. A profile stays
+/// with its browser.
 pub fn State.reorder(mut s: State, name: str, to: str) {
     let .Some(from) = s.index(name) else { return }
     let .Some(dest) = s.index(to) else { return }
@@ -119,6 +160,7 @@ pub fn State.reorder(mut s: State, name: str, to: str) {
         s.apps.items.swap(i, i - 1)
         i -= 1
     }
+    s.gather()
 }
 
 /// The installed apps, hidden or not, in order.
@@ -130,14 +172,49 @@ pub fn State.installed(s: State) -> Vec<App> {
     move all
 }
 
+/// The installed apps that `name` can change places with, itself included: the other profiles of the
+/// same browser for a profile, or else all apps.
+pub fn State.peers(s: State, name: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for app in s.installed() {
+        if chrome.parent_of(app.name) == chrome.parent_of(name) { out.push(app.name.clone()) }
+    }
+    move out
+}
+
+/// Whether the app `name` has profiles in the list.
+pub fn State.has_profiles(s: State, name: str) -> bool {
+    for app in s.installed() {
+        if chrome.parent_of(app.name) == .Some(name.clone()) { return true }
+    }
+    false
+}
+
+/// The installed apps, without the profiles that are folded away.
+pub fn State.unfolded(s: State) -> Vec<App> {
+    let out: Vec<App> = []
+    for app in s.installed() {
+        if chrome.parent_of(app.name) is .Some(parent) {
+            if s.index(parent) is .Some(at) {
+                if s.apps[at].folded { continue }
+            }
+        }
+        out.push(app.clone())
+    }
+    move out
+}
+
 /// The names the picker lists, in order.
 pub fn State.listed(s: State) -> Vec<str> {
     let names: Vec<str> = []
     for app in s.apps {
-        if app.installed && !app.hidden { names.push(app.name.clone()) }
+        if app.installed && !app.hidden && !s.group_off(app.name) { names.push(app.name.clone()) }
     }
     move names
 }
+
+/// Whether there are apps, but the user turned all of them off.
+pub fn State.all_off(s: State) -> bool { s.listed().is_empty() && !s.installed().is_empty() }
 
 /// The key that opens the app `name` in the picker: its own hotkey, or else its place in the list,
 /// 1 to 9. A number that is another listed app's own hotkey stays with that app.

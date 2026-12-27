@@ -11,7 +11,7 @@ Linux.
   resized (minimum 112) and is remembered.
 - Opens near the pointer (offset -125, -30), kept inside the right and bottom edges of the display
   under the pointer. Appears on all workspaces and over full-screen apps.
-- Lists installed apps in the user's order, each with its name, hotkey and icon.
+- Lists the installed apps that are turned on, in the user's order, each with its name, hotkey and icon.
 - Up and Down move between apps; Tab, Enter and Space keep their normal meaning.
 - One app at most is highlighted: the last that the pointer or a key went to. Keys go on from it, and
   Enter opens it.
@@ -37,17 +37,29 @@ ignored while Cmd is held.
   `~/Applications`.
 - Apps that disappear stay in the saved list, marked as not installed, so their order and hotkey
   come back if the app is reinstalled.
+- Every app is on at first. The Apps tab has a switch on each one to leave it out of the picker. One
+  that is off keeps its place and hotkey for later, but has no number and its hotkey does nothing.
+- All of them can be off. The picker then says "All apps are turned off" in place of the list, with a
+  "Turn On All Apps" button, which Enter also presses. It turns on every installed app and profile, and
+  the picker stays open and lists them, so the link can be opened. The link can still be copied too.
 
 ### Chrome profiles
 
 - Off by default. A switch in the preferences, under General, turns them on. While it's off, Chrome's
   files aren't read.
 - Only for the stable Google Chrome so far, not for its Beta, Dev or Canary, nor other browsers.
-- Each profile gets a row of its own, "Chrome – Work", with Chrome's icon. It can be moved and have a
-  hotkey like an app. New ones go to the end of the list, so the numbers of the others stay.
+- Each profile gets a row of its own, "Chrome – Work", with Chrome's icon, and can have a hotkey like an
+  app.
+- Profiles are always right after "Google Chrome", in the picker too. Moving it moves them along, and a
+  profile only moves among the others. New ones go after them. Those that an older version left
+  elsewhere go back under it.
+- In the Apps tab they are indented, and an arrow on the "Google Chrome" row folds them away or shows
+  them. They are shown at first, and the choice is remembered. It changes nothing in the picker, which
+  isn't indented.
+- Turning "Google Chrome" off takes its profiles out of the picker too. Their own switches can't be used
+  meanwhile, and are as they were when it's back on.
 - The "Google Chrome" row stays, and opens links as before, without choosing a profile.
-- The Apps tab has a switch on each profile to leave it out of the picker. A hidden one keeps its place
-  and hotkey, but has no number.
+- Each profile has its own switch in the Apps tab, like an app.
 - Profiles with the same name are told apart by their account, or by their folder without one. Names
   are cut after 32 characters. In the picker a name may take two lines.
 - Turned off, or deleted in Chrome, profiles keep their place and hotkey like apps that disappear.
@@ -67,7 +79,7 @@ ignored while Cmd is held.
 ### Preferences (600 x 500)
 
 - **General:** set as default browser, rescan apps, Chrome profiles, update status, factory reset with confirmation.
-- **Apps:** drag to reorder, and one hotkey per app. Assigning a hotkey already in use takes it from
+- **Apps:** drag to reorder, a switch to turn each app on or off, and one hotkey per app. Assigning a hotkey already in use takes it from
   the other app.
 - **About:** version, homepage, report an issue.
 
@@ -77,12 +89,12 @@ ignored while Cmd is held.
   "Quit".
 - The first launch asks to become the default browser.
 - A URL that arrives before the picker is ready is held, not dropped.
-- Saved state: app order, hotkeys and installed flags, Chrome profiles and which are hidden, picker height, and whether setup has run.
+- Saved state: app order, hotkeys and installed flags, which apps are off, Chrome profiles and whether they are folded, picker height, and whether setup has run.
 - Privacy: no data collection. The only network request is the update check.
 
 ### Details
 
-- A hotkey only matches installed apps.
+- A hotkey only matches installed apps that are on.
 - A Teams link is rewritten only if it starts with the Teams address.
 - Only http and https links with a host are accepted.
 - The picker stays inside all four edges of the usable screen, clear of the Dock and menu bar.
