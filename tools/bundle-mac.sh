@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 version=$(sed -n 's/^ *version: "\(.*\)"$/\1/p' package.blood)
 app=dist/Browserood.app
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp icons/browserood.icns "$app/Contents/Resources/"
+cp icons/browserood.icns LICENSE tools/blood-NOTICES.txt "$app/Contents/Resources/"
 "${BLOOD:-blood}" build -o "$app/Contents/MacOS/browserood"
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

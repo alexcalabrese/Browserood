@@ -1,7 +1,7 @@
 | Your computer | Download |
 |---|---|
 | Mac with Apple Silicon, macOS 15 or later | `Browserood-macOS.dmg` |
-| Windows 10 or 11, x86-64 | `Browserood-Windows.exe` |
+| Windows 10 or 11, x86-64 | `Browserood-Windows.zip` |
 | Linux, x86-64, built on Ubuntu 24.04 | `Browserood-Linux.tar.gz` |
 
 **The first start shows a warning,** because these programs aren't signed with a paid certificate. On a

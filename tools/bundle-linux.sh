@@ -8,7 +8,7 @@ mkdir -p "$out/lib"
 "${BLOOD:-blood}" build browserood.main -o "$out/browserood"
 cp /usr/local/lib/libwgpu_native.so "$out/lib/"
 cp tools/wgpu-native-LICENSE "$out/lib/"
-cp LICENSE "$out/"
+cp LICENSE tools/blood-NOTICES.txt "$out/"
 patchelf --set-rpath '$ORIGIN/lib' "$out/browserood"
 tar -C dist -czf dist/browserood-linux.tar.gz browserood-linux
 echo dist/browserood-linux.tar.gz
