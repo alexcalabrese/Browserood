@@ -15,7 +15,7 @@ ds:v1
 modes {
   theme:         [dark, light]
   // Shape only: corners and row sizes. Colour comes from the theme. See Looks.bl.
-  look:          [today, soft, grouped, quiet]
+  look:          [today, soft, grouped, quiet, large]
   density:       [comfortable, compact]
   accessibility: [standard, high-contrast, large-text]
 }
@@ -266,24 +266,25 @@ color.os.menu.win:        #F9F9F9
 color.os.menu.win.line:   #D7D7D7
 color.os.menu.win.text:   #1A1A1A
 // 13 points to the rem.
-spacing.half:   spacing.sm
-spacing.rem:    spacing.lg
+// look(large) is look(soft) at twice the size, for the picker in the landing page's headline.
+spacing.half: { $default: spacing.sm, large: 13 }
+spacing.rem:  { $default: spacing.lg, large: 26 }
 spacing.double: spacing.xl
 spacing.triple: spacing.2xl
-spacing.hint:   spacing.md
+spacing.hint: { $default: spacing.md, large: 18 }
 spacing.button: spacing.xs
-radius.key: { $default: radius.xs, soft: 9, grouped: 5, quiet: 5 }
+radius.key: { $default: radius.xs, soft: 9, grouped: 5, quiet: 5, large: 18 }
 radius.control: { $default: radius.sm, soft: 10, grouped: 8, quiet: 7 }
-radius.row: { $default: radius.md, soft: 13, grouped: 10, quiet: 8 }
+radius.row: { $default: radius.md, soft: 13, grouped: 10, quiet: 8, large: 26 }
 // Curves inside each other are parallel when the inner radius is the outer one minus the space between:
 // a row is 5 from the window, and controls are 5 from their track.
-radius.window: { $default: radius.lg, soft: 18, grouped: 18, quiet: 14 }
+radius.window: { $default: radius.lg, soft: 18, grouped: 18, quiet: 14, large: 36 }
 radius.track: { $default: radius.row, soft: 15, grouped: 10, quiet: 8 }
 // Around the preview of the picker, 13 from it.
 radius.stage: { $default: radius.window, soft: 31 }
 font.size.key:   font.size.xs
-font.size.small: font.size.sm
-font.size.body:  font.size.md
+font.size.small: { $default: font.size.sm, large: 23 }
+font.size.body: { $default: font.size.md, large: 26 }
 font.size.hero:  font.size.2xl
 font.letterSpacing.body:  0.0535
 font.letterSpacing.small: 0.061
@@ -322,7 +323,7 @@ size.picker.height:  { $type: number, $default: 200 }
 size.picker.row:     { $type: number, $default: 39 }
 size.picker.bar:     { $type: number, $default: 32 }
 size.picker.icon:    { $type: number, $default: 19.5 }
-size.keycap:         { $type: number, $default: 19 }
+size.keycap: { $type: number, $default: 19, large: 38 }
 size.prefs.width:    { $type: number, $default: 600 }
 size.prefs.height:   { $type: number, $default: 500 }
 size.prefs.row:      { $type: number, $default: 52 }
@@ -372,11 +373,11 @@ color.board: #16151C
 
 // Looks proposal (Looks.bl). A look sets the shape, a theme sets the colours.
 radius.group: { $default: radius.row, soft: 16, grouped: 14, quiet: 12 }
-size.look.row: { $type: number, $default: 40, soft: 39, grouped: 42, quiet: 36 }
-size.look.icon: { $type: number, $default: 22, soft: 19.5, grouped: 24, quiet: 20 }
-size.look.picker: { $type: number, $default: 300, soft: 250, grouped: 310, quiet: 290 }
+size.look.row: { $type: number, $default: 40, soft: 39, grouped: 42, quiet: 36, large: 78 }
+size.look.icon: { $type: number, $default: 22, soft: 19.5, grouped: 24, quiet: 20, large: 39 }
+size.look.picker: { $type: number, $default: 300, soft: 250, grouped: 310, quiet: 290, large: 500 }
 size.look.sidebar: { $type: number, $default: 184 }
-size.look.bar: { $type: number, $default: 36, soft: 32 }
+size.look.bar: { $type: number, $default: 36, soft: 32, large: 64 }
 size.look.menu: { $type: number, $default: 236 }
 size.look.corner: { $type: number, $default: 78 }
 // color.overlay laid thinly: hairlines, the outline of a key, the selected tab.
@@ -399,7 +400,7 @@ radius.os.windows: 8
 size.picker.list: { $type: number, $default: 156 }
 
 // Around the picker's list.
-spacing.look.list: { $default: spacing.hint, soft: spacing.xs }
+spacing.look.list: { $default: spacing.hint, soft: spacing.xs, large: 10 }
 
 // The logo (Logo in main.bl). The same in every theme. tools/icons.py makes the app's icons from it.
 color.logo.drop.top: #EC4C62
@@ -415,3 +416,23 @@ size.logo: { $type: number, $default: 112 }
 size.logo.small: { $type: number, $default: 32 }
 size.logo.bar: { $type: number, $default: 18 }
 radius.logo: { $type: number, $default: 25 }
+
+// Landing page (Landing.bl). The logo's crimson, darkened so white text on it is readable.
+color.web.action: #C9304A
+color.on-web.action: #FFFFFF
+color.web.link: { $default: #F4708A, light: #B3263F }
+font.size.lead: 20
+typography.web.name: { fontSize: font.size.xl, fontWeight: font.weight.firm, lineHeight: 1.2, letterSpacing: -0.0125 }
+typography.web.lead: { fontSize: font.size.lead, fontWeight: font.weight.soft, lineHeight: font.lineHeight.normal, letterSpacing: font.letterSpacing.normal }
+typography.web.key: { fontSize: font.size.lg, fontWeight: font.weight.firm, lineHeight: font.lineHeight.snug, letterSpacing: font.letterSpacing.normal }
+size.web.key: { $type: number, $default: 52 }
+
+// The landing page's headlines. Newsreader is free to use on the web (SIL Open Font License).
+font.family.web: "Newsreader"
+typography.web.serif.display: { fontSize: font.size.8xl, fontWeight: font.weight.soft, lineHeight: 1, letterSpacing: -0.035, fontFamily: font.family.web }
+typography.web.serif.title: { fontSize: font.size.6xl, fontWeight: font.weight.soft, lineHeight: 1.05, letterSpacing: -0.03, fontFamily: font.family.web }
+typography.web.serif.phone: { fontSize: font.size.5xl, fontWeight: font.weight.soft, lineHeight: 1.05, letterSpacing: -0.03, fontFamily: font.family.web }
+
+// Each selling point on the landing page has one colour, in its pill and in its number.
+color.web.fast: { $default: #FFC078, light: #9A4E00 }
+color.web.tiny: { $default: #BBAAFF, light: #5B3FC4 }
