@@ -1,0 +1,100 @@
+---
+import { downloads, links } from "../lib/links";
+import Button from "./Button.astro";
+---
+
+<section id="download" class="retro river" aria-labelledby="download-title">
+  <div class="wrap">
+    <h2 id="download-title">Free on every system</h2>
+    <ul>
+      {
+        downloads.map(({ id, name, needs, size, kind, icon, href }) => (
+          <li>
+            <div>
+              <h3>{name}</h3>
+              <p class="muted">{needs}</p>
+            </div>
+            <span class="muted size">{size} {kind}</span>
+            <Button
+              {icon}
+              {href}
+              aria-label={`Download for ${name}`}
+              data-track="download"
+              data-system={id}
+              data-place="downloads"
+            >
+              Download
+            </Button>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="muted warning">
+      Your computer will warn you the first time, because Browserood isn’t signed with a paid certificate yet.
+    </p>
+    <a class="link lead" href={links.install}>Read the install guide</a>
+  </div>
+</section>
+
+<style>
+  section {
+    --fade: linear-gradient(
+      var(--window),
+      rgb(18 16 28 / 0.8) 45%,
+      rgb(18 16 28 / 0.8) 80%,
+      var(--window)
+    );
+  }
+
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--2xl);
+    padding-block: var(--4xl) var(--6xl);
+  }
+
+  ul {
+    width: 100%;
+    max-width: 716px;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--xl);
+    padding-block: var(--xl);
+  }
+
+  li + li {
+    border-top: 1px solid var(--hair);
+  }
+
+  li div {
+    flex: 1;
+  }
+
+  h3 {
+    margin-bottom: var(--xs);
+  }
+
+  .size {
+    white-space: nowrap;
+  }
+
+  .warning {
+    max-width: 456px;
+    text-align: center;
+  }
+
+  @media (max-width: 760px) {
+    .wrap {
+      gap: var(--xl);
+      padding-block: var(--4xl);
+    }
+
+    .size {
+      display: none;
+    }
+  }
+</style>

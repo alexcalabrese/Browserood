@@ -1,0 +1,26 @@
+---
+import Button from "../components/Button.astro";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Page not found · Browserood" description="This page doesn’t exist." index={false}>
+  <main class="retro river">
+    <h1>This link goes nowhere</h1>
+    <p class="lead">Not even the right browser can open it.</p>
+    <Button kind="light" href="/">Go to the start</Button>
+  </main>
+</Base>
+
+<style>
+  main {
+    --fade: linear-gradient(rgb(18 16 28 / 0.95), rgb(18 16 28 / 0.4) 60%, var(--window));
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--xl);
+    min-height: 100svh;
+    padding: var(--xl);
+    color: var(--strong);
+    text-align: center;
+  }
+</style>

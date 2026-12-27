@@ -213,6 +213,7 @@ To release a version, raise it in `package.blood` and `src/prefs.blood`, start C
 
 - [docs/spec.md](docs/spec.md): how Browserood should behave, and how it works on each system.
 - [design/brilliant](design/brilliant): the design, made in [Brilliant](https://brilliant.design).
+- [site](site): the website.
 
 ## Thanks and licence
 

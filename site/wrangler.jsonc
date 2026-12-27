@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Static files only: there is no Worker script, so visits don't use up Worker requests.
+  "name": "browserood",
+  "compatibility_date": "2026-12-27",
+  "routes": [{ "pattern": "browserood.alexcalabrese.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

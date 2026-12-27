@@ -1,0 +1,111 @@
+---
+// The app's picker, drawn to the measurements of Look Picker in design/brilliant/main.bl.
+import { Image } from "astro:assets";
+import chrome from "../../../design/brilliant/Assets/icon-chrome.png";
+import edge from "../../../design/brilliant/Assets/icon-edge.png";
+import firefox from "../../../design/brilliant/Assets/icon-firefox.png";
+import safari from "../../../design/brilliant/Assets/icon-safari.png";
+import type { Theme } from "../lib/themes";
+
+interface Props {
+  theme: Theme;
+  label: string;
+}
+
+const { theme, label } = Astro.props;
+const apps = [
+  { name: "Firefox", icon: firefox, key: "F" },
+  { name: "Google Chrome", icon: chrome, key: "2", selected: true },
+  { name: "Microsoft Edge", icon: edge, key: "3" },
+  { name: "Safari", icon: safari, key: "S" },
+];
+const colours = Object.entries(theme).map(([name, value]) => `--p-${name}:${value}`).join(";");
+---
+
+<div class="picker" role="img" aria-label={label} style={colours}>
+  <div class="apps">
+    {
+      apps.map(({ name, icon, key, selected }) => (
+        <div class:list={["row", { selected }]}>
+          <Image src={icon} alt="" width={39} height={39} densities={[1, 2]} />
+          <span class="app">{name}</span>
+          <span class="key">{key}</span>
+        </div>
+      ))
+    }
+  </div>
+  <div class="bar">example.com</div>
+</div>
+
+<style>
+  /* --u is one point in the app. The hero draws the picker at twice its size. */
+  .picker {
+    --u: var(--picker-unit, 1px);
+    flex: none;
+    width: calc(250 * var(--u));
+    border-radius: calc(18 * var(--u));
+    background: var(--p-window);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-overlay) 12%, transparent);
+    color: var(--p-strong);
+    font-size: calc(13 * var(--u));
+    line-height: 1.154;
+    letter-spacing: 0.0535em;
+    text-align: left;
+    user-select: none;
+  }
+
+  .apps {
+    padding: calc(5 * var(--u));
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: calc(13 * var(--u));
+    height: calc(39 * var(--u));
+    padding: 0 calc(13 * var(--u)) 0 calc(9 * var(--u));
+    border-radius: calc(13 * var(--u));
+  }
+
+  .selected {
+    background: var(--p-accent);
+    color: var(--p-selected);
+  }
+
+  img {
+    width: calc(19.5 * var(--u));
+    height: auto;
+  }
+
+  .app {
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .key {
+    display: grid;
+    place-items: center;
+    height: calc(19 * var(--u));
+    min-width: calc(19.75 * var(--u));
+    padding: 0 calc(6 * var(--u));
+    border-radius: calc(9 * var(--u));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
+    color: var(--p-secondary);
+    font-size: calc(11.5 * var(--u));
+  }
+
+  .selected .key {
+    color: inherit;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    height: calc(32 * var(--u));
+    padding: 0 calc(13 * var(--u));
+    border-top: 1px solid var(--p-divider);
+    color: var(--p-secondary);
+    font-size: calc(11.5 * var(--u));
+    letter-spacing: 0.061em;
+  }
+</style>

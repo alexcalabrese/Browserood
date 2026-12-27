@@ -1,0 +1,52 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { IconName } from "../lib/icons";
+import Icon from "./Icon.astro";
+
+interface Props extends HTMLAttributes<"a"> {
+  kind?: "light" | "quiet";
+  icon?: IconName;
+}
+
+const { kind = "quiet", icon, class: extra, ...rest } = Astro.props;
+---
+
+<a class:list={["button", kind, extra]} {...rest}>
+  {icon && <Icon name={icon} height={18} />}
+  <slot />
+</a>
+
+<style>
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--md);
+    height: 48px;
+    padding: 0 var(--xl);
+    border: 1px solid transparent;
+    border-radius: var(--radius-row);
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 120ms;
+  }
+
+  .light {
+    background: #fff;
+    color: #000;
+  }
+
+  .light:hover {
+    background: #e4dff5;
+  }
+
+  .quiet {
+    background: var(--control);
+    border-color: var(--control-border);
+    color: var(--strong);
+  }
+
+  .quiet:hover {
+    background: #433c60;
+  }
+</style>

@@ -1,0 +1,21 @@
+---
+import { icons, type IconName } from "../lib/icons";
+
+interface Props {
+  name: IconName;
+  height: number;
+}
+
+const { name, height } = Astro.props;
+const { box, path } = icons[name];
+---
+
+<svg viewBox={box} style={`height:${height}px`} fill="currentColor" aria-hidden="true"><path d={path}></path></svg>
+
+<style>
+  svg {
+    display: block;
+    flex: none;
+    width: auto;
+  }
+</style>

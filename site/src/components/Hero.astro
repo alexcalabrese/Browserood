@@ -1,0 +1,232 @@
+---
+import Logo from "../../../icons/drop.svg";
+import { downloads, repo } from "../lib/links";
+import { browserood } from "../lib/themes";
+import Button from "./Button.astro";
+import Icon from "./Icon.astro";
+import Picker from "./Picker.astro";
+import Pill from "./Pill.astro";
+
+const mac = downloads[0];
+---
+
+<div class="hero retro river">
+  <header class="wrap">
+    <a class="brand" href="/"><Logo width={32} height={32} aria-hidden="true" />Browserood</a>
+    <nav class="links" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#themes">Themes</a>
+    </nav>
+    <div class="buttons">
+      <Button icon="github" href={repo} data-track="github" data-place="top">GitHub</Button>
+      <Button href="#download">Download</Button>
+    </div>
+    <button class="menu" type="button" popovertarget="menu" aria-label="Menu"><Icon name="menu" height={26} /></button>
+    <nav id="menu" popover aria-label="Menu">
+      <a href="#features">Features</a>
+      <a href="#themes">Themes</a>
+      <a href="#download">Download</a>
+      <a href={repo} data-track="github" data-place="menu">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top" class="wrap pitch">
+    <h1>Every link opens <br class="wide" />in the right browser</h1>
+    <p class="lead">Browserood is a small window that asks where each link should go.</p>
+    <p class="points lead">
+      <span><Pill kind="fast">Fast</Pill> <Pill kind="tiny">Tiny</Pill></span>
+      <span>and written in <Pill kind="blood">Blood</Pill></span>
+    </p>
+    <div class="actions wide">
+      <Button kind="light" icon="apple" href={mac.href} data-track="download" data-system="mac" data-place="hero">
+        Download for Mac
+      </Button>
+      <Button href="#download">Windows and Linux</Button>
+    </div>
+    <div class="actions narrow">
+      <Button kind="light" href="#download">See the downloads</Button>
+      <Button icon="github" href={repo} data-track="github" data-place="hero">GitHub</Button>
+    </div>
+    <div class="window">
+      <Picker
+        theme={browserood}
+        label="The Browserood picker. It lists Firefox, Google Chrome, Microsoft Edge and Safari, each with its key, and shows the link’s address, example.com."
+      />
+      <span class="pointer"><Icon name="cursor" height={52} /></span>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Following a link in the menu should also close it.
+  const menu = document.getElementById("menu");
+  menu?.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("a")) menu.hidePopover();
+  });
+</script>
+
+<style>
+  .hero {
+    --fade:
+      linear-gradient(rgb(18 16 28 / 0.95) 4%, rgb(18 16 28 / 0.6) 20%, rgb(18 16 28 / 0) 46%),
+      linear-gradient(rgb(18 16 28 / 0) 62%, var(--window) 98%);
+    padding-bottom: 57px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: var(--3xl);
+    height: 100px;
+    color: var(--strong);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--sm);
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.0125em;
+  }
+
+  .links {
+    display: flex;
+    gap: var(--2xl);
+  }
+
+  .buttons {
+    display: flex;
+    gap: var(--lg);
+    margin-left: auto;
+  }
+
+  .menu {
+    display: none;
+    margin: 0 -9px 0 auto;
+    padding: 9px;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  #menu {
+    inset: 78px 26px auto auto;
+    margin: 0;
+    padding: var(--lg);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    color: var(--strong);
+    font-size: 1.25rem;
+  }
+
+  #menu a {
+    display: block;
+    padding: var(--lg) var(--3xl) var(--lg) var(--lg);
+  }
+
+  .pitch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--xl);
+    padding-top: 36px;
+    color: var(--strong);
+    text-align: center;
+  }
+
+  .points,
+  .points span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sm);
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--lg);
+  }
+
+  .narrow {
+    display: none;
+  }
+
+  .window {
+    --picker-unit: 2px;
+    position: relative;
+    margin-top: 44px;
+    border-radius: 36px;
+    box-shadow: 0 26px 78px rgb(0 0 0 / 0.5);
+  }
+
+  .pointer {
+    position: absolute;
+    left: 67.6%;
+    top: 32.2%;
+    color: #fff;
+  }
+
+  .pointer :global(path) {
+    stroke: #000;
+    stroke-width: 4;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+
+  @media (max-width: 900px) {
+    header,
+    .links {
+      gap: var(--xl);
+    }
+  }
+
+  @media (max-width: 760px) {
+    header {
+      height: 84px;
+    }
+
+    .links,
+    .buttons,
+    .wide {
+      display: none;
+    }
+
+    .menu {
+      display: block;
+    }
+
+    .pitch {
+      padding-top: 34px;
+    }
+
+    .points {
+      flex-direction: column;
+    }
+
+    .narrow {
+      display: flex;
+      flex-direction: column;
+      gap: var(--xl);
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .window {
+      --picker-unit: 1px;
+      margin-top: 54px;
+      border-radius: 18px;
+      box-shadow: 0 13px 39px rgb(0 0 0 / 0.5);
+    }
+
+    .pointer {
+      scale: 0.54;
+      transform-origin: 0 0;
+      left: 62%;
+      top: 30%;
+    }
+  }
+</style>

@@ -1,0 +1,132 @@
+---
+import { getImage } from "astro:assets";
+import still from "../../../design/brilliant/Assets/landing-video-v1.png";
+import video from "../assets/demo.mp4?url";
+import Icon from "./Icon.astro";
+
+const poster = await getImage({ src: still, width: 1600, format: "webp", quality: 80 });
+---
+
+<section class="retro glow flip" aria-labelledby="demo-title">
+  <div class="wrap">
+    <h2 id="demo-title">Click a link, choose a browser</h2>
+    <div class="frame">
+      <video
+        src={video}
+        poster={poster.src}
+        width="1600"
+        height="992"
+        aria-describedby="demo-text"
+        muted
+        loop
+        playsinline
+        preload="none"></video>
+      <button type="button" aria-label="Play the video">
+        <span class="play"><Icon name="play" height={20} /></span>
+        <span class="pause"><Icon name="pause" height={20} /></span>
+      </button>
+    </div>
+    <p id="demo-text" class="hidden-text">
+      A link in a chat is clicked and the picker opens at the pointer. A browser is chosen with a
+      click, then with a key, and the themes are changed in Preferences. The video has no sound.
+    </p>
+  </div>
+</section>
+
+<script>
+  const frame = document.querySelector<HTMLElement>(".frame");
+  const video = frame?.querySelector("video");
+  const button = frame?.querySelector("button");
+
+  if (frame && video && button) {
+    const show = () => {
+      frame.dataset.playing = String(!video.paused);
+      button.setAttribute("aria-label", video.paused ? "Play the video" : "Pause the video");
+    };
+    // The browser may refuse to play by itself, for example to save power. The button still works.
+    const play = () => void video.play().catch(show);
+
+    // It plays only while it's on screen, unless the visitor paused it or asked for less motion.
+    let wanted = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    video.addEventListener("play", show);
+    video.addEventListener("pause", show);
+    button.addEventListener("click", () => {
+      wanted = video.paused;
+      if (wanted) play();
+      else video.pause();
+    });
+    new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) video.pause();
+        else if (wanted) play();
+      },
+      { threshold: 0.25 },
+    ).observe(video);
+  }
+</script>
+
+<style>
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--3xl);
+    padding-top: var(--5xl);
+    padding-bottom: var(--xl);
+  }
+
+  .frame {
+    position: relative;
+    width: 100%;
+    max-width: 1024px;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+  }
+
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  button {
+    position: absolute;
+    right: var(--lg);
+    bottom: var(--lg);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(18 16 28 / 0.8);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: var(--window);
+  }
+
+  .play {
+    margin-left: 3px;
+  }
+
+  .pause,
+  [data-playing="true"] .play {
+    display: none;
+  }
+
+  [data-playing="true"] .pause {
+    display: block;
+  }
+
+  @media (max-width: 760px) {
+    .wrap {
+      gap: var(--xl);
+      padding-top: var(--4xl);
+    }
+  }
+</style>
