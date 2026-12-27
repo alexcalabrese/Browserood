@@ -1,5 +1,5 @@
-/// The apps Browserood knows, copied from Browserosaurus's `src/config/apps.ts` at the commit named in
-/// docs/spec.md. Names are macOS bundle names; Windows and Linux identifiers come with their layers.
+/// The apps Browserood knows. Names are macOS bundle names; Windows and Linux identifiers come with
+/// their layers.
 namespace apps
 
 /// How an app wants its links changed before they are opened.

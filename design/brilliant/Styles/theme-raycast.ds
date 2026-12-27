@@ -1,4 +1,4 @@
-// Raycast, estimated from the screenshots in References.bl. Red is its brand colour.
+// Raycast, estimated by eye. Red is its brand colour.
 color.window { $default: #111111, light: #F4F4F4 }
 color.window.frosted { $default: #1C1C1C, light: #FFFFFF }
 color.window.edge { $default: #454545, light: #CDCDCD }

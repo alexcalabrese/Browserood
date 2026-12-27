@@ -9,21 +9,21 @@
 
 <!-- Required when anything on screen changes. Otherwise replace this whole section body with:
      No visual changes.
-     - Reference: Browserosaurus at the commit named in docs/spec.md, cropped to the matching window.
+     - Design: the matching screen exported from design/brilliant, when the PR follows a design.
      - Before and after: real screenshots from the tested build. Sample apps and example.com links
        only, never someone's own app list or links. Look at each image before publishing it.
      - Use <img ... width="200"> (never wider than 240), at most 3 per row, in a table whose header
        row is the caption. Markdown images can't be sized, so don't use them.
-     - One bold label above each table. Pair reference, before and after where all three exist.
+     - One bold label above each table. Pair design, before and after where all three exist.
      - Commit images to docs/evidence/pr-N/ and use a commit-pinned URL:
        https://github.com/alexcalabrese/Browserood/blob/<sha>/docs/evidence/pr-N/<file>?raw=true
      - Check on GitHub that every image loads. State the platform and build under the heading. -->
 
 **Window or flow name**
 
-| Browserosaurus | Before | After |
+| Design | Before | After |
 |:---:|:---:|:---:|
-| <img src="…/reference.png?raw=true" alt="Reference" width="200" /> | <img src="…/before.png?raw=true" alt="Before" width="200" /> | <img src="…/after.png?raw=true" alt="After" width="200" /> |
+| <img src="…/design.png?raw=true" alt="Design" width="200" /> | <img src="…/before.png?raw=true" alt="Before" width="200" /> | <img src="…/after.png?raw=true" alt="After" width="200" /> |
 
 ## Verification proof
 

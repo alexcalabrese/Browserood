@@ -2,8 +2,8 @@
 
 A Blood package (`package.blood` plus `.blood` files in `src/`).
 
-- Behaviour comes from `docs/spec.md`. The source of truth behind it is Browserosaurus at the commit
-  named there: read that code before guessing.
+- Behaviour comes from `docs/spec.md`. If it doesn't cover a case, ask instead of guessing, and add the
+  answer there.
 - Blood is pre-alpha and changes often. Trust `blood guide` (`std`, `ui`, `ffi`, `effects`, `traps`)
   and `~/.blood/default/share/skill/SKILL.md` over memory.
 - After edits run `blood check`, `blood lint` and `blood test`.

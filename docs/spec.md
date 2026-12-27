@@ -1,10 +1,9 @@
 # Spec
 
-Source of truth: [Browserosaurus](https://github.com/will-stone/browserosaurus) at commit
-`5a0a8263d7f8de5fb0082e4b53f92fcbd8c7ecd1` (v20.12.0, no longer maintained). It's an Electron app
-for macOS only. This file records what it does and what changes on Windows and Linux.
+This file is the source of truth for how Browserood behaves, and for what differs on macOS, Windows and
+Linux.
 
-## Behaviour to match
+## Behaviour
 
 ### Picker
 
@@ -32,8 +31,8 @@ ignored while Cmd is held.
 
 ### Apps
 
-- Browserosaurus keeps a fixed catalogue in `src/config/apps.ts`: app name, optional private
-  argument, optional URL rewrite (Discord, Microsoft Teams, Pocket).
+- The catalogue in `src/apps.blood` is fixed: app name, optional private argument, optional URL
+  rewrite (Discord, Microsoft Teams, Pocket).
 - On macOS it matches catalogue names against `.app` bundles in `/Applications` and
   `~/Applications`.
 - Apps that disappear stay in the saved list, marked as not installed, so their order and hotkey
@@ -55,11 +54,7 @@ ignored while Cmd is held.
 - Saved state: app order, hotkeys and installed flags, picker height, and whether setup has run.
 - Privacy: no data collection. The only network request is the update check.
 
-### Left out
-
-The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
-
-### Different on purpose
+### Details
 
 - A hotkey only matches installed apps.
 - A Teams link is rewritten only if it starts with the Teams address.
@@ -161,7 +156,7 @@ marked † was found in Blood 0.0.25's `ui`, so expect a small native shim for e
 | Place the picker at the pointer | Yes | Yes | X11 yes; Wayland no, it doesn't tell where the pointer is |
 | Package | A `.dmg`, without a paid signature for now | The `.exe` for now; an installer later | A `.tar.gz` for now; `.deb`, AppImage or similar later |
 
-The catalogue needs an identifier per platform, because Browserosaurus knows only macOS app names.
+The catalogue needs an identifier per platform, because its names are macOS app names.
 
 ## Build order
 

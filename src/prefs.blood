@@ -464,7 +464,6 @@ fn about(mut v: ui.View<Msg>, l: Look) {
         v.row("name", ui.Box { justify: .Center }) { mut v => v.text("t", "Browserood", l.big) }
         v.row("what", ui.Box { justify: .Center }) { mut v => v.text("t", "The browser prompter for macOS, Windows and Linux", l.text) }
         v.row("version", ui.Box { justify: .Center }) { mut v => v.text("t", "Version $VERSION", l.dim) }
-        v.row("credit", ui.Box { justify: .Center }) { mut v => v.text("t", "Inspired by Browserosaurus, copyright Will Stone. GPL-3.0.", l.dim) }
         v.row("links", ui.Box { justify: .Center, gap: 13.0 }) { mut v =>
             v.button_styled("home", "Homepage", l.button, .Visit { url: HOME_URL })
             v.button_styled("issue", "Report an Issue", l.button, .Visit { url: ISSUES_URL })

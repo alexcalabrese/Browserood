@@ -265,7 +265,7 @@ color.os.menu.mac.line:   #7A7A7A
 color.os.menu.win:        #F9F9F9
 color.os.menu.win.line:   #D7D7D7
 color.os.menu.win.text:   #1A1A1A
-// 13 points to the rem, as in Browserosaurus.
+// 13 points to the rem.
 spacing.half:   spacing.sm
 spacing.rem:    spacing.lg
 spacing.double: spacing.xl
@@ -343,7 +343,7 @@ visibility.shade: 0.18
 
 focus: boldness(color(#3B82F6))
 
-// Boards that explain the design, such as References. Not used by the app's own screens.
+// Boards that explain the design, such as Themes. Not used by the app's own screens.
 typography.ui.heading: { fontSize: font.size.lg, fontWeight: font.weight.firm, lineHeight: font.lineHeight.snug, letterSpacing: font.letterSpacing.normal }
 typography.ui.reading: { fontSize: font.size.lg, fontWeight: font.weight.soft, lineHeight: font.lineHeight.snug, letterSpacing: font.letterSpacing.normal }
 typography.ui.note: { fontSize: font.size.md, fontWeight: font.weight.soft, lineHeight: font.lineHeight.normal, letterSpacing: font.letterSpacing.normal }
@@ -351,7 +351,6 @@ size.board.width: { $type: number, $default: 1836 }
 size.board.content: { $type: number, $default: 1732 }
 size.board.label: { $type: number, $default: 160 }
 size.reference.width: { $type: number, $default: 560 }
-size.reference.height: { $type: number, $default: 350 }
 
 // An on/off switch. Its border when on is color.focus.
 color.switch.on: #2563EB

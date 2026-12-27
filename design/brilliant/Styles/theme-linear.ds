@@ -1,4 +1,4 @@
-// Linear, from the base and accent it published and the screenshots in References.bl.
+// Linear, from the base and accent it published.
 color.window { $default: #0E1012, light: #F6F7F8 }
 color.window.frosted { $default: #17191C, light: #FFFFFF }
 color.window.edge { $default: #3A3D45, light: #CFD2D8 }

@@ -212,6 +212,7 @@ To release a version, raise it in `package.blood` and `src/prefs.blood`, start C
 ## Thanks and licence
 
 Browserood is inspired by [Browserosaurus](https://github.com/will-stone/browserosaurus) by Will Stone,
-and follows its behaviour and app list. It's a separate project and isn't affiliated with it.
+and follows its behaviour. The app list and the rules for Discord, Teams and Pocket links come from it,
+changed for Browserood. It's a separate project and isn't affiliated with it.
 
 Licensed under [GPL-3.0-only](LICENSE), the same as Browserosaurus.

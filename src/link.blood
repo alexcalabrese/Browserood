@@ -21,8 +21,7 @@ pub fn label(url: str) -> str {
 
 /// `url` as `app` wants it.
 ///
-/// Browserosaurus replaces the Teams address anywhere in the text. Here it has to come first, so a
-/// link that only carries a Teams address in its query stays intact.
+/// The Teams address has to come first, so a link that only carries one in its query stays intact.
 pub fn rewrite(url: str, how: apps.Rewrite) -> str {
     match how {
         .Keep => url.clone()
