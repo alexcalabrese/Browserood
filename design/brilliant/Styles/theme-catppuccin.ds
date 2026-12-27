@@ -1,0 +1,21 @@
+// Catppuccin, for the Themes proposal.
+color.window { $default: #1E1E2E, light: #EFF1F5 }
+color.window.frosted { $default: #1E1E2E, light: #EFF1F5 }
+color.window.edge { $default: #585B70, light: #BCC0CC }
+color.row { $default: #313244, light: #E6E9EF }
+color.row.held { $default: #45475A, light: #CCD0DA }
+color.control { $default: #45475A, light: #E6E9EF }
+color.control.border { $default: #585B70, light: #BCC0CC }
+color.divider { $default: #11111B, light: #ACB0BE }
+color.divider.picker { $default: #11111B, light: #ACB0BE }
+color.text.strong { $default: #CDD6F4, light: #4C4F69 }
+color.text.primary { $default: #CDD6F4, light: #4C4F69 }
+color.text.secondary { $default: #A6ADC8, light: #5C5F77 }
+color.text.disabled { $default: #A6ADC8, light: #5C5F77 }
+color.text.host { $default: #A6ADC8, light: #5C5F77 }
+color.accent { $default: #45475A, light: #CCD0DA }
+color.focus { $default: #CBA6F7, light: #8839EF }
+color.switch.on { $default: #CBA6F7, light: #8839EF }
+color.theme.glow { $default: #89B4FA, light: #EA76CB }
+color.shade { $default: #11111B, light: #ACB0BE }
+color.overlay { $default: #CDD6F4, light: #4C4F69 }

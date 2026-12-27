@@ -1,0 +1,21 @@
+// Dracula, for the Themes proposal. Dark only.
+color.window: #282A36
+color.window.frosted: #282A36
+color.window.edge: #6272A4
+color.row: #343746
+color.row.held: #44475A
+color.control: #44475A
+color.control.border: #6272A4
+color.divider: #191A21
+color.divider.picker: #191A21
+color.text.strong: #F8F8F2
+color.text.primary: #F8F8F2
+color.text.secondary: #BFC4D9
+color.text.disabled: #BFC4D9
+color.text.host: #BFC4D9
+color.accent: #44475A
+color.focus: #BD93F9
+color.switch.on: #BD93F9
+color.theme.glow: #FF79C6
+color.shade: #191A21
+color.overlay: #F8F8F2

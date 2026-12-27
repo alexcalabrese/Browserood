@@ -1,0 +1,21 @@
+// Nord, for the Themes proposal.
+color.window { $default: #2E3440, light: #ECEFF4 }
+color.window.frosted { $default: #3B4252, light: #ECEFF4 }
+color.window.edge { $default: #4C566A, light: #C2CAD8 }
+color.row { $default: #3B4252, light: #E5E9F0 }
+color.row.held { $default: #4C566A, light: #D8DEE9 }
+color.control { $default: #434C5E, light: #E5E9F0 }
+color.control.border { $default: #4C566A, light: #C2CAD8 }
+color.divider { $default: #242933, light: #B8C2D2 }
+color.divider.picker { $default: #242933, light: #B8C2D2 }
+color.text.strong { $default: #ECEFF4, light: #2E3440 }
+color.text.primary { $default: #E5E9F0, light: #3B4252 }
+color.text.secondary { $default: #D8DEE9, light: #4C566A }
+color.text.disabled { $default: #D8DEE9, light: #4C566A }
+color.text.host { $default: #D8DEE9, light: #4C566A }
+color.accent { $default: #4C566A, light: #D8DEE9 }
+color.focus { $default: #88C0D0, light: #5E81AC }
+color.switch.on { $default: #88C0D0, light: #5E81AC }
+color.theme.glow { $default: #B48EAD, light: #88C0D0 }
+color.shade { $default: #242933, light: #B8C2D2 }
+color.overlay { $default: #E5E9F0, light: #3B4252 }

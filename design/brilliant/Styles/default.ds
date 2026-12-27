@@ -345,3 +345,24 @@ size.board.content: { $type: number, $default: 1732 }
 size.board.label: { $type: number, $default: 160 }
 size.reference.width: { $type: number, $default: 560 }
 size.reference.height: { $type: number, $default: 350 }
+
+// An on/off switch. Its border when on is color.focus.
+color.switch.on: #2563EB
+size.switch.width: { $type: number, $default: 40 }
+size.switch.height: { $type: number, $default: 22 }
+size.switch.thumb: { $type: number, $default: 16 }
+spacing.switch: 3
+
+// Themes proposal (Themes.bl). The second colour of a theme, next to color.focus.
+color.theme.glow: #8B7CF6
+size.theme.key.width: { $type: number, $default: 45 }
+size.theme.key.height: { $type: number, $default: 32 }
+size.theme.key.lip: { $type: number, $default: 4 }
+size.theme.key.dot: { $type: number, $default: 12 }
+size.theme.segment: { $type: number, $default: 52 }
+size.theme.stage: { $type: number, $default: 320 }
+size.prefs.large.width: { $type: number, $default: 800 }
+size.prefs.large.height: { $type: number, $default: 548 }
+
+// Behind the windows on a board, so dark ones stand out.
+color.board: #16151C

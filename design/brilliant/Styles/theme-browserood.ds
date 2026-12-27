@@ -1,0 +1,21 @@
+// Browserood, for the Themes proposal.
+color.window { $default: #2D2B3A, light: #F4F4F7 }
+color.window.frosted { $default: #3B3A47, light: #FFFFFF }
+color.window.edge { $default: #6E6D73, light: #C9C9D3 }
+color.row { $default: #4D4C55, light: #E9E9EE }
+color.row.held { $default: #6E6D73, light: #D9D9E1 }
+color.control { $default: #56555C, light: #FFFFFF }
+color.control.border { $default: #6E6D73, light: #C9C9D3 }
+color.divider { $default: #000000, light: #B9B9C6 }
+color.divider.picker { $default: #000000, light: #B9B9C6 }
+color.text.strong { $default: #FFFFFF, light: #17161D }
+color.text.primary { $default: #D1D5DB, light: #2D2B3A }
+color.text.secondary { $default: #B4B7BD, light: #63616E }
+color.text.disabled { $default: #B4B7BD, light: #63616E }
+color.text.host { $default: #B4B7BD, light: #63616E }
+color.accent { $default: #1D4ED8, light: #C7D7FE }
+color.focus { $default: #3B82F6, light: #2563EB }
+color.switch.on { $default: #3B82F6, light: #2563EB }
+color.theme.glow { $default: #8B7CF6, light: #8B7CF6 }
+color.shade { $default: #000000, light: #B9B9C6 }
+color.overlay { $default: #D1D5DB, light: #2D2B3A }
