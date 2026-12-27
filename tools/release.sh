@@ -18,7 +18,7 @@ gh api "repos/{owner}/{repo}/releases" --paginate --jq '.[].tag_name' | grep -qx
 commit=$(gh api "repos/{owner}/{repo}/commits/main" --jq .sha)
 files=$(gh api "repos/{owner}/{repo}/commits/main" --jq .commit.tree.sha)
 run=
-for pair in $(gh run list --workflow ci.yml --status success --limit 20 --json databaseId,headSha --jq '.[] | "\(.databaseId):\(.headSha)"'); do
+for pair in $(gh run list --workflow ci.yml --event workflow_dispatch --status success --limit 20 --json databaseId,headSha --jq '.[] | "\(.databaseId):\(.headSha)"'); do
     if [ "$(gh api "repos/{owner}/{repo}/commits/${pair#*:}" --jq .commit.tree.sha)" = "$files" ]; then
         run=${pair%%:*}
         break

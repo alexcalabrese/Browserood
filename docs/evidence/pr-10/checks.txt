@@ -1,0 +1,9 @@
+Source: 054ac798e9218c1566783ac642cd180bd9ead895. blood 0.0.25 (store vintage #e480e909), Apple clang version 17.0.0 (clang-1700.0.13.5), macOS 15.8.5 arm64.
+blood check --frozen: ok. blood lint: 0 findings. blood test: 118 passed, 0 failed.
+blood build: 2424354 bytes.
+
+Linux update, Ubuntu 24.04 arm64 in a container. The real native/linux_updates.c in a small test program,
+with a test key and a local server. Not the real app. The new copy counts signals 1 to 31 that are
+blocked, then sends itself SIGTERM.
+  before (a992dfe)   updated 0.1.0 to 0.2.0; 29 blocked; SIGTERM ignored
+  after              updated 0.1.0 to 0.2.0; 0 blocked; ended by SIGTERM

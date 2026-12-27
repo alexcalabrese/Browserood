@@ -208,3 +208,17 @@ test "the message is in the middle, and the button can be pressed there" {
     send(mut scene, mut p, .Up { x: WIDTH / 2.0, y: 115.0 })
     assert p.turn_on
 }
+
+/// What the bar shows for `host`.
+fn shown(host: str) -> str {
+    let v = ui.View.new<Msg>(64, WIDTH, HEIGHT)
+    host_end(mut v, host)
+}
+
+test "a long host loses its start, never its end" {
+    assert shown("www.example.com:8000") == "www.example.com:8000"
+    let host = "accounts.example.com.a-very-long-name-that-pushes-the-rest-out-of-the-bar.login.test:8443"
+    let short = shown(host)
+    assert short.starts_with("…") && short.ends_with(".login.test:8443")
+    assert !short.contains("accounts") && short.len() < host.len()
+}

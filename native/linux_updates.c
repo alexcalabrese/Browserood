@@ -284,7 +284,12 @@ static void install(void) {
     // Becomes the new version. The lock that marks the running copy closes with this one. Started
     // without a link, the app shows its preferences, which is where the user was.
     snprintf(program, sizeof program, "%s/browserood", g_dir);
+    // The new program would keep this thread's blocked signals, and pass them on to the browsers.
+    sigset_t none, before;
+    sigemptyset(&none);
+    pthread_sigmask(SIG_SETMASK, &none, &before);
     execl(program, "browserood", (char *)NULL);
+    pthread_sigmask(SIG_SETMASK, &before, NULL);
     g_state = UPDATES_FAILED;
 }
 

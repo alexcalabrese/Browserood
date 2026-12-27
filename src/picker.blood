@@ -8,6 +8,7 @@ pub const WIDTH: f32 = 250.0
 // 13 points to the rem. Four rows just fit.
 const ROW_H: f32 = 39.0
 const BAR_H: f32 = 32.0
+const BAR_PAD: f32 = 13.0
 const KEY_H: f32 = 19.0
 const ICON: f32 = 19.5
 /// The most characters of one word that fit in a row.
@@ -206,10 +207,42 @@ fn face<M>(mut v: ui.View<M>, l: Look, row: Row) {
     }
 }
 
+/// `host`, or as much of its end as fits in the bar. The end says whose site it is: in
+/// `example.com.login.test` that's `login.test`, so the start is what goes.
+fn host_end<M>(mut v: ui.View<M>, host: str) -> str {
+    let font = ui.Font { size_pt: look.SMALL }
+    let room = WIDTH - 2.0 * BAR_PAD
+    let cut = room - v.measure_text("…", font)
+    let used: f32 = 0.0
+    // What fits beside the "…", unless all of it turns out to fit.
+    let end: Vec<str> = []
+    let chars: Vec<str> = []
+    for ch in host.chars() {
+        let one = ""
+        std.text.push_char(mut one, ch)
+        chars.push(one)
+    }
+    // One character at a time: `ui` remembers their widths, but not those of every new link.
+    for i in 0..chars.len() {
+        let one = chars[chars.len() - 1 - i].clone()
+        used += v.measure_text(one, font)
+        if used > room { return "…${backwards(end)}" }
+        if used <= cut { end.push(one) }
+    }
+    host.clone()
+}
+
+fn backwards(parts: [str]) -> str {
+    let out = ""
+    for i in 0..parts.len() { out = "$out${parts[parts.len() - 1 - i]}" }
+    move out
+}
+
 fn bar<M>(mut v: ui.View<M>, l: Look, host: str) {
     v.rect("line", ui.Box { h: .Fixed(1.0), style: l.line })
-    v.row("bar", ui.Box { h: .Fixed(BAR_H), align: .Center, pad: ui.Insets.xy(13.0, 0.0) }) { mut v =>
-        v.text("host", if host.is_empty() { "Browserood" } else { host }, l.dim)
+    v.row("bar", ui.Box { h: .Fixed(BAR_H), align: .Center, pad: ui.Insets.xy(BAR_PAD, 0.0) }) { mut v =>
+        let shown = if host.is_empty() { "Browserood" } else { host_end(mut v, host) }
+        v.text("host", shown, l.dim)
     }
 }
 
