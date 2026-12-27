@@ -9,9 +9,9 @@ appears and you choose which browser opens it.
 
 ![The picker, with Firefox selected](docs/evidence/pr-4/selected.png)
 
-> **Status: early.** It works on macOS as a background app with a menu bar icon. Windows
-> and Linux don't find or open apps yet. [docs/spec.md](docs/spec.md) has the target behaviour and
-> the build order.
+> **Status: early.** It works on macOS and Windows, in the background with an icon in the menu
+> bar or the tray. Linux doesn't find or open apps yet. [docs/spec.md](docs/spec.md) has the target
+> behaviour and the build order.
 
 ## Use it on macOS
 
@@ -25,6 +25,26 @@ The first launch asks to make it your default browser. You can also do that late
 globe icon in the menu bar and choose Preferences... The order of the apps and their hotkeys are
 there too. Until you choose a hotkey, an app has the number of its place in the list, 1 to 9. To go
 back, choose another browser in System Settings > Desktop & Dock.
+
+## Use it on Windows
+
+Build it with `blood build browserood.main -o browserood.exe`, or download `browserood-windows` from
+the latest CI run. Put `browserood.exe` where it can stay, then start it. It isn't signed, so Windows
+may warn about it. If it says VCRUNTIME140.dll is missing, install Microsoft's Visual C++
+Redistributable.
+
+The first launch opens the page in Settings where you can choose it as your default browser. After
+that, right-click the globe icon in the tray for its preferences, or start it again. It doesn't start
+with Windows, but a link starts it when needed.
+
+To remove it, choose another default browser, quit it from the tray, and delete the file and its
+entries in the registry:
+
+```bat
+reg delete HKCU\Software\Classes\BrowseroodURL /f
+reg delete HKCU\Software\Clients\StartMenuInternet\Browserood /f
+reg delete HKCU\Software\RegisteredApplications /v Browserood /f
+```
 
 ## Develop
 

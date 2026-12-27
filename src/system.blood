@@ -7,6 +7,7 @@ pub extern service Native {
     fn start() = "browserood_start"
     /// 1 when the app stays in the background, 0 when it shows one link and exits.
     fn resident() -> u32 = "browserood_resident"
+    /// Where the pointer is. 1 when y goes up, 2 when it goes down, 0 when unknown.
     fn pointer(mut xy: [f32]) -> u32 = "browserood_pointer"
     fn next_url(mut out: [u8]) -> u64 = "browserood_next_url"
     fn next_command() -> u32 = "browserood_next_command"
@@ -14,6 +15,18 @@ pub extern service Native {
     /// 1 when this app is the default browser.
     fn is_default() -> u32 = "browserood_is_default"
     fn make_default() = "browserood_make_default"
+}
+
+/// What only Windows has. Elsewhere these answer 0.
+pub extern service Windows {
+    /// Gives `url` to the copy that's already running. 1 when there is one, so this one should exit.
+    fn hand_over(url: [u8]) -> u32 = "browserood_hand_over"
+    /// The registered browsers, one per line: name, tab, command. Returns the length needed.
+    fn clients(mut out: [u8]) -> u64 = "browserood_clients"
+    /// Starts the program `exe` with the command line `line`. 1 when it started.
+    fn launch(exe: [u8], line: [u8]) -> u32 = "browserood_launch"
+    /// Draws the icon of the program `exe` as `side` by `side` RGBA pixels. 1 when it has one.
+    fn icon(exe: [u8], side: u32, mut rgba: [u8]) -> u32 = "browserood_icon"
 }
 
 /// A choice from the menu bar icon.
@@ -47,4 +60,19 @@ pub fn next_url() -> Option<str> needs { Native } {
         space = n
     }
     .None
+}
+
+/// The browsers in Windows's registry: a name, a tab and a command per line.
+pub fn clients() -> str needs { Windows } {
+    let space = URL_SPACE
+    while true {
+        let out = Vec.filled<u8>(space, 0)
+        let n = Windows.clients(mut out)
+        if n <= space {
+            out.truncate(n)
+            return std.text.from_utf8(out) ?? ""
+        }
+        space = n
+    }
+    ""
 }

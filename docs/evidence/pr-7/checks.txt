@@ -1,0 +1,13 @@
+source 46a6e5e
+blood 0.0.25 (store vintage #e480e909)
+Apple clang version 17.0.0 (clang-1700.0.13.5)
+macOS 15.8.5 arm64
+$ blood check --frozen
+ok: check
+$ blood lint
+ok: 0 lint findings
+$ blood test
+ok listed=0 picked=52 executed=52 passed=52 failed=0 skipped=0 refused=0
+$ blood build
+exit 0
+binary 2140564 bytes

@@ -7,7 +7,7 @@ fn sample() -> State {
     let names: Vec<str> = ["Arc", "Firefox", "Safari"]
     s.scanned(names)
     s.apps[1].hot_code = .Some("KeyF")
-    let found: Vec<desktop.Found> = [desktop.Found { name: "Safari", icon: "/Applications/Safari.app" }]
+    let found: Vec<desktop.Found> = [desktop.Found { name: "Safari", icon: .File { path: "/Applications/Safari.app" } }]
     State.new("https://www.example.com:8000/x", s, found)
 }
 
@@ -89,6 +89,6 @@ test "Escape hides the picker" {
 
 test "each app gets its own icon" {
     let s = sample()
-    assert s.rows[0].icon == ""
-    assert s.rows[2].icon == "/Applications/Safari.app"
+    assert s.rows[0].icon == desktop.Icon.None
+    assert s.rows[2].icon == desktop.Icon.File { path: "/Applications/Safari.app" }
 }

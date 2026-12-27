@@ -1,4 +1,4 @@
-// Windows and Linux stand-ins for native/mac.m, until those systems are done. The app then shows the
+// Linux stand-ins for native/mac.m and native/win.c, until that system is done. The app then shows the
 // picker once for the link on its command line, where the system puts the window, and exits.
 #include <stddef.h>
 #include <stdint.h>

@@ -7,13 +7,13 @@ const IDLE_WAIT_MS: u64 = 1000
 
 pub fn main() -> u8 {
     match std.os.target() {
-        .MacOs => provide { std.sys.Host, ui.WindowHost, system.Native, desktop.Mac } { start(.Mac) }
-        .Windows => provide { std.sys.Host, ui.WindowHost, system.Native, desktop.Missing } { start(.Windows) }
-        _ => provide { std.sys.Host, ui.WindowHost, system.Native, desktop.Missing } { start(.Linux) }
+        .MacOs => provide { std.sys.Host, ui.WindowHost, system.Native, system.Windows, desktop.Mac } { start(.Mac) }
+        .Windows => provide { std.sys.Host, ui.WindowHost, system.Native, system.Windows, desktop.Windows } { start(.Windows) }
+        _ => provide { std.sys.Host, ui.WindowHost, system.Native, system.Windows, desktop.Missing } { start(.Linux) }
     }
 }
 
-bundle Needs = { std.sys.Fs, std.sys.Env, std.sys.Stdio, ui.WindowHost, system.Native, desktop.Desktop }
+bundle Needs = { std.sys.Fs, std.sys.Env, std.sys.Stdio, ui.WindowHost, system.Native, system.Windows, desktop.Desktop }
 
 /// The system refused to open a window.
 @derive(Copy) struct NoWindow {}
@@ -56,6 +56,39 @@ struct App {
     state: saved.State
     /// The last link, for "Restore recently closed URL".
     url: str = ""
+    /// The icons in the picker's window.
+    icons: Icons = Icons {}
+}
+
+/// Pixels along the side of an icon: enough for twice the biggest size it's shown at.
+const ICON_PX: u32 = 52
+
+struct Drawn { path: str, id: ui.ImageId }
+
+/// The program icons one window has already. Windows only: elsewhere `ui` shows icons by itself.
+struct Icons { drawn: Vec<Drawn> = [] }
+
+/// `found`, with each program's icon as a picture in the window `w`.
+fn Icons.show(mut icons: Icons, mut w: ui.Window, found: [desktop.Found]) -> Vec<desktop.Found> needs { ui.WindowHost, system.Windows } {
+    let out: Vec<desktop.Found> = []
+    for f in found {
+        let one = f.clone()
+        if f.icon is .Program(path) { one.icon = icons.picture(mut w, path) }
+        out.push(one)
+    }
+    move out
+}
+
+fn Icons.picture(mut icons: Icons, mut w: ui.Window, path: str) -> desktop.Icon needs { ui.WindowHost, system.Windows } {
+    for d in icons.drawn {
+        if d.path == path { return if d.id.is_none() { .None } else { .Image { id: d.id } } }
+    }
+    let side = ICON_PX.to_u64()
+    let rgba = Vec.filled<u8>(side * side * 4, 0)
+    let id = ui.ImageId.none()
+    if system.Windows.icon(std.bytes.of_str(path), ICON_PX, mut rgba) == 1 { id = w.upload_image(rgba, side, side) }
+    icons.drawn.push(Drawn { path: path.clone(), id })
+    if id.is_none() { .None } else { .Image { id } }
 }
 
 fn App.save(a: App) needs { std.sys.Fs } fails { std.sys.IoError } {
@@ -76,6 +109,9 @@ fn App.scan(mut a: App) -> Vec<desktop.Found> needs { Needs } fails { std.sys.Io
 
 /// Opens the window and shows the picker for each link that comes in.
 fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.Unsupported, NoWindow } {
+    let first = link.from_args(std.os.args()) ?? ""
+    // On Windows each link starts a new copy, which leaves it to the one already running.
+    if system.Windows.hand_over(std.bytes.of_str(first)) == 1 { return }
     system.Native.start()
     let dir = store.folder()
     let state = if dir is .Some(d) { store.load(d)? } else { saved.State {} }
@@ -100,7 +136,6 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
     if app.resident && !app.state.setup_done { set_up(mut app)? }
 
     let next: Next = .Wait
-    let first = link.from_args(std.os.args()) ?? ""
     if !app.resident || !first.is_empty() { next = pick(mut sh, mut app, first)? }
     if !app.resident { return }
     while next != .Quit {
@@ -132,7 +167,7 @@ fn set_up(mut app: App) needs { Needs } fails { std.sys.IoError } {
 fn pick(mut sh: ui.Window, mut app: App, url: str) -> Next needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.Unsupported } {
     app.url = url.clone()
     while true {
-        let found = app.scan()?
+        let found = app.icons.show(mut sh, app.scan()?)
         let s = picker.State.new(app.url, app.state, found)
         s.frosted = app.frosted
         match show(mut sh, mut s, app.state.height.to_f32(), app.board) {
@@ -167,8 +202,10 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
         return .Wait
     }
     defer w.close()
-    let found = app.scan()?
+    let icons = Icons {}
+    let found = icons.show(mut w, app.scan()?)
     let s = prefs.State.new(app.state, found)
+    s.titled = app.board == .Mac
     let scene = ui.Scene.open<prefs.Msg>(512, prefs.WIDTH, prefs.HEIGHT)
     let decoder = keys.Decoder.new(app.board)
     let events = no_events()
@@ -204,10 +241,10 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
         let call: Option<Call> = if next_link() is .Some(url) { .Some(.Link { url }) } else { next_call() }
         match s.wish.clone() {
             .Some(.MakeDefault) => system.Native.make_default()
-            .Some(.Rescan) => { s.found = app.scan()? }
+            .Some(.Rescan) => { s.found = icons.show(mut w, app.scan()?) }
             .Some(.Reset) => {
                 app.state = saved.State {}
-                s.found = app.scan()?
+                s.found = icons.show(mut w, app.scan()?)
                 set_up(mut app)?
             }
             .Some(.Visit { url }) => { call = .Some(.Link { url }) }

@@ -77,7 +77,20 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
 
 `native/mac.m` takes links, shows the menu bar icon and asks for the default browser;
 `src/system.blood` declares it. Only the app bundle stays in the background. A bare binary shows the
-picker once and exits, which is also what Windows and Linux do for now, through `native/stub.c`.
+picker once and exits, which is also what Linux does for now, through `native/stub.c`.
+
+## Background on Windows
+
+`native/win.c` does the same for Windows, and also lists browsers, starts them and draws their icons.
+
+- Windows starts a new copy for each link. That copy gives the link to the one already running, by
+  `WM_COPYDATA`, and exits. Started without a link, it asks the running copy for the preferences.
+- Browsers come from `Software\Clients\StartMenuInternet`, in HKCU and HKLM. Only those in the
+  catalogue are shown, as on macOS. Browsers from the Microsoft Store and apps such as Teams aren't
+  in that list, so they aren't found yet.
+- The app registers itself for the current user only, the first time it runs or when asked in the
+  preferences, and then opens its page in Settings. Windows doesn't let an app make itself the default.
+- Alt opens the link normally, because Windows has no general way to open in the background.
 
 ## Hotkeys
 
@@ -94,7 +107,7 @@ marked † was found in Blood 0.0.25's `ui`, so expect a small native shim for e
 | Need | macOS | Windows | Linux |
 |---|---|---|---|
 | Receive a URL † | `kAEGetURL` Apple Event to an app bundle | URL as a command-line argument | URL as a command-line argument (`%u`) |
-| Reach the running copy | Handled by the system | Named pipe | Unix socket |
+| Reach the running copy | Handled by the system | `WM_COPYDATA` to its hidden window | Unix socket |
 | Become the default browser † | Ask through `NSWorkspace` | Register in the registry, then open Settings; Windows makes the user choose | `.desktop` file, then `xdg-settings` |
 | Find browsers | Bundles in the Applications folders | `Software\Clients\StartMenuInternet` in HKLM and HKCU | `.desktop` files that handle `x-scheme-handler/https` |
 | Open a URL | `open -a` | Start the browser's executable | Run the `.desktop` file's `Exec` line |

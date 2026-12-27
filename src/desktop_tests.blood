@@ -15,14 +15,44 @@ test "macOS apps are found in both folders, not inside each other" {
         bundles("/Applications", 0, mut found)
         bundles("/nowhere", 0, mut found)
         assert found.len() == 2
-        assert found.contains(Found { name: "Arc", icon: "/Applications/Browsers/Arc.app" })
-        assert found.contains(Found { name: "Firefox", icon: "/Applications/Firefox.app" })
+        assert found.contains(Found { name: "Arc", icon: .File { path: "/Applications/Browsers/Arc.app" } })
+        assert found.contains(Found { name: "Firefox", icon: .File { path: "/Applications/Firefox.app" } })
     }
 }
 
 test "only known apps are kept, once each" {
     let there: Vec<Found> = []
-    for name in ["Safari", "Notes", "Arc", "Safari"] { there.push(Found { name: name.clone(), icon: "/${there.len()}" }) }
-    let want: Vec<Found> = [Found { name: "Arc", icon: "/2" }, Found { name: "Safari", icon: "/0" }]
+    for name in ["Safari", "Notes", "Arc", "Safari"] { there.push(Found { name: name.clone(), icon: .File { path: "/${there.len()}" } }) }
+    let want: Vec<Found> = [Found { name: "Arc", icon: .File { path: "/2" } }, Found { name: "Safari", icon: .File { path: "/0" } }]
     assert known(there) == want
+}
+
+test "a program is found in what its registry entry runs" {
+    assert program("\"C:\\Program Files\\Mozilla Firefox\\firefox.exe\"") == .Some("C:\\Program Files\\Mozilla Firefox\\firefox.exe")
+    assert program("\"C:\\Users\\José\\Brave\\brave.exe\" --x") == .Some("C:\\Users\\José\\Brave\\brave.exe")
+    assert program(" C:\\Program Files\\Vivaldi\\VIVALDI.EXE --y.exe") == .Some("C:\\Program Files\\Vivaldi\\VIVALDI.EXE")
+    assert program("\"C:\\open").is_none()
+    assert program("\"\"").is_none()
+    assert program("rundll32").is_none()
+}
+
+test "registered browsers get the catalogue's names" {
+    let text = "Mozilla Firefox\t\"C:\\f.exe\"\nOpera GX Stable\tC:\\o.exe\nbroken line\nEmpty\t\nMicrosoft Edge\t\"C:\\e.exe\"\n"
+    let want: Vec<Found> = [
+        Found { name: "Firefox", icon: .Program { path: "C:\\f.exe" } }
+        Found { name: "Opera GX", icon: .Program { path: "C:\\o.exe" } }
+        Found { name: "Microsoft Edge", icon: .Program { path: "C:\\e.exe" } }
+    ]
+    assert clients(text) == want
+    for name in ["Mozilla Firefox", "Nightly", "Brave", "Brave Beta", "Brave Nightly", "Opera Stable", "Google Chrome", "Vivaldi"] {
+        assert apps.find(windows_name(name)).is_some()
+    }
+}
+
+test "a link stays one argument, whatever is in it" {
+    assert quoted("https://example.com/a?b=c&d") == "\"https://example.com/a?b=c&d\""
+    assert quoted("https://x/\" --flag \"") == "\"https://x/\\\" --flag \\\"\""
+    assert quoted("C:\\a b\\") == "\"C:\\a b\\\\\""
+    assert quoted("a\\\"b") == "\"a\\\\\\\"b\""
+    assert quoted("https://x/é") == "\"https://x/é\""
 }

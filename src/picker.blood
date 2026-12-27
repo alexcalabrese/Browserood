@@ -28,8 +28,7 @@ const ICON: f32 = 19.5
 @derive(Eq, Show) pub struct Row {
     pub name: str
     pub hot_code: Option<str> = .None
-    /// Where the app's icon comes from. Empty for none.
-    pub icon: str = ""
+    pub icon: desktop.Icon = .None
 }
 
 pub struct State {
@@ -46,7 +45,7 @@ pub struct State {
 pub fn State.new(url: str, s: saved.State, found: [desktop.Found]) -> State {
     let rows: Vec<Row> = []
     for name in s.listed() {
-        let icon = ""
+        let icon: desktop.Icon = .None
         for f in found {
             if f.name == name { icon = f.icon.clone() }
         }
@@ -107,10 +106,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                                 v.text("face", keys.face(code), face_st)
                             }
                         }
-                        if !s.rows[i].icon.is_empty() {
-                            v.icon("icon", s.rows[i].icon, ui.Size { w: ICON, h: ICON }, ui.IconSpec { kind: .File, tint: .Native { alpha: 1.0 } })
-                            v.decorative()
-                        }
+                        desktop.draw_icon(mut v, s.rows[i].icon, ICON)
                     }
                     v.on_click(.Pick { name: name.clone() })
                     v.describe_click_label(name)

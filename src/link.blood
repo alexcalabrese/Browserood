@@ -68,6 +68,15 @@ pub fn mac_open_args(app: apps.App, url: str, how: How) -> Vec<str> fails { Erro
     move args
 }
 
+/// Arguments for a browser's program on Windows, which has no way to open a link in the background.
+pub fn windows_open_args(app: apps.App, url: str, how: How) -> Vec<str> fails { Error } {
+    if !is_web(url) { fail .NotWeb }
+    let args: Vec<str> = []
+    if how.private_window && app.private_arg is .Some(flag) { args.push(flag.clone()) }
+    args.push(rewrite(url, app.rewrite))
+    move args
+}
+
 /// The first web link among the launch arguments, which is how Windows and Linux deliver one.
 pub fn from_args(args: [str]) -> Option<str> {
     for arg in args {

@@ -6,20 +6,22 @@ fn clamp(x: f32, lo: f32, hi: f32) -> f32 {
     if x > hi && hi >= lo { hi } else if x < lo || hi < lo { lo } else { x }
 }
 
-/// The bottom left corner of a `w` by `h` picker for a pointer at `(px, py)`, with y going up. It
-/// puts the pointer over the first app and stays inside `area`.
-pub fn origin(px: f32, py: f32, w: f32, h: f32, area: ui.Rect) -> (f32, f32) {
+/// The corner of a `w` by `h` picker for a pointer at `(px, py)`: the bottom left one when y goes up,
+/// the top left one when it goes `down`. It puts the pointer over the first app and stays inside
+/// `area`.
+pub fn origin(px: f32, py: f32, w: f32, h: f32, area: ui.Rect, down: bool) -> (f32, f32) {
     (
         clamp(px - 125.0, area.x, area.x + area.w - w),
-        clamp(py + 30.0 - h, area.y, area.y + area.h - h),
+        clamp(if down { py - 30.0 } else { py + 30.0 - h }, area.y, area.y + area.h - h),
     )
 }
 
 /// Moves the picker to the pointer. Does nothing where the pointer's place isn't known.
 pub fn at_pointer(mut sh: ui.Window, w: f32, h: f32) needs { ui.WindowHost, system.Native } {
     let xy: [f32; 2] = [0.0, 0.0]
-    if system.Native.pointer(mut xy) != 1 { return }
+    let known = system.Native.pointer(mut xy)
+    if known == 0 { return }
     let .Some(screen) = sh.display_at_pointer() else { return }
-    let (x, y) = origin(xy[0], xy[1], w, h, screen.visible_rect())
+    let (x, y) = origin(xy[0], xy[1], w, h, screen.visible_rect(), known == 2)
     let _ = sh.set_panel_origin(x, y)
 }

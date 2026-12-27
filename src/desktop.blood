@@ -4,8 +4,30 @@ namespace desktop
 /// This system's layer isn't written yet.
 @derive(Copy, Eq, Show) pub struct Unsupported {}
 
-/// An installed app. `icon` is the file its icon comes from, in the system's own terms.
-@derive(Eq, Show) pub struct Found { pub name: str, pub icon: str }
+/// Where an app's icon comes from.
+@derive(Eq, Show) pub enum Icon {
+    None
+    /// A file whose icon `ui` can show by itself: an app bundle on macOS.
+    File { path: str }
+    /// A program on Windows. It becomes an `Image` before it's shown.
+    Program { path: str }
+    /// A picture in the window that shows it.
+    Image { id: ui.ImageId }
+}
+
+/// An installed app.
+@derive(Eq, Show) pub struct Found { pub name: str, pub icon: Icon = .None }
+
+/// Draws `icon`, `side` points wide and high.
+pub fn draw_icon<Msg>(mut v: ui.View<Msg>, icon: Icon, side: f32) {
+    let size = ui.Size { w: side, h: side }
+    match icon {
+        .File { path } => v.icon("icon", path, size, ui.IconSpec { kind: .File, tint: .Native { alpha: 1.0 } })
+        .Image { id } => v.image("icon", size, id)
+        .Program { .. } | .None => return
+    }
+    v.decorative()
+}
 
 pub service Desktop {
     /// All installed apps, known to Browserood or not.
@@ -24,7 +46,7 @@ fn bundles(dir: str, depth: u64, mut into: Vec<Found>) needs { std.sys.Fs } {
     for e in entries {
         if e.name.starts_with(".") { continue }
         if e.name.ends_with(".app") {
-            into.push(Found { name: e.name[0..e.name.len() - 4].clone(), icon: std.path.join(dir, e.name) })
+            into.push(Found { name: e.name[0..e.name.len() - 4].clone(), icon: .File { path: std.path.join(dir, e.name) } })
         } else if e.kind is .Dir && depth < MAX_DEPTH {
             bundles(std.path.join(dir, e.name), depth + 1, mut into)
         }
@@ -45,7 +67,91 @@ pub layer Mac: Desktop needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
     }
 }
 
-/// Windows and Linux, until their layers are written: no apps.
+/// Where a registered browser's program is on disk, by what its registry entry runs.
+fn program(command: str) -> Option<str> {
+    let text = std.text.trim(command)
+    if text.starts_with("\"") {
+        let rest = text[1..text.len()]
+        let end = std.text.find(rest, "\"") catch { NotFound { .. } => return .None }
+        return if end == 0 { .None } else { .Some(rest[0..end].clone()) }
+    }
+    // Without quotes the path may have spaces, so it ends at the first ".exe".
+    let end = std.text.find(std.text.ascii_lower_str(text), ".exe") catch { NotFound { .. } => return .None }
+    .Some(text[0..end + 4].clone())
+}
+
+/// The catalogue's name for a browser that calls itself `name` on Windows.
+fn windows_name(name: str) -> str {
+    match name {
+        "Mozilla Firefox" => "Firefox"
+        "Nightly" => "Firefox Nightly"
+        "Brave" => "Brave Browser"
+        "Brave Beta" => "Brave Browser Beta"
+        "Brave Nightly" => "Brave Browser Nightly"
+        _ => if name.ends_with(" Stable") { name[0..name.len() - 7].clone() } else { name.clone() }
+    }
+}
+
+/// The browsers in the registry's list: a name, a tab and a command per line.
+fn clients(text: str) -> Vec<Found> {
+    let found: Vec<Found> = []
+    for line in std.text.lines(text) {
+        let tab = std.text.find(line, "\t") catch { NotFound { .. } => continue }
+        if program(line[tab + 1..line.len()]) is .Some(path) {
+            let name = line[0..tab].clone()
+            found.push(Found { name: windows_name(name), icon: .Program { path } })
+        }
+    }
+    move found
+}
+
+/// One argument, quoted so that the program reads back exactly `arg`. These are the rules Windows
+/// programs split their command line by: a backslash counts only before a quote.
+fn quoted(arg: str) -> str {
+    let out: Vec<u8> = [34]
+    let slashes: u64 = 0
+    // Bytes of longer characters are never a quote (34) or a backslash (92).
+    for c in std.bytes.of_str(arg) {
+        if c == 34 {
+            for _ in 0..slashes + 1 { out.push(92) }
+        }
+        slashes = if c == 92 { slashes + 1 } else { 0 }
+        out.push(c)
+    }
+    for _ in 0..slashes { out.push(92) }
+    out.push(34)
+    std.text.from_utf8(out) ?? ""
+}
+
+/// The registered browsers that are still there: some stay registered after they're removed.
+fn programs() -> Vec<Found> needs { std.sys.Fs, system.Windows } {
+    let found: Vec<Found> = []
+    for one in clients(system.clients()) {
+        if one.icon is .Program(path) {
+            let there = std.sys.Fs.exists(path) catch { std.sys.IoError { .. } => false }
+            if there { found.push(one.clone()) }
+        }
+    }
+    move found
+}
+
+pub layer Windows: Desktop needs { std.sys.Fs, system.Windows } {
+    fn installed() -> Vec<Found> { programs() }
+    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported } {
+        let args = link.windows_open_args(app, url, how)?
+        for one in programs() {
+            if one.name != app.name { continue }
+            if one.icon is .Program(path) {
+                let line = quoted(path)
+                for arg in args { line = "$line ${quoted(arg)}" }
+                if system.Windows.launch(std.bytes.of_str(path), std.bytes.of_str(line)) == 1 { return }
+            }
+        }
+        fail std.sys.IoError { path: app.name.clone(), kind: .NotFound }
+    }
+}
+
+/// Linux, until its layer is written: no apps.
 pub layer Missing: Desktop {
     fn installed() -> Vec<Found> { [] }
     fn open(_app: apps.App, _url: str, _how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported } {

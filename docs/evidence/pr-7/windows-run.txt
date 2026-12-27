@@ -1,0 +1,90 @@
+46a6e5e on GitHub's Windows Server 2025 runner, driven by a throwaway script that presses keys and
+clicks. The browsers are the runner's own. 'opened' lines are the browsers' real command lines.
+
+screen: {X=0,Y=0,Width=1024,Height=768}
+== cold start | copies=1 front='Browserood'
+{"apps":[{"name":"Firefox","hot_code":null,"installed":true},{"name":"Google Chrome","hot_code":null,"installed":true},{"name":"Microsoft Edge","hot_code":null,"installed":true}],"height":200,"setup_done":true}
+  found window: 275,270 - 525,470
+  opened: "C:\Program Files\Mozilla Firefox\firefox.exe" "https://www.example.com/cold?a=1&b=2"
+  opened: "C:\Program Files\Mozilla Firefox\firefox.exe" https://www.example.com/cold?a=1&b=2
+== after 1 | copies=1 front=''
+== second link | copies=1 front='Browserood'
+  opened: "C:\Program Files\Google\Chrome\Application\chrome.exe" "--incognito" "https://www.example.com/warm"
+== after Shift+2 | copies=1 front=''
+  opened: "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" "https://www.example.com/alt"
+== after Alt+3 | copies=1 front='Program Manager'
+  opened: "C:\Program Files\Mozilla Firefox\firefox.exe" https://www.example.com/arrow
+== after Down, Enter | copies=1 front=''
+  opened: "C:\Program Files\Mozilla Firefox\firefox.exe" https://www.example.com/click
+== after click at the pointer | copies=1 front=''
+  clipboard: https://www.example.com/copy
+== after Ctrl+C | copies=1 front=''
+== after Escape | copies=1 front=''
+== before clicking elsewhere | copies=1 front='Browserood'
+== after clicking elsewhere | copies=1 front='Program Manager'
+== not a web link | copies=1 front='Browserood Preferences'
+  front window: 204,90 - 820,629
+{"apps":[{"name":"Firefox","hot_code":"KeyK","installed":true},{"name":"Google Chrome","hot_code":null,"installed":true},{"name":"Microsoft Edge","hot_code":null,"installed":true}],"height":200,"setup_done":true}
+== preferences closed | copies=1 front='Program Manager'
+  hidden CPU over 5 s: 0
+  opened: "C:\Program Files\Mozilla Firefox\firefox.exe" https://www.example.com/k
+== after the new hotkey K | copies=1 front=''
+  opened: "C:\Program Files\Google\Chrome\Application\chrome.exe" "https://www.example.com/q\" --flag \""
+== link with quotes in it | copies=1 front=''
+  agent: 458776
+== menu: Restore | copies=1 front='Browserood'
+== registry before first launch: False
+== menu: Quit | copies=0 front=''
+== first launch | copies=1 front='Settings'
+== link opened the ordinary way | copies=1 front='Browserood'
+  opened: "C:\Program Files\Google\Chrome\Application\chrome.exe" "https://www.example.com/as-default"
+== started again, no link | copies=1 front='Browserood Preferences'
+
+HKEY_CURRENT_USER\Software\Classes\BrowseroodURL
+    (Default)    REG_SZ    Browserood link
+    URL Protocol    REG_SZ    
+
+HKEY_CURRENT_USER\Software\Classes\BrowseroodURL\DefaultIcon
+    (Default)    REG_SZ    D:\a\Browserood\Browserood\dist\browserood.exe,0
+
+HKEY_CURRENT_USER\Software\Classes\BrowseroodURL\shell
+
+HKEY_CURRENT_USER\Software\Classes\BrowseroodURL\shell\open
+
+HKEY_CURRENT_USER\Software\Classes\BrowseroodURL\shell\open\command
+    (Default)    REG_SZ    "D:\a\Browserood\Browserood\dist\browserood.exe" "%1"
+
+
+HKEY_CURRENT_USER\Software\Clients\StartMenuInternet\Browserood
+    (Default)    REG_SZ    Browserood
+
+HKEY_CURRENT_USER\Software\Clients\StartMenuInternet\Browserood\Capabilities
+    ApplicationName    REG_SZ    Browserood
+    ApplicationDescription    REG_SZ    Choose a browser for each link
+    ApplicationIcon    REG_SZ    D:\a\Browserood\Browserood\dist\browserood.exe,0
+
+HKEY_CURRENT_USER\Software\Clients\StartMenuInternet\Browserood\Capabilities\URLAssociations
+    http    REG_SZ    BrowseroodURL
+    https    REG_SZ    BrowseroodURL
+
+HKEY_CURRENT_USER\Software\Clients\StartMenuInternet\Browserood\DefaultIcon
+    (Default)    REG_SZ    D:\a\Browserood\Browserood\dist\browserood.exe,0
+
+HKEY_CURRENT_USER\Software\Clients\StartMenuInternet\Browserood\shell
+
+HKEY_CURRENT_USER\Software\Clients\StartMenuInternet\Browserood\shell\open
+
+HKEY_CURRENT_USER\Software\Clients\StartMenuInternet\Browserood\shell\open\command
+    (Default)    REG_SZ    "D:\a\Browserood\Browserood\dist\browserood.exe"
+
+
+HKEY_CURRENT_USER\Software\RegisteredApplications
+    Browserood    REG_SZ    Software\Clients\StartMenuInternet\Browserood\Capabilities
+
+clients:
+  Firefox-308046B0AF4A39CB = Mozilla Firefox = "C:\Program Files\Mozilla Firefox\firefox.exe"
+  Google Chrome = Google Chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+  IEXPLORE.EXE = Internet Explorer = C:\Program Files\Internet Explorer\iexplore.exe
+  Microsoft Edge = Microsoft Edge = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+== three at once | copies=1 front='Browserood'
+  opened: "C:\Program Files\Mozilla Firefox\firefox.exe" https://www.example.com/burst3

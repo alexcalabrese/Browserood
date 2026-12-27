@@ -50,6 +50,8 @@ pub struct State {
     pub found: Vec<desktop.Found>
     pub is_default: bool = false
     pub wish: Option<Wish> = .None
+    /// Whether the title is drawn inside the window. Not needed where the title bar shows it.
+    pub titled: bool = true
     tab: Tab = .General
     sure: bool = false
     listening: Option<str> = .None
@@ -134,7 +136,9 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     let line = v.style(ui.Style { bg: .Some(black(1.0)) })
     v.col("root", ui.Box { h: .Fill, style: root }) { mut v =>
         v.col("head", ui.Box { gap: 13.0, pad: ui.Insets { left: 0.0, top: 13.0, right: 0.0, bottom: 13.0, specified: true }, style: head }) { mut v =>
-            v.row("title", ui.Box { justify: .Center }) { mut v => v.text("name", "Browserood Preferences", l.title) }
+            if s.titled {
+                v.row("title", ui.Box { justify: .Center }) { mut v => v.text("name", "Browserood Preferences", l.title) }
+            }
             v.row("tabs", ui.Box { justify: .Center, gap: 39.0 }) { mut v =>
                 tab(mut v, s, "general", "General", .General)
                 tab(mut v, s, "apps", "Apps", .Apps)
@@ -234,10 +238,7 @@ fn app_list(s: State, mut v: ui.View<Msg>, l: Look) {
                 v.row(name, ui.Box { h: .Fixed(ROW_H), gap: 13.0, align: .Center, style: if held { held_st } else { row_st } }) { mut v =>
                     v.row("place", ui.Box { w: .Fixed(26.0), justify: .Center }) { mut v => v.text("n", "${i + 1}", l.text) }
                     for f in s.found {
-                        if f.name == name && !f.icon.is_empty() {
-                            v.icon("icon", f.icon, ui.Size { w: ICON, h: ICON }, ui.IconSpec { kind: .File, tint: .Native { alpha: 1.0 } })
-                            v.decorative()
-                        }
+                        if f.name == name { desktop.draw_icon(mut v, f.icon, ICON) }
                     }
                     v.text("name", name, l.text)
                     v.space()

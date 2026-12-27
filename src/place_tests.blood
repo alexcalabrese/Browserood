@@ -2,12 +2,19 @@ namespace place
 
 test "the picker opens over the pointer and stays on screen" {
     let area = ui.Rect.new(0.0, 50.0, 1500.0, 900.0)
-    assert origin(700.0, 500.0, 250.0, 200.0, area) == (575.0, 330.0)
-    assert origin(1490.0, 60.0, 250.0, 200.0, area) == (1250.0, 50.0)
-    assert origin(5.0, 945.0, 250.0, 200.0, area) == (0.0, 750.0)
+    assert origin(700.0, 500.0, 250.0, 200.0, area, false) == (575.0, 330.0)
+    assert origin(1490.0, 60.0, 250.0, 200.0, area, false) == (1250.0, 50.0)
+    assert origin(5.0, 945.0, 250.0, 200.0, area, false) == (0.0, 750.0)
 }
 
 test "a second display left of the first works" {
     let area = ui.Rect.new(0.0 - 1000.0, 0.0, 1000.0, 800.0)
-    assert origin(0.0 - 10.0, 400.0, 250.0, 200.0, area) == (0.0 - 250.0, 230.0)
+    assert origin(0.0 - 10.0, 400.0, 250.0, 200.0, area, false) == (0.0 - 250.0, 230.0)
+}
+
+test "where y goes down the picker hangs from the pointer" {
+    let area = ui.Rect.new(0.0, 0.0, 1024.0, 728.0)
+    assert origin(500.0, 300.0, 250.0, 200.0, area, true) == (375.0, 270.0)
+    assert origin(500.0, 700.0, 250.0, 200.0, area, true) == (375.0, 528.0)
+    assert origin(500.0, 10.0, 250.0, 200.0, area, true) == (375.0, 0.0)
 }
