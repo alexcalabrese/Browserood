@@ -1,0 +1,7 @@
+namespace browserood
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.run("Browserood", picker.WIDTH, picker.HEIGHT, picker.State {}, picker.draw, picker.on)
+    }
+}

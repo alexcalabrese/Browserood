@@ -1,0 +1,31 @@
+/// The picker window. For now it's a placeholder that proves the UI stack builds on every platform;
+/// docs/spec.md describes the behaviour it will grow into.
+namespace picker
+
+/// Browserosaurus opens its picker at 250 x 200 points.
+pub const WIDTH: f32 = 250.0
+pub const HEIGHT: f32 = 200.0
+
+@derive(Copy, Eq) pub enum Msg { Dismiss }
+
+@derive(Copy) pub struct State { pub dismissed: bool = false }
+
+pub fn draw(_s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(16.0) })
+    v.col("root", ui.Box { h: .Fill, gap: 12.0, style: root }) { mut v =>
+        v.label("Browserood")
+        v.button("dismiss", "Dismiss", .Dismiss)
+    }
+    v.key(ui.KeyIn.Escape, ui.Mods {}, .Dismiss)
+}
+
+pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Dismiss => {
+            s.dismissed = true
+            cmds.quit()
+        }
+    }
+    move cmds
+}

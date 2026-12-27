@@ -1,0 +1,11 @@
+.blood/
+.DS_Store
+/dist/
+/browserood
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj

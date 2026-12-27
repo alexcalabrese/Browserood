@@ -1,0 +1,19 @@
+namespace picker
+
+test "the Dismiss button dismisses the picker" {
+    let s = State {}
+    let scene = ui.Scene.open<Msg>(64, WIDTH, HEIGHT)
+    let shell = ui.FakeShell {}
+    let _ = scene.step_with(s, mut shell, ui.OutlineText {}, draw)
+    scene.input_with(mut s, .Activate { id: ui.key("root").child("dismiss") }, draw, on)
+    assert s.dismissed
+}
+
+test "Escape dismisses the picker" {
+    let s = State {}
+    let scene = ui.Scene.open<Msg>(64, WIDTH, HEIGHT)
+    let shell = ui.FakeShell {}
+    let _ = scene.step_with(s, mut shell, ui.OutlineText {}, draw)
+    scene.input_with(mut s, .Key { key: ui.KeyIn.Escape }, draw, on)
+    assert s.dismissed
+}

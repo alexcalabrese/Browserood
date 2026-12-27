@@ -1,0 +1,86 @@
+# Spec
+
+Source of truth: [Browserosaurus](https://github.com/will-stone/browserosaurus) at commit
+`5a0a8263d7f8de5fb0082e4b53f92fcbd8c7ecd1` (v20.12.0, no longer maintained). It's an Electron app
+for macOS only. This file records what it does and what changes on Windows and Linux.
+
+## Behaviour to match
+
+### Picker
+
+- A frameless, always-on-top panel, 250 pt wide and 200 pt tall by default. The height can be
+  resized (minimum 112) and is remembered.
+- Opens near the pointer (offset -125, -30), kept inside the right and bottom edges of the display
+  under the pointer. Appears on all workspaces and over full-screen apps.
+- Lists installed apps in the user's order, each with its name, hotkey and icon.
+- Up and Down move between apps; Tab, Enter and Space keep their normal meaning.
+- The bottom bar shows the URL's host without `www.`, plus any port. Clicking it copies the full
+  URL, notifies "URL copied to clipboard" and hides the picker.
+- Hides on Escape, on losing focus and after opening an app.
+
+| Input | Result |
+|---|---|
+| Click, or press the app's hotkey | Open the URL in that app |
+| With Alt | Open it in the background |
+| With Shift | Open it in a private window, if the app has a private argument |
+| Cmd+C (Ctrl+C on Windows and Linux) | Copy the URL and hide |
+
+Hotkeys match the physical key and display the character from the current keyboard layout. They're
+ignored while Cmd is held.
+
+### Apps
+
+- Browserosaurus keeps a fixed catalogue in `src/config/apps.ts`: app name, optional private
+  argument, optional URL rewrite (Discord, Microsoft Teams, Pocket).
+- On macOS it matches catalogue names against `.app` bundles in `/Applications` and
+  `~/Applications`.
+- Apps that disappear stay in the saved list, marked as not installed, so their order and hotkey
+  come back if the app is reinstalled.
+
+### Preferences (600 x 500)
+
+- **General:** set as default browser, rescan apps, update status, factory reset with confirmation.
+- **Apps:** drag to reorder, and one hotkey per app. Assigning a hotkey already in use takes it from
+  the other app.
+- **About:** version, homepage, report an issue.
+
+### Background
+
+- No Dock or taskbar entry. A tray icon offers "Restore recently closed URL", "Preferences..." and
+  "Quit".
+- The first launch asks to become the default browser.
+- A URL that arrives before the picker is ready is held, not dropped.
+- Saved state: app order, hotkeys and installed flags, picker height, and whether setup has run.
+- Privacy: no data collection. The only network request is the update check.
+
+### Left out
+
+The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
+
+## Per platform
+
+`ui` provides windows, floating panels, input and text on all three systems. No support for the rows
+marked † was found in Blood 0.0.25's `ui`, so expect a small native shim for each OS.
+
+| Need | macOS | Windows | Linux |
+|---|---|---|---|
+| Receive a URL † | `kAEGetURL` Apple Event to an app bundle | URL as a command-line argument | URL as a command-line argument (`%u`) |
+| Reach the running copy | Handled by the system | Named pipe | Unix socket |
+| Become the default browser † | Ask through `NSWorkspace` | Register in the registry, then open Settings; Windows makes the user choose | `.desktop` file, then `xdg-settings` |
+| Find browsers | Bundles in the Applications folders | `Software\Clients\StartMenuInternet` in HKLM and HKCU | `.desktop` files that handle `x-scheme-handler/https` |
+| Open a URL | `open -a` | Start the browser's executable | Run the `.desktop` file's `Exec` line |
+| Open in the background | `open --background` | No general equivalent | No general equivalent |
+| Tray † | `NSStatusItem` | `Shell_NotifyIcon` | StatusNotifierItem over D-Bus; some desktops need an extension |
+| Place the picker at the pointer | Yes | Yes | X11 yes; Wayland doesn't let ordinary windows position themselves |
+| Package | Signed `.app` | Installer | `.deb`, AppImage or similar |
+
+The catalogue needs an identifier per platform, because Browserosaurus knows only macOS app names.
+
+## Build order
+
+1. Repository, toolchain and CI on all three platforms.
+2. Shared core with no OS access: catalogue, URL rewriting, saved state, hotkeys, launch arguments.
+3. Picker window over the core, tested headless.
+4. macOS end to end: bundle, receive URL, find and open apps, default browser, tray.
+5. Windows and Linux, one at a time.
+6. Preferences, icons, updates and packaging.

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-15, out: dist/browserood }
+          - { name: Linux, os: ubuntu-24.04, out: dist/browserood }
+          - { name: Windows, os: windows-2025, out: dist/browserood.exe }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the pinned Blood version
+        run: |
+          version=$(sed -n 's/^ *toolchain: "\([0-9.]*\)"$/\1/p' package.blood)
+          test -n "$version"
+          echo "BLOOD_VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Install Clang 19
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang-19 lld-19
+          echo "BLOOD_CC=/usr/lib/llvm-19/bin/clang" >> "$GITHUB_ENV"
+
+      - name: Install Blood
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" --version "$BLOOD_VERSION"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Install Blood
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'install.ps1'
+          $root = Join-Path $env:RUNNER_TEMP 'blood'
+          Invoke-WebRequest "https://raw.githubusercontent.com/anomalyco/blood/v$env:BLOOD_VERSION/tools/install/install.ps1" -OutFile $installer
+          & $installer -Version $env:BLOOD_VERSION -InstallRoot $root -NoPathUpdate
+          Join-Path $root 'bin' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      - run: blood --version
+      - run: blood check --frozen
+      - run: blood lint
+      - run: blood test
+      - run: mkdir -p dist && blood build browserood.main -o ${{ matrix.out }}
