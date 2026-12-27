@@ -1,0 +1,324 @@
+/// The preferences window: General, Apps and About.
+///
+/// Drawing and decisions only, like the picker. Changes to apps land in `State.saved`; anything
+/// that needs the system ends up in `State.wish`. main.blood saves the one and carries out the other.
+namespace prefs
+
+pub const WIDTH: f32 = 600.0
+pub const HEIGHT: f32 = 500.0
+const VERSION: str = "0.1.0"
+const HOME_URL: str = "https://github.com/alexcalabrese/Browserood"
+const ISSUES_URL: str = "https://github.com/alexcalabrese/Browserood/issues"
+
+// Browserosaurus's sizes, with 13 points to the rem.
+const ROW_H: f32 = 52.0
+const ROW_GAP: f32 = 13.0
+const ICON: f32 = 26.0
+
+@derive(Copy, Eq, Show) pub enum Tab { General, Apps, About }
+
+@derive(Eq) pub enum Msg {
+    Show { tab: Tab }
+    MakeDefault
+    Rescan
+    AskReset { sure: bool }
+    Reset
+    Visit { url: str }
+    /// Listen for a new hotkey for this app.
+    Listen { name: str }
+    /// Stop listening, clearing the hotkey or keeping it.
+    Settle { clear: bool }
+    Focus { name: str }
+    /// Move this app one place up or down.
+    Nudge { name: str, down: bool }
+    Drag { name: str, kind: ui.DragKind, dy: f32 }
+}
+
+/// What the window wants from the system.
+@derive(Eq, Show) pub enum Wish {
+    MakeDefault
+    Rescan
+    Reset
+    Visit { url: str }
+}
+
+/// An app being dragged, and the place it started from.
+struct Held { name: str, from: u64 }
+
+pub struct State {
+    pub saved: saved.State
+    pub found: Vec<desktop.Found>
+    pub is_default: bool = false
+    pub wish: Option<Wish> = .None
+    tab: Tab = .General
+    sure: bool = false
+    listening: Option<str> = .None
+    held: Option<Held> = .None
+}
+
+pub fn State.new(s: saved.State, found: [desktop.Found]) -> State {
+    let mine: Vec<desktop.Found> = []
+    for f in found { mine.push(f.clone()) }
+    State { saved: s.clone(), found: mine }
+}
+
+/// Offers a hotkey press. It's taken only while an app is waiting for one; which modifiers were
+/// held doesn't matter, because they choose how the link opens.
+pub fn State.press(mut s: State, p: keys.Press) -> bool {
+    let .Some(name) = s.listening.clone() else { return false }
+    s.saved.set_hotkey(name, .Some(p.code.clone()))
+    s.listening = .None
+    true
+}
+
+fn State.place(s: State, name: str) -> Option<u64> {
+    let names = s.saved.listed()
+    for i in 0..names.len() {
+        if names[i] == name { return .Some(i) }
+    }
+    .None
+}
+
+/// Puts the app `name` at the place `to` among the listed ones, or at the nearest end.
+fn State.put(mut s: State, name: str, to: i64) {
+    let names = s.saved.listed()
+    if names.is_empty() { return }
+    let at = std.num.clamp(to, 0, names.len().to_i64() - 1).to_u64()
+    s.saved.reorder(name, names[at])
+}
+
+/// The control for the app `name`.
+fn row_id(name: str) -> ui.Id { ui.key("root").child("apps").child("list").child(name) }
+
+@derive(Copy) struct Look {
+    text: ui.StyleId
+    dim: ui.StyleId
+    title: ui.StyleId
+    big: ui.StyleId
+    button: ui.StyleId
+    danger: ui.StyleId
+}
+
+const INK: u32 = 0xd1d5db
+
+fn white(a: f32) -> ui.Color { ui.Color.from_rgb(0xffffff, a) }
+
+fn black(a: f32) -> ui.Color { ui.Color.from_rgb(0x000000, a) }
+
+fn look(mut v: ui.View<Msg>) -> Look {
+    let ink = ui.Color.from_rgb(INK, 1.0)
+    let button = ui.Style {
+        color: .Some(white(1.0))
+        bg: .Some(ui.Color.from_rgb(0x56555c, 1.0))
+        hover_bg: .Some(ui.Color.from_rgb(0x64636b, 1.0))
+        pressed_bg: .Some(ui.Color.from_rgb(0x1d4ed8, 1.0))
+        border: .Some(ui.Color.from_rgb(0x6e6d73, 1.0))
+        border_w: 1.0
+        radius: 6.5
+        pad: ui.Insets.xy(9.0, 5.0)
+    }
+    Look {
+        text: v.style(ui.Style { color: .Some(ink) })
+        dim: v.style(ui.Style { color: .Some(ink.with_alpha(0.7)), font: ui.Font { size_pt: 11.5 } })
+        title: v.style(ui.Style { color: .Some(ink), font: ui.Font { size_pt: 13.0, face: ui.FACE_SEMIBOLD, explicit_face: true } })
+        big: v.style(ui.Style { color: .Some(white(1.0)), font: ui.Font { size_pt: 29.0 } })
+        button: v.style(button)
+        danger: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xb91c1c, 1.0)), hover_bg: .Some(ui.Color.from_rgb(0xdc2626, 1.0)), ..button })
+    }
+}
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let l = look(mut v)
+    let root = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x2d2b3a, 1.0)) })
+    let head = v.style(ui.Style { bg: .Some(black(0.3)) })
+    let line = v.style(ui.Style { bg: .Some(black(1.0)) })
+    v.col("root", ui.Box { h: .Fill, style: root }) { mut v =>
+        v.col("head", ui.Box { gap: 13.0, pad: ui.Insets { left: 0.0, top: 13.0, right: 0.0, bottom: 13.0, specified: true }, style: head }) { mut v =>
+            v.row("title", ui.Box { justify: .Center }) { mut v => v.text("name", "Browserood Preferences", l.title) }
+            v.row("tabs", ui.Box { justify: .Center, gap: 39.0 }) { mut v =>
+                tab(mut v, s, "general", "General", .General)
+                tab(mut v, s, "apps", "Apps", .Apps)
+                tab(mut v, s, "about", "About", .About)
+            }
+        }
+        v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
+        match s.tab {
+            .General => general(s, mut v, l)
+            .Apps => app_list(s, mut v, l)
+            .About => about(mut v, l)
+        }
+    }
+    if s.listening.is_some() {
+        v.key(ui.KeyIn.Escape, ui.Mods {}, .Settle { clear: false })
+        v.key(ui.KeyIn.Backspace, ui.Mods {}, .Settle { clear: true })
+        v.key(ui.KeyIn.Delete, ui.Mods {}, .Settle { clear: true })
+    }
+}
+
+fn tab(mut v: ui.View<Msg>, s: State, key: str, label: str, which: Tab) {
+    let on = s.tab == which
+    let st = v.style(ui.Style {
+        color: .Some(if on { white(1.0) } else { ui.Color.from_rgb(INK, 1.0) })
+        bg: .Some(white(if on { 0.1 } else { 0.0 }))
+        hover_bg: .Some(white(if on { 0.1 } else { 0.05 }))
+        pressed_bg: .Some(white(0.2))
+        radius: 3.25
+        pad: ui.Insets.xy(13.0, 6.5)
+    })
+    v.button_styled(key, label, st, .Show { tab: which })
+    v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+}
+
+/// One setting: its name on the left, its controls on the right.
+fn setting(mut v: ui.View<Msg>, l: Look, key: str, name: str, help: str, body: |mut ui.View<Msg>| -> ()) {
+    v.row(key, ui.Box { gap: 26.0 }) { mut v =>
+        v.row("left", ui.Box { w: .Fixed(200.0), justify: .End, pad: ui.Insets.xy(0.0, 5.0) }) { mut v => v.text("name", name, l.text) }
+        v.col("right", ui.Box { gap: 6.5 }) { mut v =>
+            v.row("controls", ui.Box { gap: 6.5, align: .Center, min_h: 26.0 }) { mut v => body(mut v) }
+            v.text_box("help", help, .Fill, .Hug, l.dim)
+        }
+    }
+}
+
+fn general(s: State, mut v: ui.View<Msg>, l: Look) {
+    let n = s.saved.listed().len()
+    v.col("general", ui.Box { h: .Fill, gap: 26.0, pad: ui.Insets.all(26.0) }) { mut v =>
+        setting(mut v, l, "default", "Default web browser:",
+            "As the default web browser, Browserood shows the picker for every link you click outside a browser.") { mut v =>
+            if s.is_default {
+                v.text("is", "Browserood is the default web browser", l.text)
+            } else {
+                v.button_styled("set", "Set As Default Browser", l.button, .MakeDefault)
+            }
+        }
+        setting(mut v, l, "find", "Find apps:",
+            if n == 1 { "1 compatible app found." } else { "$n compatible apps found." }) { mut v =>
+            v.button_styled("rescan", "Rescan", l.button, .Rescan)
+        }
+        setting(mut v, l, "reset", "Factory reset:",
+            "Restores all preferences to their defaults, as if Browserood ran for the first time.") { mut v =>
+            if s.sure {
+                v.text("ask", "Reset everything?", l.text)
+                v.button_styled("yes", "Reset", l.danger, .Reset)
+                v.button_styled("no", "Cancel", l.button, .AskReset { sure: false })
+            } else {
+                v.button_styled("ask", "Reset", l.button, .AskReset { sure: true })
+            }
+        }
+    }
+}
+
+fn app_list(s: State, mut v: ui.View<Msg>, l: Look) {
+    let names = s.saved.listed()
+    let row = ui.Style { bg: .Some(white(0.05)), radius: 9.75, pad: ui.Insets.xy(13.0, 0.0), pressed_bg: .Some(white(0.14)) }
+    let row_st = v.style(row)
+    let held_st = v.style(ui.Style { bg: .Some(white(0.14)), ..row })
+    let key = ui.Style {
+        color: .Some(white(1.0))
+        bg: .Some(ui.Color.from_rgb(0x56555c, 1.0))
+        border: .Some(ui.Color.from_rgb(0x6e6d73, 1.0))
+        border_w: 1.0
+        radius: 3.25
+        text_align: .Some(.Center)
+    }
+    let key_st = v.style(key)
+    let empty_st = v.style(ui.Style { color: .Some(white(0.4)), ..key })
+    let listen_st = v.style(ui.Style { bg: .Some(black(1.0)), border: .Some(ui.Color.from_rgb(0x3b82f6, 1.0)), ..key })
+    v.scroll("apps", ui.Box { h: .Fill, pad: ui.Insets.all(26.0) }) { mut v =>
+        if names.is_empty() { v.text("none", "No known apps found", l.dim) }
+        v.col("list", ui.Box { gap: ROW_GAP }) { mut v =>
+            for i in 0..names.len() {
+                let name = names[i].clone()
+                let held = if s.held is .Some(h) { h.name == name } else { false }
+                let listening = s.listening == .Some(name.clone())
+                v.row(name, ui.Box { h: .Fixed(ROW_H), gap: 13.0, align: .Center, style: if held { held_st } else { row_st } }) { mut v =>
+                    v.row("place", ui.Box { w: .Fixed(26.0), justify: .Center }) { mut v => v.text("n", "${i + 1}", l.text) }
+                    for f in s.found {
+                        if f.name == name && !f.icon.is_empty() {
+                            v.icon("icon", f.icon, ui.Size { w: ICON, h: ICON }, ui.IconSpec { kind: .File, tint: .Native { alpha: 1.0 } })
+                            v.decorative()
+                        }
+                    }
+                    v.text("name", name, l.text)
+                    v.space()
+                    let code = s.saved.hotkey_of(name)
+                    let face = if listening { "…" } else if code is .Some(c) { keys.face(c) } else { "Key" }
+                    let st = if listening { listen_st } else if code.is_some() { key_st } else { empty_st }
+                    v.button_box("key", face, .Fixed(39.0), .Fixed(26.0), st, if listening { .Settle { clear: false } } else { .Listen { name: name.clone() } })
+                    v.describe_click_label("$name hotkey")
+                }
+                v.on_drag { e => .Some(.Drag { name: name.clone(), kind: e.kind, dy: e.dy }) }
+                v.on_click(.Focus { name: name.clone() })
+                v.describe_click_label(name)
+                if i > 0 {
+                    v.on_key(ui.KeyIn.Up, ui.Mods {}, .Focus { name: names[i - 1].clone() })
+                    v.on_key(ui.KeyIn.Up, ui.Mods { opt: true }, .Nudge { name: name.clone(), down: false })
+                }
+                if i + 1 < names.len() {
+                    v.on_key(ui.KeyIn.Down, ui.Mods {}, .Focus { name: names[i + 1].clone() })
+                    v.on_key(ui.KeyIn.Down, ui.Mods { opt: true }, .Nudge { name: name.clone(), down: true })
+                }
+            }
+        }
+    }
+    v.row("hint", ui.Box { justify: .Center, pad: ui.Insets.xy(26.0, 9.0) }) { mut v =>
+        let hint = if s.listening.is_some() { "Press a key. Backspace clears it, Escape cancels." } else { "Drag to sort, or press Alt+Up and Alt+Down. Click a key to change it." }
+        v.text("text", hint, l.dim)
+    }
+}
+
+fn about(mut v: ui.View<Msg>, l: Look) {
+    v.col("about", ui.Box { h: .Fill, gap: 13.0, justify: .Center }) { mut v =>
+        v.row("name", ui.Box { justify: .Center }) { mut v => v.text("t", "Browserood", l.big) }
+        v.row("what", ui.Box { justify: .Center }) { mut v => v.text("t", "The browser prompter for macOS, Windows and Linux", l.text) }
+        v.row("version", ui.Box { justify: .Center }) { mut v => v.text("t", "Version $VERSION", l.dim) }
+        v.row("credit", ui.Box { justify: .Center }) { mut v => v.text("t", "Inspired by Browserosaurus, copyright Will Stone. GPL-3.0.", l.dim) }
+        v.row("links", ui.Box { justify: .Center, gap: 13.0 }) { mut v =>
+            v.button_styled("home", "Homepage", l.button, .Visit { url: HOME_URL })
+            v.button_styled("issue", "Report an Issue", l.button, .Visit { url: ISSUES_URL })
+        }
+    }
+}
+
+pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        .Show { tab } => {
+            s.tab = tab
+            s.sure = false
+            s.listening = .None
+        }
+        .MakeDefault => { s.wish = .Some(.MakeDefault) }
+        .Rescan => { s.wish = .Some(.Rescan) }
+        .AskReset { sure } => { s.sure = sure }
+        .Reset => {
+            s.sure = false
+            s.wish = .Some(.Reset)
+        }
+        .Visit { url } => { s.wish = .Some(.Visit { url }) }
+        .Listen { name } => { s.listening = .Some(name) }
+        .Settle { clear } => {
+            if clear {
+                if s.listening.clone() is .Some(name) { s.saved.set_hotkey(name, .None) }
+            }
+            s.listening = .None
+        }
+        .Focus { name } => cmds.focus(row_id(name))
+        .Nudge { name, down } => {
+            if s.place(name) is .Some(at) { s.put(name, at.to_i64() + (if down { 1 } else { 0 - 1 })) }
+        }
+        .Drag { name, kind, dy } => match kind {
+            .Start => {
+                if s.place(name) is .Some(from) { s.held = .Some(Held { name, from }) }
+            }
+            .Move => {
+                if s.held is .Some(h) {
+                    let from = h.from.to_i64()
+                    let steps = std.f32.round(dy / (ROW_H + ROW_GAP)).to_i64()
+                    s.put(name, from + steps)
+                }
+            }
+            .End | .Cancel => { s.held = .None }
+        }
+    }
+    move cmds
+}

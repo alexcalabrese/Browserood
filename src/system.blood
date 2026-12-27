@@ -11,16 +11,19 @@ pub extern service Native {
     fn next_url(mut out: [u8]) -> u64 = "browserood_next_url"
     fn next_command() -> u32 = "browserood_next_command"
     fn front_app() -> i32 = "browserood_front_app"
+    /// 1 when this app is the default browser.
+    fn is_default() -> u32 = "browserood_is_default"
     fn make_default() = "browserood_make_default"
 }
 
 /// A choice from the menu bar icon.
-@derive(Copy, Eq, Show) pub enum Command { Restore, Quit }
+@derive(Copy, Eq, Show) pub enum Command { Restore, Quit, Preferences }
 
 fn command(raw: u32) -> Option<Command> {
     match raw {
         1 => .Some(.Restore)
         2 => .Some(.Quit)
+        3 => .Some(.Preferences)
         _ => .None
     }
 }

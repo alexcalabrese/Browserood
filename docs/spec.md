@@ -63,9 +63,12 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
 - A Teams link is rewritten only if it starts with the Teams address.
 - Only http and https links with a host are accepted.
 - The picker stays inside all four edges of the usable screen, clear of the Dock and menu bar.
-
-- Installed apps are looked up each time the picker opens, so nothing needs rescanning.
-- "Set as default browser" is in the menu bar menu until there are preferences.
+- Installed apps are looked up each time the picker or the preferences open. Rescan is for apps
+  installed while the preferences are open.
+- Apps can also be reordered with Alt+Up and Alt+Down. While a hotkey is being set, Backspace clears
+  it and Escape keeps the old one.
+- A factory reset asks inside the window, not in a separate dialog.
+- There is no update check yet, so the app itself makes no network requests.
 - After Escape or a copy, the app that was in front gets the focus back.
 
 ## Background on macOS
@@ -78,8 +81,8 @@ picker once and exits, which is also what Windows and Linux do for now, through 
 
 `ui` reports characters, so `src/keys.blood` reads the raw window events. macOS and Windows give the
 hardware code with chords and key releases, so a plain hotkey acts when the key comes up. Linux
-gives no hardware code, so there it goes by the character, as if on a US layout. The picker shows
-each key's US face for now, not the character from the current layout.
+gives no hardware code, so there it goes by the character, as if on a US layout. The picker and the
+preferences show each key's US face for now, not the character from the current layout.
 
 ## Per platform
 

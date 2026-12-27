@@ -20,6 +20,30 @@ test "a scan keeps the place and hotkey of an app that is gone" {
     assert s.hotkey_of("Firefox") == .Some("KeyF")
 }
 
+test "a hotkey belongs to one app" {
+    let s = three()
+    s.set_hotkey("Arc", .Some("KeyA"))
+    s.set_hotkey("Safari", .Some("KeyA"))
+    assert s.apps[0].hot_code.is_none()
+    assert s.hotkey_of("Safari") == .Some("KeyA")
+    s.set_hotkey("Safari", .None)
+    assert s.hotkey_of("Safari").is_none()
+    s.set_hotkey("Unknown", .Some("KeyU"))
+    assert s.hotkey_of("Unknown").is_none()
+}
+
+test "apps move both ways" {
+    let s = three()
+    s.reorder("Arc", "Safari")
+    let down: Vec<str> = ["Firefox", "Safari", "Arc"]
+    assert s.listed() == down
+    s.reorder("Arc", "Firefox")
+    let up: Vec<str> = ["Arc", "Firefox", "Safari"]
+    assert s.listed() == up
+    s.reorder("Arc", "Unknown")
+    assert s.listed() == up
+}
+
 test "state survives being saved" {
     let s = three()
     s.apps[0].hot_code = .Some("Digit1")

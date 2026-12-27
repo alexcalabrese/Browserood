@@ -51,6 +51,32 @@ pub fn State.scanned(mut s: State, names: [str]) {
     }
 }
 
+/// Gives `code` to the app `name`, taking it from any app that has it. `.None` clears the hotkey.
+pub fn State.set_hotkey(mut s: State, name: str, code: Option<str>) {
+    let .Some(at) = s.index(name) else { return }
+    if code is .Some(wanted) {
+        for i in 0..s.apps.len() {
+            if s.apps[i].hot_code == .Some(wanted.clone()) { s.apps[i].hot_code = .None }
+        }
+    }
+    s.apps[at].hot_code = code.clone()
+}
+
+/// Moves the app `name` to where the app `to` is now.
+pub fn State.reorder(mut s: State, name: str, to: str) {
+    let .Some(from) = s.index(name) else { return }
+    let .Some(dest) = s.index(to) else { return }
+    let i = from
+    while i < dest {
+        s.apps.items.swap(i, i + 1)
+        i += 1
+    }
+    while i > dest {
+        s.apps.items.swap(i, i - 1)
+        i -= 1
+    }
+}
+
 /// The names the picker lists, in order.
 pub fn State.listed(s: State) -> Vec<str> {
     let names: Vec<str> = []

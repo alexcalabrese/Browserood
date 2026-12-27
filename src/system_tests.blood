@@ -4,5 +4,6 @@ test "menu choices are decoded" {
     assert command(0).is_none()
     assert command(1) == .Some(.Restore)
     assert command(2) == .Some(.Quit)
+    assert command(3) == .Some(.Preferences)
     assert command(9).is_none()
 }

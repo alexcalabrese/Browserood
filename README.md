@@ -9,9 +9,9 @@ appears and you choose which browser opens it.
 
 ![The picker, with Firefox selected](docs/evidence/pr-4/selected.png)
 
-> **Status: early.** It works on macOS as a background app with a menu bar icon. There are no
-> preferences yet, so hotkeys and order can't be changed in the app. Windows and Linux don't find or
-> open apps yet. [docs/spec.md](docs/spec.md) has the target behaviour and the build order.
+> **Status: early.** It works on macOS as a background app with a menu bar icon. Windows
+> and Linux don't find or open apps yet. [docs/spec.md](docs/spec.md) has the target behaviour and
+> the build order.
 
 ## Use it on macOS
 
@@ -21,8 +21,9 @@ cp -R dist/Browserood.app /Applications/
 open /Applications/Browserood.app
 ```
 
-The first launch asks to make it your default browser. You can also do that later from the globe
-icon in the menu bar. To go back, choose another browser in System Settings > Desktop & Dock.
+The first launch asks to make it your default browser. You can also do that later: click the
+globe icon in the menu bar and choose Preferences... The order of the apps and their hotkeys are
+there too. To go back, choose another browser in System Settings > Desktop & Dock.
 
 ## Develop
 

@@ -1,0 +1,52 @@
+The app from aff95e0 with an uncommitted test harness: sample apps, its own settings folder, mouse and key
+events posted inside the app, and a stand-in for macOS's open that records its arguments.
+Each line lists the saved apps with their hotkeys, the picker height and whether setup has run.
+
+== listen exit 0
+[('Arc', 'KeyA'), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== sethot exit 0
+[('Arc', 'KeyA'), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', 'KeyK')] 200 False
+== steal exit 0
+[('Arc', None), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', 'KeyA')] 200 False
+== clear exit 0
+[('Arc', None), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== escape exit 0
+[('Arc', 'KeyA'), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== dragging exit 0
+[('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Arc', 'KeyA'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== drag exit 0
+[('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Arc', 'KeyA'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== altup exit 0
+[('Arc', 'KeyA'), ('Google Chrome', 'KeyG'), ('Firefox', 'KeyF'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== rescan exit 0
+[('Arc', 'KeyA'), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== general exit 0
+[('Arc', 'KeyA'), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== about exit 0
+[('Arc', 'KeyA'), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== apps exit 0
+[('Arc', 'KeyA'), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== ask exit 0
+[('Arc', 'KeyA'), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== reset exit 0
+[('Arc', None), ('Firefox', None), ('Google Chrome', None), ('Safari', None), ('Vivaldi', None)] 200 True
+== link exit 0
+[('Arc', 'KeyA'), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+== home exit 0
+[('Arc', 'KeyA'), ('Firefox', 'KeyF'), ('Google Chrome', 'KeyG'), ('Safari', 'KeyS'), ('Vivaldi', None)] 200 False
+[-a][Safari][https://www.example.com/link]
+[-a][Google Chrome][--background][https://github.com/alexcalabrese/Browserood]
+
+== In a test bundle, driven through its own menu bar menu. CPU time is since launch.
+menu: Restore recently closed URL
+menu: --
+menu: Preferences...
+menu: --
+menu: Quit
+Preferences...               cpu=0.15s visible: Browserood Preferences 600x500 key=1
+idle from                    cpu=0.15s visible: Browserood Preferences 600x500 key=1
+5 s later                    cpu=0.17s visible: Browserood Preferences 600x500 key=1
+Restore while open           cpu=0.29s visible: Browserood 250x200 key=1; Browserood Preferences 600x500 key=0
+Preferences... from picker   cpu=0.50s visible: Browserood Preferences 600x500 key=1
+window closed                cpu=0.62s visible: 
+reopened                     cpu=0.67s visible: Browserood Preferences 600x500 key=1

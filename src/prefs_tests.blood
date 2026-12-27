@@ -1,0 +1,119 @@
+namespace prefs
+
+fn sample() -> State {
+    let s = saved.State {}
+    let names: Vec<str> = ["Arc", "Firefox", "Safari"]
+    s.scanned(names)
+    s.apps[0].hot_code = .Some("KeyA")
+    State.new(s, [])
+}
+
+fn open(s: State) -> ui.Scene<Msg> {
+    let scene = ui.Scene.open<Msg>(256, WIDTH, HEIGHT)
+    let shell = ui.FakeShell {}
+    let _ = scene.step_with(s, mut shell, ui.OutlineText {}, draw)
+    move scene
+}
+
+fn send(mut scene: ui.Scene<Msg>, mut s: State, ev: ui.Input) {
+    scene.input_with(mut s, ev, draw, on)
+    let shell = ui.FakeShell {}
+    let _ = scene.step_with(s, mut shell, ui.OutlineText {}, draw)
+}
+
+fn tab_id(name: str) -> ui.Id { ui.key("root").child("head").child("tabs").child(name) }
+
+fn control(row: str, name: str) -> ui.Id {
+    ui.key("root").child("general").child(row).child("right").child("controls").child(name)
+}
+
+fn order(s: State) -> str { std.text.join(s.saved.listed(), " ") }
+
+test "a hotkey is set by clicking its box and pressing a key" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    assert !s.press(keys.Press { code: "KeyZ" })
+    send(mut scene, mut s, .Activate { id: row_id("Safari").child("key") })
+    assert s.press(keys.Press { code: "KeyA", shift: true })
+    assert s.saved.hotkey_of("Safari") == .Some("KeyA")
+    assert s.saved.hotkey_of("Arc").is_none()
+    assert !s.press(keys.Press { code: "KeyZ" })
+}
+
+test "Backspace clears a hotkey and Escape keeps it" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    send(mut scene, mut s, .Activate { id: row_id("Arc").child("key") })
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Escape })
+    assert !s.press(keys.Press { code: "KeyZ" })
+    assert s.saved.hotkey_of("Arc") == .Some("KeyA")
+    send(mut scene, mut s, .Activate { id: row_id("Arc").child("key") })
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Backspace })
+    assert s.saved.hotkey_of("Arc").is_none()
+}
+
+test "dragging with the pointer reorders, and stops at the ends" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    let .Some(top) = scene.rect_of(row_id("Arc")) else { assert false; return }
+    let x = top.x + 100.0
+    let y = top.y + 20.0
+    send(mut scene, mut s, .Down { x, y })
+    send(mut scene, mut s, .Move { x, y: y + 65.0 })
+    assert order(s) == "Firefox Arc Safari"
+    send(mut scene, mut s, .Move { x, y: y + 900.0 })
+    assert order(s) == "Firefox Safari Arc"
+    send(mut scene, mut s, .Move { x, y: y + 5.0 })
+    assert order(s) == "Arc Firefox Safari"
+    send(mut scene, mut s, .Move { x, y: y + 65.0 })
+    send(mut scene, mut s, .Up { x, y: y + 65.0 })
+    assert order(s) == "Firefox Arc Safari"
+    assert s.held.is_none()
+}
+
+test "Alt with the arrows reorders the focused app" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    send(mut scene, mut s, .Focus { id: row_id("Arc") })
+    let alt = ui.Mods { opt: true }
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Down, mods: alt })
+    assert order(s) == "Firefox Arc Safari"
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Up, mods: alt })
+    assert order(s) == "Arc Firefox Safari"
+}
+
+test "a reset asks first" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: control("reset", "ask") })
+    assert s.wish.is_none()
+    send(mut scene, mut s, .Activate { id: control("reset", "no") })
+    send(mut scene, mut s, .Activate { id: control("reset", "ask") })
+    send(mut scene, mut s, .Activate { id: control("reset", "yes") })
+    assert s.wish == .Some(.Reset)
+}
+
+test "the default browser button is there only when it's needed" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: control("default", "set") })
+    assert s.wish == .Some(.MakeDefault)
+    let d = sample()
+    d.is_default = true
+    let other = open(d)
+    send(mut other, mut d, .Activate { id: control("default", "set") })
+    assert d.wish.is_none()
+}
+
+test "leaving the Apps tab stops waiting for a hotkey" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    send(mut scene, mut s, .Activate { id: row_id("Arc").child("key") })
+    send(mut scene, mut s, .Activate { id: tab_id("about") })
+    assert !s.press(keys.Press { code: "KeyZ" })
+}

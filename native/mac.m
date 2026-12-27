@@ -3,17 +3,15 @@
 // inside ui's event pump, except where noted. src/system.blood declares the same functions.
 #import <AppKit/AppKit.h>
 
-void browserood_make_default(void);
 uint32_t browserood_resident(void);
 
-enum { COMMAND_NONE = 0, COMMAND_RESTORE = 1, COMMAND_QUIT = 2 };
+enum { COMMAND_NONE = 0, COMMAND_RESTORE = 1, COMMAND_QUIT = 2, COMMAND_PREFERENCES = 3 };
 
-@interface BrowseroodAgent : NSObject <NSMenuDelegate>
+@interface BrowseroodAgent : NSObject
 @end
 
 static BrowseroodAgent *g_agent;
 static NSStatusItem *g_item;
-static NSMenuItem *g_default_item;
 static NSMutableArray<NSData *> *g_urls;
 static pid_t g_front;
 static uint32_t g_command = COMMAND_NONE;
@@ -27,11 +25,6 @@ static void wake(void) {
                                    modifierFlags:0 timestamp:0 windowNumber:0 context:nil
                                          subtype:0 data1:0 data2:0]
              atStart:NO];
-}
-
-static BOOL is_default(void) {
-    NSURL *app = [NSWorkspace.sharedWorkspace URLForApplicationToOpenURL:[NSURL URLWithString:@"https://example.com"]];
-    return app && [[NSBundle bundleWithURL:app].bundleIdentifier isEqualToString:NSBundle.mainBundle.bundleIdentifier];
 }
 
 static void note_front(NSRunningApplication *app) {
@@ -52,14 +45,7 @@ static void note_front(NSRunningApplication *app) {
 }
 - (void)restore:(id)sender { (void)sender; g_command = COMMAND_RESTORE; wake(); }
 - (void)quit:(id)sender { (void)sender; g_command = COMMAND_QUIT; wake(); }
-- (void)makeDefault:(id)sender { (void)sender; browserood_make_default(); }
-- (void)menuNeedsUpdate:(NSMenu *)menu {
-    (void)menu;
-    BOOL mine = is_default();
-    g_default_item.state = mine ? NSControlStateValueOn : NSControlStateValueOff;
-    g_default_item.title = mine ? @"Default browser" : @"Set as default browser";
-    g_default_item.action = mine ? nil : @selector(makeDefault:);
-}
+- (void)preferences:(id)sender { (void)sender; g_command = COMMAND_PREFERENCES; wake(); }
 @end
 
 static void add_item(NSMenu *menu, NSString *title, SEL action) {
@@ -86,12 +72,9 @@ void browserood_start(void) {
                                                           andEventID:kAEGetURL];
         if (!NSApp || g_item || !browserood_resident()) return;
         NSMenu *menu = [[NSMenu alloc] init];
-        menu.delegate = g_agent;
-        menu.autoenablesItems = YES;
         add_item(menu, @"Restore recently closed URL", @selector(restore:));
         [menu addItem:NSMenuItem.separatorItem];
-        add_item(menu, @"Set as default browser", @selector(makeDefault:));
-        g_default_item = menu.itemArray.lastObject;
+        add_item(menu, @"Preferences...", @selector(preferences:));
         [menu addItem:NSMenuItem.separatorItem];
         add_item(menu, @"Quit", @selector(quit:));
         g_item = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
@@ -126,6 +109,15 @@ uint32_t browserood_next_command(void) {
 // The process id of the last other app that was in front, or 0 when unknown. Opening a link can
 // bring this app to the front before the link arrives, so the current one won't do.
 int32_t browserood_front_app(void) { return g_front; }
+
+// 1 when this app is the default browser.
+uint32_t browserood_is_default(void) {
+    @autoreleasepool {
+        NSURL *app = [NSWorkspace.sharedWorkspace URLForApplicationToOpenURL:[NSURL URLWithString:@"https://example.com"]];
+        NSString *mine = NSBundle.mainBundle.bundleIdentifier;
+        return app && mine && [[NSBundle bundleWithURL:app].bundleIdentifier isEqualToString:mine];
+    }
+}
 
 // Asks macOS to make this app the default browser. macOS asks the user, who may refuse.
 void browserood_make_default(void) {
