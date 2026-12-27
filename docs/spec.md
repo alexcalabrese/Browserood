@@ -15,8 +15,9 @@ Linux.
 - Up and Down move between apps; Tab, Enter and Space keep their normal meaning.
 - One app at most is highlighted: the last that the pointer or a key went to. Keys go on from it, and
   Enter opens it.
-- The bottom bar shows the URL's host without `www.`, plus any port. Clicking it copies the full
-  URL, notifies "URL copied to clipboard" and hides the picker.
+- The bottom bar shows the URL's host without `www.`, plus any port. One that's too long loses its
+  start, not its end, because the end says whose site it is. Clicking it copies the full URL,
+  notifies "URL copied to clipboard" and hides the picker.
 - Hides on Escape, on losing focus and after opening an app.
 
 | Input | Result |
