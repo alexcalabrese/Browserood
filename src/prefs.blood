@@ -4,16 +4,20 @@
 /// that needs the system ends up in `State.wish`. main.blood saves the one and carries out the other.
 namespace prefs
 
-pub const WIDTH: f32 = 600.0
-pub const HEIGHT: f32 = 500.0
+pub const WIDTH: f32 = 800.0
+pub const HEIGHT: f32 = 548.0
 const VERSION: str = "0.1.0"
 const HOME_URL: str = "https://github.com/alexcalabrese/Browserood"
 const ISSUES_URL: str = "https://github.com/alexcalabrese/Browserood/issues"
 
-// Browserosaurus's sizes, with 13 points to the rem.
 const ROW_H: f32 = 52.0
-const ROW_GAP: f32 = 13.0
+/// Between cards.
+const ROW_GAP: f32 = 9.0
+/// Left and right of them.
+const SIDES: f32 = 104.0
 const ICON: f32 = 26.0
+/// How many apps fit above the hint in the smallest window.
+const ROOMY: u64 = 7
 
 @derive(Copy, Eq, Show) pub enum Tab { General, Apps, About }
 
@@ -53,8 +57,6 @@ pub struct State {
     pub is_default: bool = false
     pub at_login: bool = false
     pub wish: Option<Wish> = .None
-    /// Whether the title is drawn inside the window. Not needed where the title bar shows it.
-    pub titled: bool = true
     tab: Tab = .General
     sure: bool = false
     listening: Option<str> = .None
@@ -96,59 +98,53 @@ fn State.put(mut s: State, name: str, to: i64) {
 fn row_id(name: str) -> ui.Id { ui.key("root").child("apps").child("list").child(name) }
 
 @derive(Copy) struct Look {
+    name: ui.StyleId
     text: ui.StyleId
     dim: ui.StyleId
-    title: ui.StyleId
     big: ui.StyleId
     button: ui.StyleId
     danger: ui.StyleId
 }
 
-const INK: u32 = 0xd1d5db
-
-fn white(a: f32) -> ui.Color { ui.Color.from_rgb(0xffffff, a) }
-
-fn black(a: f32) -> ui.Color { ui.Color.from_rgb(0x000000, a) }
-
-fn look(mut v: ui.View<Msg>) -> Look {
-    let ink = ui.Color.from_rgb(INK, 1.0)
+fn styles(mut v: ui.View<Msg>) -> Look {
+    let small = ui.Font { size_pt: look.SMALL }
     let button = ui.Style {
-        color: .Some(white(1.0))
-        bg: .Some(ui.Color.from_rgb(0x56555c, 1.0))
-        hover_bg: .Some(ui.Color.from_rgb(0x64636b, 1.0))
-        pressed_bg: .Some(ui.Color.from_rgb(0x1d4ed8, 1.0))
-        border: .Some(ui.Color.from_rgb(0x6e6d73, 1.0))
+        color: .Some(look.solid(look.STRONG))
+        bg: .Some(look.solid(look.CONTROL))
+        hover_bg: .Some(look.over(look.CONTROL, 0.08))
+        pressed_bg: .Some(look.over(look.CONTROL, 0.16))
+        border: .Some(look.solid(look.CONTROL_EDGE))
         border_w: 1.0
-        radius: 6.5
+        radius: look.CONTROL_R
         pad: ui.Insets.xy(9.0, 5.0)
     }
     Look {
-        text: v.style(ui.Style { color: .Some(ink) })
-        dim: v.style(ui.Style { color: .Some(ink.with_alpha(0.7)), font: ui.Font { size_pt: 11.5 } })
-        title: v.style(ui.Style { color: .Some(ink), font: ui.Font { size_pt: 13.0, face: ui.FACE_SEMIBOLD, explicit_face: true } })
-        big: v.style(ui.Style { color: .Some(white(1.0)), font: ui.Font { size_pt: 29.0 } })
+        name: v.style(ui.Style { color: .Some(look.solid(look.STRONG)) })
+        text: v.style(ui.Style { color: .Some(look.solid(look.TEXT)) })
+        dim: v.style(ui.Style { color: .Some(look.solid(look.DIM)), font: small })
+        big: v.style(ui.Style { color: .Some(look.solid(look.STRONG)), font: ui.Font { size_pt: 29.0 } })
         button: v.style(button)
-        danger: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xb91c1c, 1.0)), hover_bg: .Some(ui.Color.from_rgb(0xdc2626, 1.0)), ..button })
+        danger: v.style(ui.Style { bg: .Some(look.solid(look.DANGER)), hover_bg: .Some(look.solid(look.DANGER_HOVER)), ..button })
     }
 }
 
+/// The surface that settings and apps lie on.
+fn card() -> ui.Style {
+    ui.Style { bg: .Some(look.solid(look.RAISED)), border: .Some(look.hair(look.RAISED)), border_w: 1.0, radius: look.CARD_R }
+}
+
 pub fn draw(s: State, mut v: ui.View<Msg>) {
-    let l = look(mut v)
-    let root = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x2d2b3a, 1.0)) })
-    let head = v.style(ui.Style { bg: .Some(black(0.3)) })
-    let line = v.style(ui.Style { bg: .Some(black(1.0)) })
+    let l = styles(mut v)
+    let root = v.style(ui.Style { bg: .Some(look.solid(look.WINDOW)) })
+    let bar = v.style(ui.Style { radius: look.ROW_R, ..card() })
     v.col("root", ui.Box { h: .Fill, style: root }) { mut v =>
-        v.col("head", ui.Box { gap: 13.0, pad: ui.Insets { left: 0.0, top: 13.0, right: 0.0, bottom: 13.0, specified: true }, style: head }) { mut v =>
-            if s.titled {
-                v.row("title", ui.Box { justify: .Center }) { mut v => v.text("name", "Browserood Preferences", l.title) }
-            }
-            v.row("tabs", ui.Box { justify: .Center, gap: 39.0 }) { mut v =>
-                tab(mut v, s, "general", "General", .General)
-                tab(mut v, s, "apps", "Apps", .Apps)
-                tab(mut v, s, "about", "About", .About)
+        v.row("head", ui.Box { justify: .Center, pad: ui.Insets.all(13.0) }) { mut v =>
+            v.row("tabs", ui.Box { w: .Hug, gap: 5.0, pad: ui.Insets.all(5.0), style: bar }) { mut v =>
+                tab(mut v, s, "general", "General", .Gear, .General)
+                tab(mut v, s, "apps", "Apps", .Grid, .Apps)
+                tab(mut v, s, "about", "About", .Info, .About)
             }
         }
-        v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
         match s.tab {
             .General => general(s, mut v, l)
             .Apps => app_list(s, mut v, l)
@@ -162,42 +158,49 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     }
 }
 
-fn tab(mut v: ui.View<Msg>, s: State, key: str, label: str, which: Tab) {
+fn tab(mut v: ui.View<Msg>, s: State, key: str, label: str, icon: look.Icon, which: Tab) {
     let on = s.tab == which
+    let ink = look.solid(if on { look.STRONG } else { look.DIM })
     let st = v.style(ui.Style {
-        color: .Some(if on { white(1.0) } else { ui.Color.from_rgb(INK, 1.0) })
-        bg: .Some(white(if on { 0.1 } else { 0.0 }))
-        hover_bg: .Some(white(if on { 0.1 } else { 0.05 }))
-        pressed_bg: .Some(white(0.2))
-        radius: 3.25
-        pad: ui.Insets.xy(13.0, 6.5)
+        bg: .Some(look.over(look.RAISED, if on { 0.12 } else { 0.0 }))
+        hover_bg: .Some(look.over(look.RAISED, if on { 0.12 } else { 0.06 }))
+        pressed_bg: .Some(look.over(look.RAISED, 0.12))
+        radius: look.CONTROL_R
     })
-    v.button_styled(key, label, st, .Show { tab: which })
+    let text = v.style(ui.Style { color: .Some(ink) })
+    v.row(key, ui.Box { w: .Hug, gap: 9.0, align: .Center, pad: ui.Insets.xy(13.0, 6.5), style: st }) { mut v =>
+        look.draw_icon(mut v, icon, 16.0, ink)
+        v.text("label", label, text)
+    }
+    v.on_click(.Show { tab: which })
+    v.describe_click_label(label)
     v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
 }
 
-/// One setting: its name on the left, its controls on the right.
+/// One setting: its name and what it does on the left, its controls on the right.
 fn setting(mut v: ui.View<Msg>, l: Look, key: str, name: str, help: str, body: |mut ui.View<Msg>| -> ()) {
-    v.row(key, ui.Box { gap: 26.0 }) { mut v =>
-        v.row("left", ui.Box { w: .Fixed(200.0), justify: .End, pad: ui.Insets.xy(0.0, 5.0) }) { mut v => v.text("name", name, l.text) }
-        v.col("right", ui.Box { gap: 6.5 }) { mut v =>
-            v.row("controls", ui.Box { gap: 6.5, align: .Center, min_h: 26.0 }) { mut v => body(mut v) }
+    let st = v.style(card())
+    v.row(key, ui.Box { gap: 26.0, align: .Center, pad: ui.Insets.xy(26.0, 13.0), style: st }) { mut v =>
+        v.col("text", ui.Box { gap: 5.0 }) { mut v =>
+            v.text("name", name, l.name)
             v.text_box("help", help, .Fill, .Hug, l.dim)
         }
+        v.row("controls", ui.Box { w: .Hug, gap: 6.5, align: .Center }) { mut v => body(mut v) }
     }
 }
 
 /// An on/off switch. `label` is for screen readers.
 fn switch(mut v: ui.View<Msg>, key: str, label: str, on: bool, move msg: Msg) {
+    let fill = if on { look.SWITCH_ON } else { look.CONTROL }
     let track = v.style(ui.Style {
         color: .Some(ui.Color.clear())
-        bg: .Some(ui.Color.from_rgb(if on { 0x2563eb } else { 0x56555c }, 1.0))
-        hover_bg: .Some(ui.Color.from_rgb(if on { 0x3b82f6 } else { 0x64636b }, 1.0))
-        border: .Some(ui.Color.from_rgb(if on { 0x3b82f6 } else { 0x6e6d73 }, 1.0))
+        bg: .Some(look.solid(fill))
+        hover_bg: .Some(look.over(fill, 0.08))
+        border: .Some(look.solid(if on { look.FOCUS } else { look.CONTROL_EDGE }))
         border_w: 1.0
         radius: 11.0
     })
-    let thumb = v.style(ui.Style { bg: .Some(white(1.0)), radius: 8.0 })
+    let thumb = v.style(ui.Style { bg: .Some(look.solid(look.STRONG)), radius: 8.0 })
     v.stack(key, ui.Box { w: .Fixed(40.0), h: .Fixed(22.0) }) { mut v =>
         v.button_box("track", "", .Fill, .Fill, track, move msg)
         v.describe_switch(on)
@@ -211,25 +214,25 @@ fn switch(mut v: ui.View<Msg>, key: str, label: str, on: bool, move msg: Msg) {
 
 fn general(s: State, mut v: ui.View<Msg>, l: Look) {
     let n = s.saved.listed().len()
-    v.col("general", ui.Box { h: .Fill, gap: 26.0, pad: ui.Insets.all(26.0) }) { mut v =>
-        setting(mut v, l, "default", "Default web browser:",
-            "As the default web browser, Browserood shows the picker for every link you click outside a browser.") { mut v =>
+    v.col("general", ui.Box { h: .Fill, gap: ROW_GAP, pad: ui.Insets.xy(SIDES, 13.0) }) { mut v =>
+        setting(mut v, l, "default", "Default web browser",
+            "Show the picker for every link you click outside a browser.") { mut v =>
             if s.is_default {
-                v.text("is", "Browserood is the default web browser", l.text)
+                v.text("is", "Browserood is the default", l.text)
             } else {
-                v.button_styled("set", "Set As Default Browser", l.button, .MakeDefault)
+                v.button_styled("set", "Set As Default", l.button, .MakeDefault)
             }
         }
-        setting(mut v, l, "login", "Start at login:",
+        setting(mut v, l, "login", "Start at login",
             "Browserood waits in the background, so the first link opens the picker faster.") { mut v =>
             switch(mut v, "switch", "Start at login", s.at_login, .StartAtLogin { on: !s.at_login })
         }
-        setting(mut v, l, "find", "Find apps:",
+        setting(mut v, l, "find", "Find apps",
             if n == 1 { "1 compatible app found." } else { "$n compatible apps found." }) { mut v =>
             v.button_styled("rescan", "Rescan", l.button, .Rescan)
         }
-        setting(mut v, l, "reset", "Factory reset:",
-            "Restores all preferences to their defaults, as if Browserood ran for the first time.") { mut v =>
+        setting(mut v, l, "reset", "Factory reset",
+            "Restores all preferences to their defaults.") { mut v =>
             if s.sure {
                 v.text("ask", "Reset everything?", l.text)
                 v.button_styled("yes", "Reset", l.danger, .Reset)
@@ -243,21 +246,24 @@ fn general(s: State, mut v: ui.View<Msg>, l: Look) {
 
 fn app_list(s: State, mut v: ui.View<Msg>, l: Look) {
     let names = s.saved.listed()
-    let row = ui.Style { bg: .Some(white(0.05)), radius: 9.75, pad: ui.Insets.xy(13.0, 0.0), pressed_bg: .Some(white(0.14)) }
+    // The hint is under the last app, or stays at the bottom when the list scrolls.
+    let roomy = names.len() <= ROOMY
+    let row = ui.Style { pad: ui.Insets.xy(13.0, 0.0), pressed_bg: .Some(look.solid(look.HELD)), ..card() }
     let row_st = v.style(row)
-    let held_st = v.style(ui.Style { bg: .Some(white(0.14)), ..row })
+    let held_st = v.style(ui.Style { bg: .Some(look.solid(look.HELD)), ..row })
     let key = ui.Style {
-        color: .Some(white(1.0))
-        bg: .Some(ui.Color.from_rgb(0x56555c, 1.0))
-        border: .Some(ui.Color.from_rgb(0x6e6d73, 1.0))
+        color: .Some(look.solid(look.STRONG))
+        bg: .Some(look.solid(look.CONTROL))
+        hover_bg: .Some(look.over(look.CONTROL, 0.08))
+        border: .Some(look.solid(look.CONTROL_EDGE))
         border_w: 1.0
-        radius: 3.25
+        radius: look.KEY_R
         text_align: .Some(.Center)
     }
     let key_st = v.style(key)
-    let empty_st = v.style(ui.Style { color: .Some(white(0.4)), ..key })
-    let listen_st = v.style(ui.Style { bg: .Some(black(1.0)), border: .Some(ui.Color.from_rgb(0x3b82f6, 1.0)), ..key })
-    v.scroll("apps", ui.Box { h: .Fill, pad: ui.Insets.all(26.0) }) { mut v =>
+    let empty_st = v.style(ui.Style { color: .Some(look.solid(look.DIM)), ..key })
+    let listen_st = v.style(ui.Style { bg: .Some(look.solid(look.WINDOW)), border: .Some(look.solid(look.FOCUS)), ..key })
+    v.scroll("apps", ui.Box { h: .Fill, pad: ui.Insets.xy(SIDES, 13.0) }) { mut v =>
         if names.is_empty() { v.text("none", "No known apps found", l.dim) }
         v.col("list", ui.Box { gap: ROW_GAP }) { mut v =>
             for i in 0..names.len() {
@@ -265,11 +271,13 @@ fn app_list(s: State, mut v: ui.View<Msg>, l: Look) {
                 let held = if s.held is .Some(h) { h.name == name } else { false }
                 let listening = s.listening == .Some(name.clone())
                 v.row(name, ui.Box { h: .Fixed(ROW_H), gap: 13.0, align: .Center, style: if held { held_st } else { row_st } }) { mut v =>
-                    v.row("place", ui.Box { w: .Fixed(26.0), justify: .Center }) { mut v => v.text("n", "${i + 1}", l.text) }
-                    for f in s.found {
-                        if f.name == name { desktop.draw_icon(mut v, f.icon, ICON) }
+                    v.row("place", ui.Box { w: .Fixed(13.0) }) { mut v => v.text("n", "${i + 1}", l.dim) }
+                    v.row("picture", ui.Box { w: .Fixed(ICON), h: .Fixed(ICON) }) { mut v =>
+                        for f in s.found {
+                            if f.name == name { desktop.draw_icon(mut v, f.icon, ICON) }
+                        }
                     }
-                    v.text("name", name, l.text)
+                    v.text("name", name, l.name)
                     v.space()
                     let code = s.saved.key_of(name)
                     let face = if listening { "…" } else if code is .Some(c) { keys.face(c) } else { "Key" }
@@ -290,10 +298,16 @@ fn app_list(s: State, mut v: ui.View<Msg>, l: Look) {
                 }
             }
         }
+        if roomy { hint(mut v, s, l, 0.0) }
     }
-    v.row("hint", ui.Box { justify: .Center, pad: ui.Insets.xy(26.0, 9.0) }) { mut v =>
-        let hint = if s.listening.is_some() { "Press a key. Backspace goes back to the number, Escape cancels." } else { "Drag to sort, or press Alt+Up and Alt+Down. Click a key to change it." }
-        v.text("text", hint, l.dim)
+    if !roomy { hint(mut v, s, l, SIDES) }
+}
+
+/// `sides` is the space left and right of the text.
+fn hint(mut v: ui.View<Msg>, s: State, l: Look, sides: f32) {
+    v.row("hint", ui.Box { pad: ui.Insets.xy(sides, 9.0) }) { mut v =>
+        let text = if s.listening.is_some() { "Press a key. Backspace goes back to the number, Escape cancels." } else { "Drag to sort, or press Alt+Up and Alt+Down. Click a key to change it." }
+        v.text("text", text, l.dim)
     }
 }
 

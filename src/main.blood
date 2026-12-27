@@ -155,7 +155,7 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
     let _ = sh.set_dock_icon_visible(false)
     let glass = ui.GlassKnobs.off()
     glass.frost_opacity = 1.0
-    glass.corner_radius = 10.0
+    glass.corner_radius = look.WINDOW_R
     let frosted = sh.set_glass(glass)
     system.Native.start()
 
@@ -275,7 +275,6 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
     let icons = Icons {}
     let found = icons.show(mut w, app.scan()?)
     let s = prefs.State.new(app.state, found)
-    s.titled = app.board == .Mac
     let scene = ui.Scene.open<prefs.Msg>(512, prefs.WIDTH, prefs.HEIGHT)
     let decoder = keys.Decoder.new(app.board)
     let events = no_events()
@@ -283,6 +282,7 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
     let quiet = true
     let wakes = watch(w)
     defer unwatch(mut wakes)
+    system.Windows.dress(std.bytes.of_str(PREFS_TITLE))
     come_up(mut w, PREFS_TITLE)
     while true {
         rearm(wakes)
@@ -467,6 +467,7 @@ fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Nee
     let looked = false
     place.at_pointer(mut sh, picker.WIDTH, height)
     system.Linux.frameless(std.bytes.of_str(TITLE))
+    system.Windows.dress(std.bytes.of_str(TITLE))
     come_up(mut sh, TITLE)
     while s.wish.is_none() {
         rearm(app.wakes)

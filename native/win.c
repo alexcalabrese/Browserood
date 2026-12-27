@@ -9,6 +9,7 @@
 #define UNICODE
 #endif
 #include <windows.h>
+#include <dwmapi.h>
 #include <shellapi.h>
 #include <shellscalingapi.h>
 #include <shlobj.h>
@@ -389,6 +390,37 @@ uint32_t browserood_icon(const uint8_t *exe, size_t exe_n, uint32_t side, uint8_
     if (dc) DeleteDC(dc);
     DestroyIcon(icon);
     return ok;
+}
+
+// -- Looks -------------------------------------------------------------------------------------
+
+typedef struct { const wchar_t *title; HWND found; } Wanted;
+
+static BOOL CALLBACK is_wanted(HWND w, LPARAM p) {
+    Wanted *want = (Wanted *)p;
+    wchar_t title[64];
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    if (pid != GetCurrentProcessId() || GetWindowTextW(w, title, ARRAYSIZE(title)) == 0 || wcscmp(title, want->title) != 0) return TRUE;
+    want->found = w;
+    return FALSE;
+}
+
+// Gives this app's window `title` round corners and a dark title bar. A version of Windows that
+// lacks one of these keeps its own look.
+void browserood_dress(const uint8_t *title, size_t n) {
+    // DWMWA_USE_IMMERSIVE_DARK_MODE, and DWMWA_WINDOW_CORNER_PREFERENCE with DWMWCP_ROUND. Older
+    // SDKs lack the names.
+    enum { DARK = 20, CORNERS = 33, ROUND = 2 };
+    wchar_t *wide = widen(title, n);
+    Wanted want = { .title = wide };
+    if (wide) EnumWindows(is_wanted, (LPARAM)&want);
+    free(wide);
+    if (!want.found) return;
+    BOOL dark = TRUE;
+    DWORD corners = ROUND;
+    DwmSetWindowAttribute(want.found, DARK, &dark, sizeof dark);
+    DwmSetWindowAttribute(want.found, CORNERS, &corners, sizeof corners);
 }
 
 // -- Pointer and focus ------------------------------------------------------------------------

@@ -73,6 +73,10 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
 - The preferences can have the app start at login, off unless the user turns it on. The system keeps
   the setting, so it's right even when it's changed there. A factory reset turns it off.
 - A factory reset asks inside the window, not in a separate dialog.
+- The preferences are 800 x 548.
+- The look is Browserood's own: `src/look.blood` holds its colours, corners and icons, and
+  `design/brilliant` the design. The picker's corners are round on macOS and Windows 11, and square on
+  Windows 10 and Linux, where a thin line marks the edge on Linux.
 - There is no update check yet, so the app itself makes no network requests.
 - After Escape or a copy, the app that was in front gets the focus back.
 
@@ -91,6 +95,8 @@ picker once and exits.
 - Browsers come from `Software\Clients\StartMenuInternet`, in HKCU and HKLM. Only those in the
   catalogue are shown, as on macOS. Browsers from the Microsoft Store and apps such as Teams aren't
   in that list, so they aren't found yet.
+- `browserood_dress` has Windows round the picker's corners and draw a dark title bar. Windows 10
+  has no round corners.
 - The app registers itself for the current user only, the first time it runs or when asked in the
   preferences, and then opens its page in Settings. Windows doesn't let an app make itself the default.
 - Alt opens the link normally, because Windows has no general way to open in the background.

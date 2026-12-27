@@ -15,7 +15,7 @@ Package {
             c_sources: ["native/win.c", "native/not_linux.c"]
             c_flags: ["-std=c23"]
             ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"]
-            libs: ["user32", "gdi32", "shell32", "shlwapi", "shcore", "advapi32", "ole32"]
+            libs: ["user32", "gdi32", "shell32", "shlwapi", "shcore", "advapi32", "ole32", "dwmapi"]
         }
     } }
 }

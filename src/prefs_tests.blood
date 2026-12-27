@@ -24,7 +24,7 @@ fn send(mut scene: ui.Scene<Msg>, mut s: State, ev: ui.Input) {
 fn tab_id(name: str) -> ui.Id { ui.key("root").child("head").child("tabs").child(name) }
 
 fn control(row: str, name: str) -> ui.Id {
-    ui.key("root").child("general").child(row).child("right").child("controls").child(name)
+    ui.key("root").child("general").child(row).child("controls").child(name)
 }
 
 fn order(s: State) -> str { std.text.join(s.saved.listed(), " ") }
@@ -62,14 +62,14 @@ test "dragging with the pointer reorders, and stops at the ends" {
     let x = top.x + 100.0
     let y = top.y + 20.0
     send(mut scene, mut s, .Down { x, y })
-    send(mut scene, mut s, .Move { x, y: y + 65.0 })
+    send(mut scene, mut s, .Move { x, y: y + 61.0 })
     assert order(s) == "Firefox Arc Safari"
     send(mut scene, mut s, .Move { x, y: y + 900.0 })
     assert order(s) == "Firefox Safari Arc"
     send(mut scene, mut s, .Move { x, y: y + 5.0 })
     assert order(s) == "Arc Firefox Safari"
-    send(mut scene, mut s, .Move { x, y: y + 65.0 })
-    send(mut scene, mut s, .Up { x, y: y + 65.0 })
+    send(mut scene, mut s, .Move { x, y: y + 61.0 })
+    send(mut scene, mut s, .Up { x, y: y + 61.0 })
     assert order(s) == "Firefox Arc Safari"
     assert s.held.is_none()
 }

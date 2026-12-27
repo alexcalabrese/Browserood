@@ -368,11 +368,11 @@ color.board: #16151C
 
 // Looks proposal (Looks.bl). A look sets the shape, a theme sets the colours.
 radius.group: { $default: radius.row, soft: 20, grouped: 14, quiet: 12 }
-size.look.row: { $type: number, $default: 40, soft: 46, grouped: 42, quiet: 36 }
-size.look.icon: { $type: number, $default: 22, soft: 26, grouped: 24, quiet: 20 }
-size.look.picker: { $type: number, $default: 300, soft: 310, grouped: 310, quiet: 290 }
+size.look.row: { $type: number, $default: 40, soft: 39, grouped: 42, quiet: 36 }
+size.look.icon: { $type: number, $default: 22, soft: 19.5, grouped: 24, quiet: 20 }
+size.look.picker: { $type: number, $default: 300, soft: 250, grouped: 310, quiet: 290 }
 size.look.sidebar: { $type: number, $default: 184 }
-size.look.bar: { $type: number, $default: 36 }
+size.look.bar: { $type: number, $default: 36, soft: 32 }
 size.look.menu: { $type: number, $default: 236 }
 size.look.corner: { $type: number, $default: 78 }
 // color.overlay laid thinly: hairlines, the outline of a key, the selected tab.
@@ -390,3 +390,9 @@ color.text.selected: color.text.strong
 
 // Windows 11 rounds windows itself, at this radius. Linux windows stay square: the desktop frames them.
 radius.os.windows: 8
+
+// The picker’s list without its bar: four rows. Where there are no apps, the picker keeps this height.
+size.picker.list: { $type: number, $default: 156 }
+
+// Around the picker's list.
+spacing.look.list: { $default: spacing.hint, soft: spacing.xs }
