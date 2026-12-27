@@ -26,6 +26,7 @@ click a link in any app, a small window appears and you choose where it opens.
 - **Tiny:** the whole Mac app is about 4 MB, smaller than many photos.
 - **Easy:** one click or one key, and it opens right where your pointer is.
 - **Yours:** put your apps in any order, give each its own key, and choose from nine themes.
+- **Chrome profiles:** give your work and personal profiles a row each, so a link opens in the right one.
 - **Quiet:** it waits in the background. Its only network request is a daily look for a new version.
 
 > [!NOTE]
@@ -61,12 +62,20 @@ and the Linux download is 4.5 MB because it brings a graphics library. [All the 
 | Close the picker | <kbd>Esc</kbd> |
 
 Until you choose a key, the first nine apps use their place in the list, <kbd>1</kbd> to <kbd>9</kbd>.
-Change the order and the keys in Preferences:
+Change the order and the keys in Preferences, or turn off an app you don't want in the picker:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/apps-dark.png">
-  <img src="docs/images/apps-light.png" width="640" alt="The Apps tab, with five browsers in order and a key for each">
+  <img src="docs/images/apps-light.png" width="640" alt="The Apps tab, with Firefox, Google Chrome and its three profiles, and Safari. Each has a switch and a key, and one profile is turned off.">
 </picture>
+
+### Chrome profiles
+
+Turn on **Chrome profiles** in Preferences, under General. Each profile then gets its own row, such as
+"Chrome – Work", right after Google Chrome. You can give it a key, or turn it off, like any app.
+
+It works with the regular Google Chrome, not yet with its Beta, Dev or Canary versions or with other
+browsers. The profile names stay on your computer.
 
 ## Themes
 
