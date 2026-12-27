@@ -18,7 +18,12 @@ namespace desktop
 }
 
 /// An installed app.
-@derive(Eq, Show) pub struct Found { pub name: str, pub icon: Icon = .None }
+@derive(Eq, Show) pub struct Found {
+    pub name: str
+    pub icon: Icon = .None
+    /// What to show instead of `name`, for a browser's profile.
+    pub label: Option<str> = .None
+}
 
 /// Draws `icon`, `side` points wide and high.
 pub fn draw_icon<Msg>(mut v: ui.View<Msg>, icon: Icon, side: f32) {
@@ -34,8 +39,10 @@ pub fn draw_icon<Msg>(mut v: ui.View<Msg>, icon: Icon, side: f32) {
 pub service Desktop {
     /// All installed apps, known to Browserood or not.
     fn installed() -> Vec<Found>
-    /// Opens `url` in `app`.
-    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened }
+    /// The folder where Chrome keeps its profiles, whether it's there or not.
+    fn chrome_folder() -> Option<str>
+    /// Opens `url` in `app`, and in the profile with the folder `profile` if there is one.
+    fn open(app: apps.App, profile: Option<str>, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened }
 }
 
 /// Folders inside the Applications folders are searched this deep. Browsers aren't deeper, and some
@@ -63,9 +70,13 @@ pub layer Mac: Desktop needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
         if std.sys.Env.var("HOME") is .Some(home) { bundles(std.path.join(home, "Applications"), 0, mut found) }
         move found
     }
-    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened } {
+    fn chrome_folder() -> Option<str> {
+        let .Some(home) = std.sys.Env.var("HOME") else { return .None }
+        .Some(std.path.join(home, "Library/Application Support/Google/Chrome"))
+    }
+    fn open(app: apps.App, profile: Option<str>, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened } {
         let cmd = std.sys.command("/usr/bin/open")
-        cmd.args = link.mac_open_args(app, url, how)?
+        cmd.args = link.mac_open_args(app, profile, url, how)?
         let _ = std.sys.Process.run(cmd)?
     }
 }
@@ -138,10 +149,14 @@ fn programs() -> Vec<Found> needs { std.sys.Fs, system.Windows } {
     move found
 }
 
-pub layer Windows: Desktop needs { std.sys.Fs, system.Windows } {
+pub layer Windows: Desktop needs { std.sys.Fs, std.sys.Env, system.Windows } {
     fn installed() -> Vec<Found> { programs() }
-    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened } {
-        let args = link.program_args(app, url, how)?
+    fn chrome_folder() -> Option<str> {
+        let .Some(data) = std.sys.Env.var("LOCALAPPDATA") else { return .None }
+        .Some(std.path.join(data, "Google/Chrome/User Data"))
+    }
+    fn open(app: apps.App, profile: Option<str>, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened } {
+        let args = link.program_args(app, profile, url, how)?
         for one in programs() {
             if one.name != app.name { continue }
             if one.icon is .Program(path) {
@@ -163,8 +178,14 @@ pub layer Linux: Desktop needs { std.sys.Fs, std.sys.Env, system.Linux } {
         }
         move found
     }
-    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened } {
-        let args = link.program_args(app, url, how)?
+    fn chrome_folder() -> Option<str> {
+        for b in linux.browsers() {
+            if b.name == chrome.APP { return linux.chrome_folder(b.exec) }
+        }
+        .None
+    }
+    fn open(app: apps.App, profile: Option<str>, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened } {
+        let args = link.program_args(app, profile, url, how)?
         for b in linux.browsers() {
             if b.name == app.name && system.spawn(linux.command(b.exec, args)) { return }
         }
@@ -184,4 +205,17 @@ pub fn known(installed: [Found]) -> Vec<Found> {
         }
     }
     move kept
+}
+
+/// `found` with the profiles of Chrome after it, if it's there. They have its icon.
+pub fn with_profiles(found: [Found], profiles: [chrome.Profile]) -> Vec<Found> {
+    let out: Vec<Found> = []
+    for one in found {
+        out.push(one.clone())
+        if one.name != chrome.APP { continue }
+        for p in profiles {
+            out.push(Found { name: chrome.row_name(p.folder), icon: one.icon.clone(), label: .Some(p.label.clone()) })
+        }
+    }
+    move out
 }

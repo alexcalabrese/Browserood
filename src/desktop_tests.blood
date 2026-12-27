@@ -56,3 +56,20 @@ test "a link stays one argument, whatever is in it" {
     assert quoted("a\\\"b") == "\"a\\\\\\\"b\""
     assert quoted("https://x/é") == "\"https://x/é\""
 }
+
+test "Chrome's profiles come after it, with its icon" {
+    let there: Vec<Found> = [Found { name: "Arc" }, Found { name: "Google Chrome", icon: .File { path: "/c" } }]
+    let work: Vec<chrome.Profile> = [chrome.Profile { folder: "Profile 1", label: "Chrome – Work" }]
+    let all = with_profiles(there, work)
+    assert all.len() == 3
+    assert all[2] == Found { name: "Google Chrome/Profile 1", icon: .File { path: "/c" }, label: .Some("Chrome – Work") }
+    let without: Vec<Found> = [Found { name: "Arc" }]
+    assert with_profiles(without, work) == without
+}
+
+test "Chrome's folder on macOS" {
+    let mac = std.sys.EnvMap.from([("HOME", "/Users/me")])?
+    provide { std.sys.MemFs, std.sys.Env.Fixed(move mac), std.sys.Process.Test, Mac } {
+        assert Desktop.chrome_folder() == .Some("/Users/me/Library/Application Support/Google/Chrome")
+    }
+}

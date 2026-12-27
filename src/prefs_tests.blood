@@ -3,7 +3,7 @@ namespace prefs
 fn sample() -> State {
     let s = saved.State {}
     let names: Vec<str> = ["Arc", "Firefox", "Safari"]
-    s.scanned(names)
+    s.scanned(names.map { n => desktop.Found { name: n.clone() } })
     s.apps[0].hot_code = .Some("KeyA")
     State.new(s, [])
 }
@@ -203,10 +203,55 @@ test "seven apps and the hint fit in the smallest window without scrolling" {
     let s = saved.State {}
     let names: Vec<str> = ["Arc", "Brave Browser", "Firefox", "Google Chrome", "Microsoft Edge", "Safari", "Vivaldi"]
     assert names.len() == ROOMY
-    s.scanned(names)
+    s.scanned(names.map { n => desktop.Found { name: n.clone() } })
     let p = State.new(s, [])
     let scene = open(p)
     send(mut scene, mut p, .Activate { id: tab_id("apps") })
     let .Some(hint) = scene.rect_of(ui.key("root").child("apps").child("hint")) else { assert false; return }
     assert hint.y + hint.h <= HEIGHT
+}
+
+fn with_profile() -> State {
+    let s = saved.State { profiles: true }
+    let found: Vec<desktop.Found> = [
+        desktop.Found { name: "Google Chrome" }
+        desktop.Found { name: "Google Chrome/Profile 1", label: .Some("Chrome – Work") }
+        desktop.Found { name: "Safari" }
+    ]
+    s.scanned(found)
+    State.new(s, found)
+}
+
+test "the profiles switch is off at first, and looks for them when it's turned on" {
+    let s = sample()
+    let scene = open(s)
+    let there = ui.key("root").child("general").child("apps").child("profiles").child("controls").child("switch").child("track")
+    assert !s.saved.profiles
+    send(mut scene, mut s, .Activate { id: there })
+    assert s.saved.profiles
+    assert s.wish == .Some(.Rescan)
+    send(mut scene, mut s, .Activate { id: there })
+    assert !s.saved.profiles
+}
+
+test "a profile can be left out of the picker, and still be moved and brought back" {
+    let s = with_profile()
+    let scene = open(s)
+    let work = "Google Chrome/Profile 1"
+    send(mut scene, mut s, .Activate { id: tab_id("apps") })
+    send(mut scene, mut s, .Activate { id: row_id(work).child("shown").child("track") })
+    assert order(s) == "Google Chrome Safari"
+    send(mut scene, mut s, .Focus { id: row_id(work) })
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Down, mods: ui.Mods { opt: true } })
+    send(mut scene, mut s, .Activate { id: row_id(work).child("shown").child("track") })
+    assert order(s) == "Google Chrome Safari $work"
+    // Only profiles have the switch.
+    assert scene.rect_of(row_id("Safari").child("shown")).is_none()
+}
+
+test "everything in the General tab fits in the smallest window" {
+    let s = sample()
+    let scene = open(s)
+    let .Some(last) = scene.rect_of(ui.key("root").child("general").child("reset")) else { assert false; return }
+    assert last.y + last.h <= HEIGHT - 13.0
 }

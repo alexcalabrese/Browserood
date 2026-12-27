@@ -9,6 +9,10 @@ pub const MIN_HEIGHT: u32 = 112
     /// The physical key, named as in the web's `KeyboardEvent.code`: `KeyA`, `Digit1`.
     pub hot_code: Option<str> = .None
     pub installed: bool = false
+    /// What to show instead of `name`. Only a browser's profile has one.
+    pub label: Option<str> = .None
+    /// Left out of the picker by the user.
+    pub hidden: bool = false
 }
 
 @derive(Eq, Show, std.Json) pub struct State {
@@ -20,6 +24,8 @@ pub const MIN_HEIGHT: u32 = 112
     /// Names from themes.blood, kept as text so one that another version added doesn't break the file.
     pub theme: str = "Browserood"
     pub scheme: str = "System"
+    /// Whether Chrome's profiles are listed as well.
+    pub profiles: bool = false
 }
 
 pub fn State.to_text(s: State) -> str { std.json.encode(s) }
@@ -56,17 +62,37 @@ fn State.index(s: State, name: str) -> Option<u64> {
 }
 
 /// Records a scan: marks each app installed or not, and adds new ones at the end.
-pub fn State.scanned(mut s: State, names: [str]) {
-    for i in 0..s.apps.len() {
-        let here = false
-        for name in names {
-            if name == s.apps[i].name { here = true }
+pub fn State.scanned(mut s: State, found: [desktop.Found]) {
+    for i in 0..s.apps.len() { s.apps[i].installed = false }
+    for f in found {
+        if s.index(f.name) is .Some(at) {
+            s.apps[at].installed = true
+            s.apps[at].label = f.label.clone()
+        } else {
+            s.apps.push(App { name: f.name.clone(), installed: true, label: f.label.clone() })
         }
-        s.apps[i].installed = here
     }
-    for name in names {
-        if s.index(name).is_none() { s.apps.push(App { name: name.clone(), installed: true }) }
+}
+
+/// Turns Chrome's profiles on or off. A scan finds them; turned off, they go at once but keep their
+/// places and hotkeys, like apps that are gone.
+pub fn State.set_profiles(mut s: State, on: bool) {
+    s.profiles = on
+    if on { return }
+    for i in 0..s.apps.len() {
+        if s.apps[i].label.is_some() { s.apps[i].installed = false }
     }
+}
+
+/// Shows the app `name` in the picker or leaves it out.
+pub fn State.set_hidden(mut s: State, name: str, hidden: bool) {
+    if s.index(name) is .Some(at) { s.apps[at].hidden = hidden }
+}
+
+/// What to call the app `name` on screen.
+pub fn State.label_of(s: State, name: str) -> str {
+    let .Some(at) = s.index(name) else { return name.clone() }
+    s.apps[at].label.clone() ?? name.clone()
 }
 
 /// Gives `code` to the app `name`, taking it from any app that has it. `.None` clears the hotkey.
@@ -95,11 +121,20 @@ pub fn State.reorder(mut s: State, name: str, to: str) {
     }
 }
 
+/// The installed apps, hidden or not, in order.
+pub fn State.installed(s: State) -> Vec<App> {
+    let all: Vec<App> = []
+    for app in s.apps {
+        if app.installed { all.push(app.clone()) }
+    }
+    move all
+}
+
 /// The names the picker lists, in order.
 pub fn State.listed(s: State) -> Vec<str> {
     let names: Vec<str> = []
     for app in s.apps {
-        if app.installed { names.push(app.name.clone()) }
+        if app.installed && !app.hidden { names.push(app.name.clone()) }
     }
     move names
 }

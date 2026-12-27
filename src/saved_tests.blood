@@ -3,7 +3,7 @@ namespace saved
 fn three() -> State {
     let s = State {}
     let names: Vec<str> = ["Arc", "Firefox", "Safari"]
-    s.scanned(names)
+    s.scanned(names.map { n => desktop.Found { name: n.clone() } })
     move s
 }
 
@@ -11,11 +11,11 @@ test "a scan keeps the place and hotkey of an app that is gone" {
     let s = three()
     s.apps[1].hot_code = .Some("KeyF")
     let fewer: Vec<str> = ["Safari", "Arc", "Zen"]
-    s.scanned(fewer)
+    s.scanned(fewer.map { n => desktop.Found { name: n.clone() } })
     let listed: Vec<str> = ["Arc", "Safari", "Zen"]
     assert s.listed() == listed
     let back: Vec<str> = ["Firefox"]
-    s.scanned(back)
+    s.scanned(back.map { n => desktop.Found { name: n.clone() } })
     assert s.apps[1].name == "Firefox"
     assert s.hotkey_of("Firefox") == .Some("KeyF")
 }
@@ -84,14 +84,14 @@ test "a number the user gave to an app isn't also another app's place" {
     assert s.key_of("Firefox") == .Some("Digit2")
     // An app that's gone keeps its hotkey, but doesn't hold the number.
     let left: Vec<str> = ["Arc", "Firefox"]
-    s.scanned(left)
+    s.scanned(left.map { n => desktop.Found { name: n.clone() } })
     assert s.key_of("Arc") == .Some("Digit1")
 }
 
 test "only the first nine apps get a number" {
     let names: Vec<str> = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]
     let s = State {}
-    s.scanned(names)
+    s.scanned(names.map { n => desktop.Found { name: n.clone() } })
     assert s.key_of("i") == .Some("Digit9")
     assert s.key_of("j").is_none()
 }
@@ -106,4 +106,44 @@ test "the theme is remembered, and older or newer files still open" {
     assert back.colours(true) == themes.Theme.Nord.colours(false)
     back.theme = "From The Future"
     assert State.from_text(back.to_text())?.theme_used() == .Browserood
+}
+
+fn with_work() -> Vec<desktop.Found> {
+    [desktop.Found { name: "Google Chrome" }, desktop.Found { name: "Google Chrome/Profile 1", label: .Some("Chrome – Work") }]
+}
+
+test "profiles turned off keep their place, hotkey and whether they're hidden" {
+    let s = State {}
+    assert !s.profiles
+    s.set_profiles(true)
+    s.scanned(with_work())
+    let work = "Google Chrome/Profile 1"
+    assert s.label_of(work) == "Chrome – Work"
+    s.reorder(work, "Google Chrome")
+    s.set_hotkey(work, .Some("KeyW"))
+    s.set_profiles(false)
+    let one: Vec<str> = ["Google Chrome"]
+    assert s.listed() == one
+    s.set_profiles(true)
+    s.scanned(with_work())
+    assert s.listed()[0] == work
+    assert s.hotkey_of(work) == .Some("KeyW")
+    assert State.from_text(s.to_text())? == s
+}
+
+test "a profile that was renamed keeps its row" {
+    let s = State {}
+    s.scanned(with_work())
+    let renamed: Vec<desktop.Found> = [desktop.Found { name: "Google Chrome/Profile 1", label: .Some("Chrome – Job") }]
+    s.scanned(renamed)
+    assert s.apps.len() == 2
+    assert s.label_of("Google Chrome/Profile 1") == "Chrome – Job"
+}
+
+test "a hidden profile isn't listed and has no number" {
+    let s = State {}
+    s.scanned(with_work())
+    s.set_hidden("Google Chrome/Profile 1", true)
+    assert s.listed().len() == 1 && s.installed().len() == 2
+    assert s.key_of("Google Chrome/Profile 1").is_none()
 }

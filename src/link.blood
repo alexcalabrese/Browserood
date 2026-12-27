@@ -51,17 +51,27 @@ pub fn rewrite(url: str, how: apps.Rewrite) -> str {
 
 @derive(Copy, Eq, Show) pub enum Error { NotWeb }
 
+/// The arguments that go before the link: for a private window, and for `profile`, the folder of one
+/// of Chrome's profiles.
+fn flags(app: apps.App, profile: Option<str>, how: How) -> Vec<str> {
+    let out: Vec<str> = []
+    if how.private_window && app.private_arg is .Some(flag) { out.push(flag.clone()) }
+    if profile is .Some(folder) { out.push("--profile-directory=$folder") }
+    move out
+}
+
 /// Arguments for macOS's `open`, each to be passed on its own and never through a shell.
 ///
-/// The link is last: an app takes it only after its private-window argument.
-pub fn mac_open_args(app: apps.App, url: str, how: How) -> Vec<str> fails { Error } {
+/// The link is last: an app takes it only after its other arguments.
+pub fn mac_open_args(app: apps.App, profile: Option<str>, url: str, how: How) -> Vec<str> fails { Error } {
     if !is_web(url) { fail .NotWeb }
     let args: Vec<str> = ["-a", app.name.clone()]
     if how.background { args.push("--background") }
-    if how.private_window && app.private_arg is .Some(flag) {
+    let own = flags(app, profile, how)
+    if !own.is_empty() {
         args.push("--new")
         args.push("--args")
-        args.push(flag.clone())
+        for flag in own { args.push(flag.clone()) }
     }
     args.push(rewrite(url, app.rewrite))
     move args
@@ -69,10 +79,9 @@ pub fn mac_open_args(app: apps.App, url: str, how: How) -> Vec<str> fails { Erro
 
 /// Arguments for a browser's program on Windows and Linux, which have no general way to open a link
 /// in the background.
-pub fn program_args(app: apps.App, url: str, how: How) -> Vec<str> fails { Error } {
+pub fn program_args(app: apps.App, profile: Option<str>, url: str, how: How) -> Vec<str> fails { Error } {
     if !is_web(url) { fail .NotWeb }
-    let args: Vec<str> = []
-    if how.private_window && app.private_arg is .Some(flag) { args.push(flag.clone()) }
+    let args = flags(app, profile, how)
     args.push(rewrite(url, app.rewrite))
     move args
 }

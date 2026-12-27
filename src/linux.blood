@@ -125,6 +125,23 @@ fn home_or(var: str, under: str) -> Option<str> needs { std.sys.Env } {
     .Some(std.path.join(home, under))
 }
 
+/// Where the Chrome that the entry line `exec` starts keeps its profiles. Flatpak gives it a home of
+/// its own.
+pub fn chrome_folder(exec: str) -> Option<str> needs { std.sys.Env } {
+    if words(exec).contains("com.google.Chrome") {
+        let .Some(home) = std.sys.Env.var("HOME") else { return .None }
+        return .Some(std.path.join(home, ".var/app/com.google.Chrome/config/google-chrome"))
+    }
+    if std.sys.Env.var("CHROME_USER_DATA_DIR") is .Some(dir) {
+        if dir.starts_with("/") { return .Some(dir) }
+    }
+    if std.sys.Env.var("CHROME_CONFIG_HOME") is .Some(dir) {
+        if dir.starts_with("/") { return .Some(std.path.join(dir, "google-chrome")) }
+    }
+    let .Some(config) = home_or("XDG_CONFIG_HOME", ".config") else { return .None }
+    .Some(std.path.join(config, "google-chrome"))
+}
+
 /// The folders with data about apps, the user's own first.
 fn data_folders() -> Vec<str> needs { std.sys.Env } {
     let out: Vec<str> = []

@@ -31,6 +31,10 @@ const TIGHT: f32 = 5.0
     MakeDefault
     StartAtLogin { on: bool }
     Rescan
+    /// List Chrome's profiles as well, or not.
+    Profiles { on: bool }
+    /// Show this profile in the picker, or leave it out.
+    Hide { name: str, hidden: bool }
     AskReset { sure: bool }
     Reset
     Visit { url: str }
@@ -97,19 +101,19 @@ pub fn State.press(mut s: State, p: keys.Press) -> bool {
 }
 
 fn State.place(s: State, name: str) -> Option<u64> {
-    let names = s.saved.listed()
-    for i in 0..names.len() {
-        if names[i] == name { return .Some(i) }
+    let all = s.saved.installed()
+    for i in 0..all.len() {
+        if all[i].name == name { return .Some(i) }
     }
     .None
 }
 
-/// Puts the app `name` at the place `to` among the listed ones, or at the nearest end.
+/// Puts the app `name` at the place `to` among the installed ones, or at the nearest end.
 fn State.put(mut s: State, name: str, to: i64) {
-    let names = s.saved.listed()
-    if names.is_empty() { return }
-    let at = std.num.clamp(to, 0, names.len().to_i64() - 1).to_u64()
-    s.saved.reorder(name, names[at])
+    let all = s.saved.installed()
+    if all.is_empty() { return }
+    let at = std.num.clamp(to, 0, all.len().to_i64() - 1).to_u64()
+    s.saved.reorder(name, all[at].name)
 }
 
 /// The control for the app `name`.
@@ -132,6 +136,8 @@ struct Look {
     name: ui.StyleId
     text: ui.StyleId
     dim: ui.StyleId
+    /// The name of something turned off.
+    off: ui.StyleId
     big: ui.StyleId
     button: ui.StyleId
     danger: ui.StyleId
@@ -154,6 +160,7 @@ fn styles(mut v: ui.View<Msg>, move c: themes.Colours) -> Look {
         name: v.style(ui.Style { color: .Some(look.solid(c.strong)) })
         text: v.style(ui.Style { color: .Some(look.solid(c.text)) })
         dim: v.style(ui.Style { color: .Some(look.solid(c.dim)), font: small })
+        off: v.style(ui.Style { color: .Some(look.solid(c.dim)) })
         big: v.style(ui.Style { color: .Some(look.solid(c.strong)), font: ui.Font { size_pt: 29.0 } })
         button: v.style(button)
         danger: v.style(ui.Style { color: .Some(look.solid(look.WHITE)), bg: .Some(look.solid(look.DANGER)), hover_bg: .Some(look.solid(look.DANGER_HOVER)), ..button })
@@ -211,10 +218,14 @@ fn tab(mut v: ui.View<Msg>, s: State, l: Look, key: str, label: str, icon: look.
     v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
 }
 
-/// One setting: its name and what it does on the left, its controls on the right.
+/// A setting on a card of its own.
 fn setting(mut v: ui.View<Msg>, l: Look, key: str, name: str, help: str, body: |mut ui.View<Msg>| -> ()) {
-    let st = v.style(card(l))
-    v.row(key, ui.Box { gap: 26.0, align: .Center, pad: ui.Insets.all(26.0), style: st }) { mut v =>
+    setting_line(mut v, l, key, name, help, ui.Insets.all(26.0), v.style(card(l)), body)
+}
+
+/// One setting: its name and what it does on the left, its controls on the right.
+fn setting_line(mut v: ui.View<Msg>, l: Look, key: str, name: str, help: str, pad: ui.Insets, st: ui.StyleId, body: |mut ui.View<Msg>| -> ()) {
+    v.row(key, ui.Box { gap: 26.0, align: .Center, pad, style: st }) { mut v =>
         v.col("text", ui.Box { gap: 5.0 }) { mut v =>
             v.text("name", name, l.name)
             v.text_box("help", help, .Fill, .Hug, l.dim)
@@ -247,8 +258,13 @@ fn switch(mut v: ui.View<Msg>, l: Look, key: str, label: str, on: bool, move msg
 }
 
 fn general(s: State, mut v: ui.View<Msg>, l: Look) {
-    let n = s.saved.listed().len()
-    v.col("general", ui.Box { h: .Fill, gap: 13.0, pad: ui.Insets.xy(SIDES, 13.0) }) { mut v =>
+    let n: u64 = 0
+    for app in s.saved.installed() {
+        if app.label.is_none() { n += 1 }
+    }
+    let plain = ui.StyleId.none()
+    let both = v.style(card(l))
+    v.col("general", ui.Box { h: .Fill, gap: ROW_GAP, pad: ui.Insets.xy(SIDES, 13.0) }) { mut v =>
         setting(mut v, l, "default", "Default web browser",
             "Show the picker for every link you click outside a browser.") { mut v =>
             if s.is_default {
@@ -261,9 +277,15 @@ fn general(s: State, mut v: ui.View<Msg>, l: Look) {
             "Browserood waits in the background, so the first link opens the picker faster.") { mut v =>
             switch(mut v, l, "switch", "Start at login", s.at_login, .StartAtLogin { on: !s.at_login })
         }
-        setting(mut v, l, "find", "Find apps",
-            if n == 1 { "1 compatible app found." } else { "$n compatible apps found." }) { mut v =>
-            v.button_styled("rescan", "Rescan", l.button, .Rescan)
+        v.col("apps", ui.Box { pad: ui.Insets.xy(26.0, 13.0), style: both }) { mut v =>
+            setting_line(mut v, l, "find", "Find apps",
+                if n == 1 { "1 compatible app found." } else { "$n compatible apps found." }, ui.Insets.xy(0.0, 13.0), plain) { mut v =>
+                v.button_styled("rescan", "Rescan", l.button, .Rescan)
+            }
+            setting_line(mut v, l, "profiles", "Chrome profiles",
+                "Choose a Google Chrome profile in the picker. Each one gets its own row.", ui.Insets.xy(0.0, 13.0), plain) { mut v =>
+                switch(mut v, l, "switch", "Chrome profiles", s.saved.profiles, .Profiles { on: !s.saved.profiles })
+            }
         }
         setting(mut v, l, "reset", "Factory reset",
             "Restores all preferences to their defaults.") { mut v =>
@@ -279,7 +301,9 @@ fn general(s: State, mut v: ui.View<Msg>, l: Look) {
 }
 
 fn app_list(s: State, mut v: ui.View<Msg>, l: Look) {
-    let names = s.saved.listed()
+    let all = s.saved.installed()
+    let names = all.map { a => a.name.clone() }
+    let listed = s.saved.listed()
     // The hint is under the last app, or stays at the bottom when the list scrolls.
     let roomy = names.len() <= ROOMY
     let row = ui.Style { pad: ui.Insets.xy(13.0, 0.0), pressed_bg: .Some(look.solid(l.c.held)), ..card(l) }
@@ -302,26 +326,36 @@ fn app_list(s: State, mut v: ui.View<Msg>, l: Look) {
         v.col("list", ui.Box { gap: ROW_GAP }) { mut v =>
             for i in 0..names.len() {
                 let name = names[i].clone()
+                let label = s.saved.label_of(name)
+                let hidden = all[i].hidden
+                // The place in the picker, which a hidden one doesn't have.
+                let place = ""
+                for j in 0..listed.len() {
+                    if listed[j] == name { place = "${j + 1}" }
+                }
                 let held = if s.held is .Some(h) { h.name == name } else { false }
                 let listening = s.listening == .Some(name.clone())
                 v.row(name, ui.Box { h: .Fixed(ROW_H), gap: 13.0, align: .Center, style: if held { held_st } else { row_st } }) { mut v =>
-                    v.row("place", ui.Box { w: .Fixed(13.0) }) { mut v => v.text("n", "${i + 1}", l.dim) }
+                    v.row("place", ui.Box { w: .Fixed(13.0) }) { mut v => v.text("n", place, l.dim) }
                     v.row("picture", ui.Box { w: .Fixed(ICON), h: .Fixed(ICON) }) { mut v =>
                         for f in s.found {
                             if f.name == name { desktop.draw_icon(mut v, f.icon, ICON) }
                         }
                     }
-                    v.text("name", name, l.name)
+                    v.text("name", label, if hidden { l.off } else { l.name })
                     v.space()
+                    if all[i].label.is_some() {
+                        switch(mut v, l, "shown", "Show $label in the picker", !hidden, .Hide { name: name.clone(), hidden: !hidden })
+                    }
                     let code = s.saved.key_of(name)
                     let face = if listening { "…" } else if code is .Some(c) { keys.face(c) } else { "Key" }
                     let st = if listening { listen_st } else if s.saved.hotkey_of(name).is_some() { key_st } else { empty_st }
                     v.button_box("key", face, .Fixed(39.0), .Fixed(26.0), st, if listening { .Settle { clear: false } } else { .Listen { name: name.clone() } })
-                    v.describe_click_label("$name hotkey")
+                    v.describe_click_label("$label hotkey")
                 }
                 v.on_drag { e => .Some(.Drag { name: name.clone(), kind: e.kind, dy: e.dy }) }
                 v.on_click(.Focus { name: name.clone() })
-                v.describe_click_label(name)
+                v.describe_click_label(label)
                 if i > 0 {
                     v.on_key(ui.KeyIn.Up, ui.Mods {}, .Focus { name: names[i - 1].clone() })
                     v.on_key(ui.KeyIn.Up, ui.Mods { opt: true }, .Nudge { name: name.clone(), down: false })
@@ -482,6 +516,12 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .MakeDefault => { s.wish = .Some(.MakeDefault) }
         .StartAtLogin { on } => { s.wish = .Some(.StartAtLogin { on }) }
         .Rescan => { s.wish = .Some(.Rescan) }
+        .Profiles { on } => {
+            s.saved.set_profiles(on)
+            // Finds them, or their absence.
+            s.wish = .Some(.Rescan)
+        }
+        .Hide { name, hidden } => s.saved.set_hidden(name, hidden)
         .AskReset { sure } => { s.sure = sure }
         .Reset => {
             s.sure = false

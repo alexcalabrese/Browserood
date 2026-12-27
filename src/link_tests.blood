@@ -31,15 +31,15 @@ test "open gets each argument separately, with the link last" {
     let chrome = apps.App { name: "Google Chrome", private_arg: .Some("--incognito") }
     let url = "https://a.com/?q=\"; rm -rf ~"
     let plain: Vec<str> = ["-a", "Google Chrome", "https://a.com/"]
-    assert mac_open_args(chrome, "https://a.com/", How {})? == plain
+    assert mac_open_args(chrome, .None, "https://a.com/", How {})? == plain
     let both: Vec<str> = ["-a", "Google Chrome", "--background", "--new", "--args", "--incognito", "https://a.com/"]
-    assert mac_open_args(chrome, "https://a.com/", How { background: true, private_window: true })? == both
-    let odd = mac_open_args(chrome, url, How {})?
+    assert mac_open_args(chrome, .None, "https://a.com/", How { background: true, private_window: true })? == both
+    let odd = mac_open_args(chrome, .None, url, How {})?
     assert odd[odd.len() - 1] == url
 }
 
 test "an app without a private argument opens normally" {
-    let args = mac_open_args(apps.App { name: "Safari" }, "https://a.com/", How { private_window: true })?
+    let args = mac_open_args(apps.App { name: "Safari" }, .None, "https://a.com/", How { private_window: true })?
     let want: Vec<str> = ["-a", "Safari", "https://a.com/"]
     assert args == want
 }
@@ -47,7 +47,7 @@ test "an app without a private argument opens normally" {
 test "open refuses anything but a web link" {
     let refused = false
     let none: Vec<str> = []
-    let _ = mac_open_args(apps.App { name: "Safari" }, "--args", How {}) catch { Error.NotWeb => { refused = true; none } }
+    let _ = mac_open_args(apps.App { name: "Safari" }, .None, "--args", How {}) catch { Error.NotWeb => { refused = true; none } }
     assert refused
 }
 
@@ -63,10 +63,20 @@ test "browser programs get the private argument, then the link" {
     let plain: Vec<str> = [url.clone()]
     let private: Vec<str> = ["--private-window", url.clone()]
     let app = apps.find("Firefox") ?? apps.App { name: "" }
-    assert program_args(app, url, How { background: true })? == plain
-    assert program_args(app, url, How { private_window: true })? == private
+    assert program_args(app, .None, url, How { background: true })? == plain
+    assert program_args(app, .None, url, How { private_window: true })? == private
     let refused = false
     let none: Vec<str> = []
-    let _ = program_args(app, "--version", How {}) catch { Error.NotWeb => { refused = true; none } }
+    let _ = program_args(app, .None, "--version", How {}) catch { Error.NotWeb => { refused = true; none } }
     assert refused
+}
+
+test "a profile goes before the link, as one argument" {
+    let chrome = apps.App { name: "Google Chrome", private_arg: .Some("--incognito") }
+    let url = "https://a.com/"
+    let work: Option<str> = .Some("Profile 1")
+    let mac: Vec<str> = ["-a", "Google Chrome", "--background", "--new", "--args", "--profile-directory=Profile 1", url.clone()]
+    assert mac_open_args(chrome, work, url, How { background: true })? == mac
+    let other: Vec<str> = ["--incognito", "--profile-directory=Profile 1", url.clone()]
+    assert program_args(chrome, work, url, How { private_window: true })? == other
 }

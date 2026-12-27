@@ -5,7 +5,7 @@ const HEIGHT: f32 = 200.0
 fn sample() -> State {
     let s = saved.State {}
     let names: Vec<str> = ["Arc", "Firefox", "Safari"]
-    s.scanned(names)
+    s.scanned(names.map { n => desktop.Found { name: n.clone() } })
     s.apps[1].hot_code = .Some("KeyF")
     let found: Vec<desktop.Found> = [desktop.Found { name: "Safari", icon: .File { path: "/Applications/Safari.app" } }]
     State.new("https://www.example.com:8000/x", s, found, themes.Theme.Browserood.colours(true))
@@ -133,4 +133,20 @@ test "each app gets its own icon" {
     let s = sample()
     assert s.rows[0].icon == desktop.Icon.None
     assert s.rows[2].icon == desktop.Icon.File { path: "/Applications/Safari.app" }
+}
+
+test "a word too long for a row is cut, other names stay whole" {
+    assert fitted("Chrome – sam.longer.address@example.com") == "Chrome – sam.longer.address…"
+    assert fitted("Firefox Developer Edition") == "Firefox Developer Edition"
+}
+
+test "a profile is shown by its label and opened by its name" {
+    let s = saved.State {}
+    let found: Vec<desktop.Found> = [desktop.Found { name: "Google Chrome/Profile 1", label: .Some("Chrome – Work") }]
+    s.scanned(found)
+    let p = State.new("https://example.com/", s, found, themes.Theme.Browserood.colours(true))
+    assert p.rows[0].label == "Chrome – Work"
+    let scene = open(p)
+    send(mut scene, mut p, .Activate { id: row_id("Google Chrome/Profile 1") })
+    assert p.wish == .Some(.Open { name: "Google Chrome/Profile 1", how: link.How {} })
 }

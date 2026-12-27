@@ -119,9 +119,31 @@ fn App.save(a: App) needs { std.sys.Fs } fails { std.sys.IoError } {
 fn App.scan(mut a: App) -> Vec<desktop.Found> needs { Needs } fails { std.sys.IoError } {
     let before = a.state.clone()
     let found = desktop.known(desktop.Desktop.installed())
-    a.state.scanned(found.map { f => f.name.clone() })
+    if a.state.profiles { found = desktop.with_profiles(found, profiles()) }
+    a.state.scanned(found)
     if a.state != before { a.save()? }
     move found
+}
+
+/// Chrome's profiles now.
+fn profiles() -> Vec<chrome.Profile> needs { Needs } {
+    let .Some(dir) = desktop.Desktop.chrome_folder() else { return [] }
+    chrome.profiles(dir)
+}
+
+/// Opens `url` in the app or profile that the picker calls `name`.
+fn open(name: str, url: str, how: link.How) needs { Needs } fails { link.Error, std.sys.IoError, std.sys.Nonzero, desktop.NotOpened } {
+    let profile = chrome.folder_of(name)
+    if profile is .Some(folder) {
+        // Chrome would make a new profile in place of one that was just deleted.
+        let there = false
+        for p in profiles() {
+            if p.folder == folder { there = true }
+        }
+        if !there { fail desktop.NotOpened {} }
+    }
+    let .Some(app) = apps.find(if profile.is_some() { chrome.APP } else { name }) else { return }
+    desktop.Desktop.open(app, profile, url, how)?
 }
 
 /// The glass behind the picker.
@@ -400,8 +422,7 @@ fn carry_out(mut sh: ui.Window, s: picker.State, front: i32) needs { Needs } fai
     match s.wish {
         .Some(.Open { name, how }) => {
             if how.background { step_back(mut sh, front) } else { sh.set_visible(false) }
-            let .Some(app) = apps.find(name) else { return }
-            if !s.url.is_empty() { desktop.Desktop.open(app, s.url, how)? }
+            if !s.url.is_empty() { open(name, s.url, how)? }
         }
         .Some(.Copy) => {
             let _ = sh.clipboard_write(s.url)

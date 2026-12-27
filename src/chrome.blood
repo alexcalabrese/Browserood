@@ -1,0 +1,92 @@
+/// Google Chrome's profiles, as Chrome lists them in its `Local State` file. Read only, and only
+/// while the user has profiles turned on.
+namespace chrome
+
+/// The app in the catalogue that has the profiles.
+pub const APP: str = "Google Chrome"
+
+/// The most characters of a profile's name that are shown: two lines in the picker.
+const LONGEST: u64 = 32
+
+@derive(Eq, Show) pub struct Profile {
+    /// Its folder inside Chrome's, which is what Chrome knows it by. The user can't change it.
+    pub folder: str
+    /// What to call it, as "Chrome – Work".
+    pub label: str
+}
+
+@derive(Eq, Show, std.Json) struct Entry { name: str = "", user_name: str = "" }
+
+@derive(Eq, Show, std.Json) struct Listed {
+    info_cache: Map<str, Entry> = Map.new<str, Entry>()
+    profiles_order: Vec<str> = []
+}
+
+@derive(Eq, Show, std.Json) struct LocalState { profile: Listed = Listed {} }
+
+/// The name an app list has for the profile in `folder`. No app has a slash in its name.
+pub fn row_name(folder: str) -> str { "$APP/$folder" }
+
+/// The folder of the profile that `row_name` named, or `.None` for an app.
+pub fn folder_of(name: str) -> Option<str> {
+    let rest = std.text.strip_prefix(name, "$APP/") catch { NotFound { .. } => return .None }
+    .Some(rest.clone())
+}
+
+/// Whether `folder` is a plain name: it comes from a file that others can write.
+fn is_plain(folder: str) -> bool {
+    if folder.is_empty() || folder == "." || folder == ".." { return false }
+    for c in std.bytes.of_str(folder) {
+        // 47 is a slash, 92 a backslash.
+        if c < 32 || c == 47 || c == 92 { return false }
+    }
+    true
+}
+
+/// `text` on one line, and cut when it's long.
+fn short(text: str) -> str {
+    let out = ""
+    let n: u64 = 0
+    for ch in text.chars() {
+        if n == LONGEST { return "$out…" }
+        if ch < ' ' { out = "$out " } else { std.text.push_char(mut out, ch) }
+        n += 1
+    }
+    move out
+}
+
+/// The profiles in the text of a `Local State` file, in Chrome's order. None when it isn't one.
+///
+/// Profiles may share a name; those go by their account instead, or by their folder without one.
+pub fn parse(text: str) -> Vec<Profile> {
+    let state = std.json.decode<LocalState>(text) catch { std.json.Bad { .. } => return [] }
+    let all = state.profile.info_cache.entries()
+    let order: Vec<str> = []
+    for folder in state.profile.profiles_order {
+        if state.profile.info_cache.contains(folder) && !order.contains(folder) { order.push(folder.clone()) }
+    }
+    for (folder, _) in all {
+        if !order.contains(folder) { order.push(folder.clone()) }
+    }
+    let out: Vec<Profile> = []
+    for folder in order {
+        if !is_plain(folder) { continue }
+        let .Some(one) = state.profile.info_cache.get_cloned(folder) else { continue }
+        let same: u64 = 0
+        for (_, other) in all {
+            if other.name == one.name { same += 1 }
+        }
+        let name = if same == 1 && !one.name.is_empty() { one.name } else if !one.user_name.is_empty() { one.user_name } else { folder }
+        out.push(Profile { folder: folder.clone(), label: "Chrome – ${short(name)}" })
+    }
+    move out
+}
+
+/// The profiles in Chrome's folder `dir`.
+pub fn profiles(dir: str) -> Vec<Profile> needs { std.sys.Fs } {
+    // Chrome may never have run, and then there are none.
+    let text = std.sys.Fs.read_text(std.path.join(dir, "Local State")) catch {
+        std.sys.IoError { .. } | std.Malformed { .. } => return []
+    }
+    parse(text)
+}

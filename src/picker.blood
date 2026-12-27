@@ -10,6 +10,8 @@ const ROW_H: f32 = 39.0
 const BAR_H: f32 = 32.0
 const KEY_H: f32 = 19.0
 const ICON: f32 = 19.5
+/// The most characters of one word that fit in a row.
+const LONGEST_WORD: u64 = 18
 /// How many fit without scrolling.
 const PREVIEW_ROWS: u64 = 4
 
@@ -29,6 +31,8 @@ const PREVIEW_ROWS: u64 = 4
 
 @derive(Eq, Show) pub struct Row {
     pub name: str
+    /// What it's called on screen.
+    pub label: str
     pub hot_code: Option<str> = .None
     pub icon: desktop.Icon = .None
 }
@@ -62,7 +66,7 @@ pub fn rows(s: saved.State, found: [desktop.Found]) -> Vec<Row> {
         for f in found {
             if f.name == name { icon = f.icon.clone() }
         }
-        rows.push(Row { name: name.clone(), hot_code: s.key_of(name), icon })
+        rows.push(Row { name: name.clone(), label: s.label_of(name), hot_code: s.key_of(name), icon })
     }
     move rows
 }
@@ -145,12 +149,24 @@ fn styles<M>(mut v: ui.View<M>, c: themes.Colours, chosen: bool) -> Look {
     }
 }
 
+/// `label` with any word that's wider than a row cut short, such as an email address. Other words
+/// go on the next line instead.
+fn fitted(label: str) -> str {
+    let out = ""
+    let run: u64 = 0
+    for ch in label.chars() {
+        run = if ch == ' ' { 0 } else { run + 1 }
+        if run <= LONGEST_WORD { std.text.push_char(mut out, ch) } else if run == LONGEST_WORD + 1 { out = "$out…" }
+    }
+    move out
+}
+
 /// One app: its icon, name and key.
 fn face<M>(mut v: ui.View<M>, l: Look, row: Row) {
     v.row(row.name, ui.Box { h: .Fixed(ROW_H), gap: 13.0, align: .Center, style: l.row }) { mut v =>
         v.row("picture", ui.Box { w: .Fixed(ICON), h: .Fixed(ICON) }) { mut v => desktop.draw_icon(mut v, row.icon, ICON) }
-        v.text("name", row.name, l.name)
-        v.space()
+        // A profile's name may take two lines.
+        v.text_box("name", fitted(row.label), .Fill, .Hug, l.name)
         if row.hot_code is .Some(code) {
             v.row("hot", ui.Box { w: .Hug, min_w: KEY_H, h: .Fixed(KEY_H), align: .Center, justify: .Center, style: l.key }) { mut v =>
                 v.text("face", keys.face(code), l.face)
@@ -205,7 +221,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                     let name = s.rows[i].name.clone()
                     face(mut v, if s.lit == .Some(name.clone()) { chosen } else { l }, s.rows[i])
                     v.on_click(.Pick { name: name.clone() })
-                    v.describe_click_label(name)
+                    v.describe_click_label(s.rows[i].label)
                     if i > 0 { v.on_key(ui.KeyIn.Up, ui.Mods {}, .Focus { name: s.rows[i - 1].name.clone() }) }
                     if i + 1 < s.rows.len() { v.on_key(ui.KeyIn.Down, ui.Mods {}, .Focus { name: s.rows[i + 1].name.clone() }) }
                 }
