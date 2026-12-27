@@ -1,0 +1,23 @@
+// Blood, from blood-lang.org: neutral near-black and one crimson highlight,
+// deeper than the site's #DC1F3A because here it fills a whole row. The light version is ours.
+color.window { $default: #0A0A0A, light: #F2F2F2 }
+color.window.frosted { $default: #161616, light: #FFFFFF }
+color.window.edge { $default: #404040, light: #CCCCCC }
+color.row { $default: #1C1C1C, light: #EAEAEA }
+color.row.held { $default: #2C2C2C, light: #DADADA }
+color.control { $default: #262626, light: #FFFFFF }
+color.control.border { $default: #444444, light: #CCCCCC }
+color.divider { $default: #262626, light: #DCDCDC }
+color.divider.picker { $default: #262626, light: #DCDCDC }
+color.text.strong { $default: #FFFFFF, light: #0A0A0A }
+color.text.primary { $default: #E6E6E6, light: #262626 }
+color.text.secondary { $default: #A2A2A2, light: #5C5C5C }
+color.text.disabled { $default: #A2A2A2, light: #5C5C5C }
+color.text.host { $default: #A2A2A2, light: #5C5C5C }
+color.accent { $default: #A8172D, light: #B0182E }
+color.text.selected { $default: #FFFFFF, light: #FFFFFF }
+color.focus { $default: #F0384F, light: #B0182E }
+color.switch.on { $default: #C41C35, light: #B0182E }
+color.theme.glow { $default: #FFF3EC, light: #FFF3EC }
+color.shade { $default: #000000, light: #B5B5B5 }
+color.overlay { $default: #FFFFFF, light: #0A0A0A }

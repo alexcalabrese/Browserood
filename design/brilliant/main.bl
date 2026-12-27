@@ -851,7 +851,7 @@ aacf5f6ae44a0f76 al(v,g(9:$spacing.hint),pad(9:$spacing.hint,13:$spacing.rem,9:$
   65a184259e5409d8 t("Quit",SF Pro:$font.family,11.5,r,align(l),lh(1.154),ls(0.7015px)) p(13,73.56) s(hug:23.12,hug:13.28) f[(a1d3a5573e6682f8,tok(color.os.menu.win.text,#1A1A1A))] $typography.ui.small "Text 9"
 d279fd45428f7239 fr comp axes[state[off,on]] p(1000,0) s(144,62) f[(85dcf09ac25cc934,tok(color.window,#2D2B3A))] st[(8a7a87c87f8fb85c,#7C6BF0,w(1),dash(10,5))] rd(16) "Switch"
   f8778d358a32f7a5 al(h,y(c),g(0:$spacing.none),pad(0:$spacing.none,3:$spacing.switch,0:$spacing.none,3:$spacing.switch)) variant(state(off)) p(20,20) s(40,22) sref(40:$size.switch.width,22:$size.switch.height) f[(8ce30e75a0f471e8,tok(color.control,#56555C))] st[(9c29dd4d147c6ece,tok(color.control.border,#6E6D73),w(1:$stroke.width.subtle),pos(i))] rd(9999:$radius.full) "Off"
-    65d77a2591d68bb1 c mref(65d77a2591d68bb1) p(3,3) s(16,16) sref(16:$size.switch.thumb,16:$size.switch.thumb) f[(6ae045f2c5ba2273,tok(color.text.strong,#FFFFFF))] "Thumb"
+    65d77a2591d68bb1 c mref(65d77a2591d68bb1) p(3,3) s(16,16) sref(16:$size.switch.thumb,16:$size.switch.thumb) f[(6ae045f2c5ba2273,tok(color.switch.thumb,#FFFFFF))] "Thumb"
   e2c78bf176acb109 al(h,x(e),y(c),g(0:$spacing.none),pad(0:$spacing.none,3:$spacing.switch,0:$spacing.none,3:$spacing.switch)) variant(state(on)) p(84,20) s(40,22) sref(40:$size.switch.width,22:$size.switch.height) f[(b5aad481a71672bc,tok(color.switch.on,#2563EB))] st[(1cb70b082ebb2c1a,tok(color.focus,#3B82F6),w(1:$stroke.width.subtle),pos(i))] rd(9999:$radius.full) "On"
-    a205b2941d87282d c mref(65d77a2591d68bb1) p(21,3) s(16,16) sref(16:$size.switch.thumb,16:$size.switch.thumb) f[(7cf654a0362d0e59,tok(color.text.strong,#FFFFFF))] "Thumb"
+    a205b2941d87282d c mref(65d77a2591d68bb1) p(21,3) s(16,16) sref(16:$size.switch.thumb,16:$size.switch.thumb) f[(7cf654a0362d0e59,tok(color.switch.thumb,#FFFFFF))] "Thumb"
 bp:end

@@ -1,0 +1,21 @@
+// Linear, from the base and accent it published and the screenshots in References.bl.
+color.window { $default: #0E1012, light: #F6F7F8 }
+color.window.frosted { $default: #17191C, light: #FFFFFF }
+color.window.edge { $default: #3A3D45, light: #CFD2D8 }
+color.row { $default: #1D1F23, light: #ECEDF0 }
+color.row.held { $default: #30333A, light: #DCDEE4 }
+color.control { $default: #26282E, light: #FFFFFF }
+color.control.border { $default: #41444D, light: #CFD2D8 }
+color.divider { $default: #24262B, light: #DEE0E5 }
+color.divider.picker { $default: #24262B, light: #DEE0E5 }
+color.text.strong { $default: #F7F8F8, light: #16181B }
+color.text.primary { $default: #D0D6E0, light: #2E3138 }
+color.text.secondary { $default: #969BA5, light: #5F636B }
+color.text.disabled { $default: #969BA5, light: #5F636B }
+color.text.host { $default: #969BA5, light: #5F636B }
+color.accent { $default: #282B32, light: #E2E4EE }
+color.focus { $default: #7A84E8, light: #5E6AD2 }
+color.switch.on { $default: #5E6AD2, light: #5E6AD2 }
+color.theme.glow { $default: #B5BAF0, light: #A5ADF0 }
+color.shade { $default: #000000, light: #B9BDC7 }
+color.overlay { $default: #FFFFFF, light: #16181B }

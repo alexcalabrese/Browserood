@@ -1,21 +1,22 @@
-// Browserood, for the Themes proposal.
-color.window { $default: #2D2B3A, light: #F4F4F7 }
-color.window.frosted { $default: #3B3A47, light: #FFFFFF }
-color.window.edge { $default: #6E6D73, light: #C9C9D3 }
-color.row { $default: #4D4C55, light: #E9E9EE }
-color.row.held { $default: #6E6D73, light: #D9D9E1 }
-color.control { $default: #56555C, light: #FFFFFF }
-color.control.border { $default: #6E6D73, light: #C9C9D3 }
-color.divider { $default: #000000, light: #B9B9C6 }
-color.divider.picker { $default: #000000, light: #B9B9C6 }
-color.text.strong { $default: #FFFFFF, light: #17161D }
-color.text.primary { $default: #D1D5DB, light: #2D2B3A }
-color.text.secondary { $default: #B4B7BD, light: #63616E }
-color.text.disabled { $default: #B4B7BD, light: #63616E }
-color.text.host { $default: #B4B7BD, light: #63616E }
-color.accent { $default: #1D4ED8, light: #C7D7FE }
+// Browserood: near-black violet, violet-grey selection, blue only for focus and switches. The app
+// still has the older colours, which are in default.ds.
+color.window { $default: #12101C, light: #F3F1FA }
+color.window.frosted { $default: #211D30, light: #FFFFFF }
+color.window.edge { $default: #494362, light: #CCC7DD }
+color.row { $default: #2A263C, light: #EAE7F4 }
+color.row.held { $default: #3F3959, light: #DAD5EA }
+color.control { $default: #332E49, light: #FFFFFF }
+color.control.border { $default: #514A6D, light: #CCC7DD }
+color.divider { $default: #2E2942, light: #DCD8EA }
+color.divider.picker { $default: #2E2942, light: #DCD8EA }
+color.text.strong { $default: #FFFFFF, light: #15121F }
+color.text.primary { $default: #E5E2EF, light: #2C2839 }
+color.text.secondary { $default: #ADA7C2, light: #5F5A72 }
+color.text.disabled { $default: #ADA7C2, light: #5F5A72 }
+color.text.host { $default: #ADA7C2, light: #5F5A72 }
+color.accent { $default: #3A3356, light: #E4DFF5 }
 color.focus { $default: #3B82F6, light: #2563EB }
-color.switch.on { $default: #3B82F6, light: #2563EB }
+color.switch.on { $default: #2F74EA, light: #2563EB }
 color.theme.glow { $default: #8B7CF6, light: #8B7CF6 }
-color.shade { $default: #000000, light: #B9B9C6 }
-color.overlay { $default: #D1D5DB, light: #2D2B3A }
+color.shade { $default: #000000, light: #B8B2CC }
+color.overlay { $default: #FFFFFF, light: #15121F }

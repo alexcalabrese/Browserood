@@ -14,6 +14,8 @@ ds:v1
 // the default theme. Light is what the ramp mirrors to: nobody has designed it yet.
 modes {
   theme:         [dark, light]
+  // Shape only: corners and row sizes. Colour comes from the theme. See Looks.bl.
+  look:          [today, soft, grouped, quiet]
   density:       [comfortable, compact]
   accessibility: [standard, high-contrast, large-text]
 }
@@ -270,10 +272,10 @@ spacing.double: spacing.xl
 spacing.triple: spacing.2xl
 spacing.hint:   spacing.md
 spacing.button: spacing.xs
-radius.key:     radius.xs
-radius.control: radius.sm
-radius.row:     radius.md
-radius.window:  radius.lg
+radius.key: { $default: radius.xs, soft: 9, grouped: 5, quiet: 5 }
+radius.control: { $default: radius.sm, soft: 12, grouped: 8, quiet: 7 }
+radius.row: { $default: radius.md, soft: 16, grouped: 10, quiet: 8 }
+radius.window: { $default: radius.lg, soft: 22, grouped: 18, quiet: 14 }
 font.size.key:   font.size.xs
 font.size.small: font.size.sm
 font.size.body:  font.size.md
@@ -348,6 +350,7 @@ size.reference.height: { $type: number, $default: 350 }
 
 // An on/off switch. Its border when on is color.focus.
 color.switch.on: #2563EB
+color.switch.thumb: #FFFFFF
 size.switch.width: { $type: number, $default: 40 }
 size.switch.height: { $type: number, $default: 22 }
 size.switch.thumb: { $type: number, $default: 16 }
@@ -355,14 +358,32 @@ spacing.switch: 3
 
 // Themes proposal (Themes.bl). The second colour of a theme, next to color.focus.
 color.theme.glow: #8B7CF6
-size.theme.key.width: { $type: number, $default: 45 }
 size.theme.key.height: { $type: number, $default: 32 }
-size.theme.key.lip: { $type: number, $default: 4 }
-size.theme.key.dot: { $type: number, $default: 12 }
 size.theme.segment: { $type: number, $default: 52 }
-size.theme.stage: { $type: number, $default: 320 }
 size.prefs.large.width: { $type: number, $default: 800 }
 size.prefs.large.height: { $type: number, $default: 548 }
 
 // Behind the windows on a board, so dark ones stand out.
 color.board: #16151C
+
+// Looks proposal (Looks.bl). A look sets the shape, a theme sets the colours.
+radius.group: { $default: radius.row, soft: 20, grouped: 14, quiet: 12 }
+size.look.row: { $type: number, $default: 40, soft: 46, grouped: 42, quiet: 36 }
+size.look.icon: { $type: number, $default: 22, soft: 26, grouped: 24, quiet: 20 }
+size.look.picker: { $type: number, $default: 300, soft: 310, grouped: 310, quiet: 290 }
+size.look.sidebar: { $type: number, $default: 184 }
+size.look.bar: { $type: number, $default: 36 }
+size.look.menu: { $type: number, $default: 236 }
+size.look.corner: { $type: number, $default: 78 }
+// color.overlay laid thinly: hairlines, the outline of a key, the selected tab.
+visibility.hair: 0.12
+
+// Theme previews: a small picture of the picker, drawn in the theme's own colours.
+size.theme.mini.height: { $type: number, $default: 66 }
+size.theme.mini.icon: { $type: number, $default: 9 }
+size.theme.mini.text: { $type: number, $default: 4 }
+size.theme.mini.short: { $type: number, $default: 28 }
+size.theme.mini.long: { $type: number, $default: 44 }
+
+// Text and icons on color.accent. The same as strong text, unless a theme's accent needs another.
+color.text.selected: color.text.strong
