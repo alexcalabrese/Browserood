@@ -7,7 +7,7 @@ A browser prompter for macOS, Windows and Linux, written in
 Set it as your default browser. When you click a link in another app, a small picker
 appears and you choose which browser opens it.
 
-![The picker, with Firefox selected](docs/evidence/pr-1/selected.png)
+![The picker, with Firefox selected](docs/evidence/pr-4/selected.png)
 
 > **Status: early.** It works on macOS as a background app with a menu bar icon. There are no
 > preferences yet, so hotkeys and order can't be changed in the app. Windows and Linux don't find or

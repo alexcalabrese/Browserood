@@ -64,6 +64,10 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
     if !sh.is_open() { fail NoWindow {} }
     defer sh.close()
     let _ = sh.set_dock_icon_visible(false)
+    let glass = ui.GlassKnobs.off()
+    glass.frost_opacity = 1.0
+    glass.corner_radius = 10.0
+    let frosted = sh.set_glass(glass)
     system.Native.start()
 
     if resident && !state.setup_done {
@@ -84,11 +88,13 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
         }
         show_now = false
         let before = state.clone()
-        state.scanned(desktop.known(desktop.Desktop.installed()))
+        let found = desktop.known(desktop.Desktop.installed())
+        state.scanned(found.map { f => f.name.clone() })
         if dir is .Some(d) {
             if state != before { store.save(d, state)? }
         }
-        let s = picker.State.new(url, state)
+        let s = picker.State.new(url, state, found)
+        s.frosted = frosted
         let end = show(mut sh, mut s, height, board)
         if !resident {
             carry_out(mut sh, s, 0)?

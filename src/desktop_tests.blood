@@ -11,17 +11,18 @@ test "macOS apps are found in both folders, not inside each other" {
             std.sys.Fs.make_dir_all(std.path.parent(path)?)?
             std.sys.write_text(path, "")?
         }
-        let found: Vec<str> = []
+        let found: Vec<Found> = []
         bundles("/Applications", 0, mut found)
         bundles("/nowhere", 0, mut found)
-        found.sort()
-        let want: Vec<str> = ["Arc", "Firefox"]
-        assert found == want
+        assert found.len() == 2
+        assert found.contains(Found { name: "Arc", icon: "/Applications/Browsers/Arc.app" })
+        assert found.contains(Found { name: "Firefox", icon: "/Applications/Firefox.app" })
     }
 }
 
 test "only known apps are kept, once each" {
-    let there: Vec<str> = ["Safari", "Notes", "Arc", "Safari"]
-    let want: Vec<str> = ["Arc", "Safari"]
+    let there: Vec<Found> = []
+    for name in ["Safari", "Notes", "Arc", "Safari"] { there.push(Found { name: name.clone(), icon: "/${there.len()}" }) }
+    let want: Vec<Found> = [Found { name: "Arc", icon: "/2" }, Found { name: "Safari", icon: "/0" }]
     assert known(there) == want
 }

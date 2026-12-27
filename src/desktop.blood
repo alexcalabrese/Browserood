@@ -4,9 +4,12 @@ namespace desktop
 /// This system's layer isn't written yet.
 @derive(Copy, Eq, Show) pub struct Unsupported {}
 
+/// An installed app. `icon` is the file its icon comes from, in the system's own terms.
+@derive(Eq, Show) pub struct Found { pub name: str, pub icon: str }
+
 pub service Desktop {
-    /// The names of all installed apps, known to Browserood or not.
-    fn installed() -> Vec<str>
+    /// All installed apps, known to Browserood or not.
+    fn installed() -> Vec<Found>
     /// Opens `url` in `app`.
     fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported }
 }
@@ -14,14 +17,14 @@ pub service Desktop {
 /// Folders inside the Applications folders are searched this deep.
 const MAX_DEPTH: u64 = 6
 
-/// Adds the names of the `.app` bundles under `dir`, without looking inside them.
-fn bundles(dir: str, depth: u64, mut into: Vec<str>) needs { std.sys.Fs } {
+/// Adds the `.app` bundles under `dir`, without looking inside them.
+fn bundles(dir: str, depth: u64, mut into: Vec<Found>) needs { std.sys.Fs } {
     // A folder that is missing or closed to us just has no apps.
     let entries = std.sys.Fs.list(dir) catch { std.sys.IoError { .. } => return }
     for e in entries {
         if e.name.starts_with(".") { continue }
         if e.name.ends_with(".app") {
-            into.push(e.name[0..e.name.len() - 4].clone())
+            into.push(Found { name: e.name[0..e.name.len() - 4].clone(), icon: std.path.join(dir, e.name) })
         } else if e.kind is .Dir && depth < MAX_DEPTH {
             bundles(std.path.join(dir, e.name), depth + 1, mut into)
         }
@@ -29,8 +32,8 @@ fn bundles(dir: str, depth: u64, mut into: Vec<str>) needs { std.sys.Fs } {
 }
 
 pub layer Mac: Desktop needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
-    fn installed() -> Vec<str> {
-        let found: Vec<str> = []
+    fn installed() -> Vec<Found> {
+        let found: Vec<Found> = []
         bundles("/Applications", 0, mut found)
         if std.sys.Env.var("HOME") is .Some(home) { bundles(std.path.join(home, "Applications"), 0, mut found) }
         move found
@@ -44,22 +47,22 @@ pub layer Mac: Desktop needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
 
 /// Windows and Linux, until their layers are written: no apps.
 pub layer Missing: Desktop {
-    fn installed() -> Vec<str> { [] }
+    fn installed() -> Vec<Found> { [] }
     fn open(_app: apps.App, _url: str, _how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported } {
         fail Unsupported {}
     }
 }
 
 /// The known apps among `installed`, in the catalogue's order.
-pub fn known(installed: [str]) -> Vec<str> {
-    let names: Vec<str> = []
+pub fn known(installed: [Found]) -> Vec<Found> {
+    let kept: Vec<Found> = []
     for app in apps.all() {
-        for name in installed {
-            if name == app.name {
-                names.push(name.clone())
+        for one in installed {
+            if one.name == app.name {
+                kept.push(one.clone())
                 break
             }
         }
     }
-    move names
+    move kept
 }

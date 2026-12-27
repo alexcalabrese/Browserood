@@ -5,8 +5,11 @@
 namespace picker
 
 pub const WIDTH: f32 = 250.0
-const ROW_H: f32 = 40.0
-const BAR_H: f32 = 36.0
+// Browserosaurus's sizes: Tailwind's, with 13 points to the rem.
+const ROW_H: f32 = 39.0
+const BAR_H: f32 = 32.0
+const KEY_H: f32 = 19.0
+const ICON: f32 = 19.5
 
 @derive(Eq) pub enum Msg {
     Pick { name: str }
@@ -22,7 +25,12 @@ const BAR_H: f32 = 36.0
     Hide
 }
 
-@derive(Eq, Show) pub struct Row { pub name: str, pub hot_code: Option<str> = .None }
+@derive(Eq, Show) pub struct Row {
+    pub name: str
+    pub hot_code: Option<str> = .None
+    /// Where the app's icon comes from. Empty for none.
+    pub icon: str = ""
+}
 
 pub struct State {
     pub url: str
@@ -30,11 +38,20 @@ pub struct State {
     /// The modifiers held now. A click doesn't carry its own.
     pub how: link.How = link.How {}
     pub wish: Option<Wish> = .None
+    /// Whether the window has a frosted backdrop to let through.
+    pub frosted: bool = false
 }
 
-pub fn State.new(url: str, s: saved.State) -> State {
+/// The picker for `url`. `found` are the apps installed now, for their icons.
+pub fn State.new(url: str, s: saved.State, found: [desktop.Found]) -> State {
     let rows: Vec<Row> = []
-    for name in s.listed() { rows.push(Row { name: name.clone(), hot_code: s.hotkey_of(name) }) }
+    for name in s.listed() {
+        let icon = ""
+        for f in found {
+            if f.name == name { icon = f.icon.clone() }
+        }
+        rows.push(Row { name: name.clone(), hot_code: s.hotkey_of(name), icon })
+    }
     State { url: url.clone(), rows }
 }
 
@@ -59,24 +76,41 @@ pub fn State.press(mut s: State, p: keys.Press) -> bool {
 pub fn row_id(name: str) -> ui.Id { ui.key("root").child("apps").child("list").child(name) }
 
 pub fn draw(s: State, mut v: ui.View<Msg>) {
-    let t = ui.Theme.dark()
-    let focus = ui.Color.from_rgb(0x1d4ed8, 1.0)
-    let hover = ui.Color.from_rgb(0x27272a, 1.0)
-    let root = v.style(ui.Style { bg: .Some(t.bg) })
-    let row_st = v.style(ui.Style { radius: 10.0, pad: ui.Insets.xy(12.0, 0.0), hover_bg: .Some(hover), pressed_bg: .Some(focus) })
-    let name_st = v.style(ui.Style { color: .Some(t.text) })
-    let hot_st = v.style(ui.Style { color: .Some(t.muted) })
-    let bar_st = v.style(ui.Style { bg: .Some(t.surface), hover_bg: .Some(hover), pad: ui.Insets.xy(16.0, 0.0) })
+    let white = ui.Color.from_rgb(0xffffff, 1.0)
+    let black = ui.Color.from_rgb(0x000000, 1.0)
+    let small = ui.Font { size_pt: 11.5 }
+    let bold = ui.Font { size_pt: 10.0, face: ui.FACE_BOLD, explicit_face: true }
+    let root = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x2d2b3a, if s.frosted { 0.85 } else { 1.0 })) })
+    let row_st = v.style(ui.Style {
+        radius: 9.75
+        pad: ui.Insets.xy(13.0, 0.0)
+        hover_bg: .Some(white.with_alpha(0.1))
+        pressed_bg: .Some(ui.Color.from_rgb(0x1d4ed8, 1.0))
+    })
+    let name_st = v.style(ui.Style { color: .Some(white) })
+    let key_st = v.style(ui.Style { radius: 3.25, border_w: 1.0, border: .Some(black), bg: .Some(black.with_alpha(0.3)), pad: ui.Insets.xy(6.5, 0.0) })
+    let face_st = v.style(ui.Style { color: .Some(white), font: bold, text_trim: .Cap })
+    let dim_st = v.style(ui.Style { color: .Some(white.with_alpha(0.5)), font: small })
+    let line_st = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x111827, 1.0)) })
     let host = link.label(s.url)
     v.col("root", ui.Box { h: .Fill, style: root }) { mut v =>
-        v.scroll("apps", ui.Box { h: .Fill, pad: ui.Insets.all(8.0) }) { mut v =>
-            if s.rows.is_empty() { v.text("none", "No known apps found", hot_st) }
+        v.scroll("apps", ui.Box { h: .Fill, pad: ui.Insets { left: 13.0, top: 13.0, right: 13.0, bottom: 6.5, specified: true } }) { mut v =>
+            if s.rows.is_empty() { v.text("none", "No known apps found", dim_st) }
             v.col("list", ui.Box {}) { mut v =>
                 for i in 0..s.rows.len() {
                     let name = s.rows[i].name.clone()
-                    v.row(name, ui.Box { h: .Fixed(ROW_H), align: .Center, justify: .SpaceBetween, style: row_st }) { mut v =>
+                    v.row(name, ui.Box { h: .Fixed(ROW_H), gap: 13.0, align: .Center, style: row_st }) { mut v =>
                         v.text("name", name, name_st)
-                        if s.rows[i].hot_code is .Some(code) { v.text("hot", keys.face(code), hot_st) }
+                        v.space()
+                        if s.rows[i].hot_code is .Some(code) {
+                            v.row("hot", ui.Box { w: .Hug, h: .Fixed(KEY_H), align: .Center, style: key_st }) { mut v =>
+                                v.text("face", keys.face(code), face_st)
+                            }
+                        }
+                        if !s.rows[i].icon.is_empty() {
+                            v.icon("icon", s.rows[i].icon, ui.Size { w: ICON, h: ICON }, ui.IconSpec { kind: .File, tint: .Native { alpha: 1.0 } })
+                            v.decorative()
+                        }
                     }
                     v.on_click(.Pick { name: name.clone() })
                     v.describe_click_label(name)
@@ -85,8 +119,11 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                 }
             }
         }
-        v.row("bar", ui.Box { h: .Fixed(BAR_H), align: .Center, style: bar_st }) { mut v =>
-            v.text("host", if host.is_empty() { "Browserood" } else { host }, hot_st)
+        v.row("edge", ui.Box { pad: ui.Insets.xy(6.5, 0.0) }) { mut v =>
+            v.rect("line", ui.Box { h: .Fixed(1.0), style: line_st })
+        }
+        v.row("bar", ui.Box { h: .Fixed(BAR_H), align: .Center, justify: .Center }) { mut v =>
+            v.text("host", if host.is_empty() { "Browserood" } else { host }, dim_st)
         }
         v.on_click(.Copy)
         v.describe_click_label("Copy link")
