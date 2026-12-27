@@ -31,6 +31,10 @@ click a link in any app, a small window appears and you choose where it opens.
 > [!NOTE]
 > Browserood is young. It works on all three systems, but it doesn't update itself yet.
 
+## See it
+
+<img src="docs/images/demo.webp" width="840" alt="A link in a chat is clicked and the picker opens at the pointer. A browser is chosen with a click, then with a key, and the themes are changed in Preferences.">
+
 ## Small and fast
 
 | About 8 ms | 2.9 MB |
@@ -215,5 +219,7 @@ To release a version, raise it in `package.blood` and `src/prefs.blood`, start C
 Browserood is inspired by [Browserosaurus](https://github.com/will-stone/browserosaurus) by Will Stone,
 and follows its behaviour. The app list and the rules for Discord, Teams and Pocket links come from it,
 changed for Browserood. It's a separate project and isn't affiliated with it.
+
+It's written in [Blood](https://blood-lang.org), but isn't an official Blood project or affiliated with it.
 
 Licensed under [GPL-3.0-only](LICENSE), the same as Browserosaurus.
