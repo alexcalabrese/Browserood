@@ -46,8 +46,9 @@ const poster = await getImage({ src: still, width: 1600, format: "webp", quality
     // The browser may refuse to play by itself, for example to save power. The button still works.
     const play = () => void video.play().catch(show);
 
-    // It plays only while it's on screen, unless the visitor paused it or asked for less motion.
-    let wanted = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // It plays only while it's on screen, unless the visitor paused it. That includes visitors who
+    // asked for less motion: it has no sound and a pause button.
+    let wanted = true;
 
     video.addEventListener("play", show);
     video.addEventListener("pause", show);
