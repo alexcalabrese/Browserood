@@ -39,7 +39,9 @@ ignored while Cmd is held.
   come back if the app is reinstalled.
 - Every app is on at first. The Apps tab has a switch on each one to leave it out of the picker. One
   that is off keeps its place and hotkey for later, but has no number and its hotkey does nothing.
-- All of them can be off. The picker then says "All apps are turned off"; the link can still be copied.
+- All of them can be off. The picker then says "All apps are turned off" in place of the list, with a
+  "Turn On All Apps" button, which Enter also presses. It turns on every installed app and profile, and
+  the picker stays open and lists them, so the link can be opened. The link can still be copied too.
 
 ### Chrome profiles
 

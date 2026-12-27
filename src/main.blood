@@ -552,8 +552,7 @@ fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Nee
             let now = app.icons.show(mut sh, app.scan()?)
             if now != app.found {
                 app.found = move now
-                s.rows = picker.rows(app.state, app.found)
-                s.all_off = app.state.all_off()
+                s.relist(app.state, app.found)
                 scene.invalidate()
                 continue
             }
@@ -582,6 +581,13 @@ fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Nee
             if ev.kind == ui.engine.EV_KEY { picker.before_key(mut scene, mut s) }
             if !sh.route_event_with(ev, mut scene, mut s, picker.draw, picker.on) { return .Quit }
             if s.wish.is_some() { return .Decided { front } }
+            if s.turn_on {
+                s.turn_on = false
+                app.state.turn_all_on()
+                app.save()?
+                s.relist(app.state, app.found)
+                scene.invalidate()
+            }
             if ev.kind == ui.engine.EV_KEY { picker.after_key(mut scene, mut s) }
             if (ev.kind == ui.engine.EV_MOVE && (ev.a, ev.b) != pointer) || ev.kind == ui.engine.EV_SCROLL {
                 pointer = (ev.a, ev.b)

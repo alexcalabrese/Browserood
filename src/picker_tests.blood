@@ -164,3 +164,47 @@ test "an app that's turned off has no row and its hotkey does nothing" {
     let none = State.new("https://example.com/", s, found, themes.Theme.Browserood.colours(true))
     assert none.rows.is_empty() && none.all_off
 }
+
+/// The picker with every app turned off, and what it was made from.
+fn all_turned_off() -> (saved.State, Vec<desktop.Found>) {
+    let s = saved.State {}
+    let found: Vec<desktop.Found> = [desktop.Found { name: "Firefox" }, desktop.Found { name: "Safari" }]
+    s.scanned(found)
+    s.set_hidden("Firefox", true)
+    s.set_hidden("Safari", true)
+    (move s, move found)
+}
+
+const TURN_ON_ID: ui.Id = ui.key("root").child("off").child("message").child("on")
+
+test "with every app off, the button turns them on and the link waits" {
+    let (s, found) = all_turned_off()
+    let p = State.new("https://example.com/", s, found, themes.Theme.Browserood.colours(true))
+    let scene = open(p)
+    send(mut scene, mut p, .Activate { id: TURN_ON_ID })
+    assert p.turn_on && p.wish.is_none()
+    s.turn_all_on()
+    p.relist(s, found)
+    assert p.rows.len() == 2 && !p.all_off && p.url == "https://example.com/"
+}
+
+test "Enter presses the button once, and only when every app is off" {
+    let (s, found) = all_turned_off()
+    let p = State.new("https://example.com/", s, found, themes.Theme.Browserood.colours(true))
+    let scene = open(p)
+    send(mut scene, mut p, .Key { key: ui.KeyIn.Enter })
+    assert p.turn_on
+    let k = sample()
+    let again = open(k)
+    send(mut again, mut k, .Key { key: ui.KeyIn.Enter })
+    assert !k.turn_on && k.wish.is_none()
+}
+
+test "the message is in the middle, and the button can be pressed there" {
+    let (s, found) = all_turned_off()
+    let p = State.new("https://example.com/", s, found, themes.Theme.Browserood.colours(true))
+    let scene = open(p)
+    send(mut scene, mut p, .Down { x: WIDTH / 2.0, y: 115.0 })
+    send(mut scene, mut p, .Up { x: WIDTH / 2.0, y: 115.0 })
+    assert p.turn_on
+}

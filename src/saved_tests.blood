@@ -218,3 +218,17 @@ test "folded profiles are still in the picker" {
     assert s.unfolded().len() == 3 && s.listed().len() == 5
     assert State.from_text(s.to_text())? == s
 }
+
+test "turning every app on brings profiles back, and leaves apps that are gone alone" {
+    let s = State {}
+    let found: Vec<desktop.Found> = [desktop.Found { name: "Google Chrome" }, desktop.Found { name: "Google Chrome/Default", label: .Some("Chrome – Personal") }]
+    s.scanned([desktop.Found { name: "Safari" }])
+    s.set_hidden("Safari", true)
+    s.scanned(found)
+    s.set_hidden("Google Chrome", true)
+    s.set_hidden("Google Chrome/Default", true)
+    assert s.all_off()
+    s.turn_all_on()
+    assert s.listed() == ["Google Chrome", "Google Chrome/Default"]
+    assert s.apps[0].name == "Safari" && s.apps[0].hidden
+}

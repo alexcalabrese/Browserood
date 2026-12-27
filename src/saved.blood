@@ -110,6 +110,13 @@ pub fn State.set_hidden(mut s: State, name: str, hidden: bool) {
     if s.index(name) is .Some(at) { s.apps[at].hidden = hidden }
 }
 
+/// Turns on every installed app and profile. Those that are gone keep their switch as it was.
+pub fn State.turn_all_on(mut s: State) {
+    for i in 0..s.apps.len() {
+        if s.apps[i].installed { s.apps[i].hidden = false }
+    }
+}
+
 /// Folds the profiles of the app `name` away in the preferences, or shows them.
 pub fn State.set_folded(mut s: State, name: str, folded: bool) {
     if s.index(name) is .Some(at) { s.apps[at].folded = folded }

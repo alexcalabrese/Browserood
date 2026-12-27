@@ -14,11 +14,15 @@ const ICON: f32 = 19.5
 const LONGEST_WORD: u64 = 18
 /// How many fit without scrolling.
 const PREVIEW_ROWS: u64 = 4
+/// The size of the message when every app is off.
+const TITLE: f32 = 16.0
+const TURN_ON: str = "Turn On All Apps"
 
 @derive(Eq) pub enum Msg {
     Pick { name: str }
     Focus { name: str }
     Copy
+    TurnOn
     Hide
 }
 
@@ -42,9 +46,13 @@ pub struct State {
     pub rows: Vec<Row>
     /// Whether there are no rows because the user turned every app off.
     pub all_off: bool = false
+    /// The window's height, to put the message for that in the middle.
+    pub height: f32
     /// The modifiers held now. A click doesn't carry its own.
     pub how: link.How = link.How {}
     pub wish: Option<Wish> = .None
+    /// Whether the user asked to turn every app on. The picker stays open and lists them.
+    pub turn_on: bool = false
     /// The highlighted app: the last one that the pointer or the keys went to. Never two, as there
     /// would be if `ui` showed the pointer's and the keyboard's.
     pub lit: Option<str> = .None
@@ -57,7 +65,13 @@ pub struct State {
 
 /// The picker for `url`. `found` are the apps installed now, for their icons.
 pub fn State.new(url: str, s: saved.State, found: [desktop.Found], move colours: themes.Colours) -> State {
-    State { url: url.clone(), rows: rows(s, found), all_off: s.all_off(), colours }
+    State { url: url.clone(), rows: rows(s, found), all_off: s.all_off(), height: s.height.to_f32(), colours }
+}
+
+/// Lists the apps again, after a scan or a change in what's turned on.
+pub fn State.relist(mut p: State, s: saved.State, found: [desktop.Found]) {
+    p.rows = rows(s, found)
+    p.all_off = s.all_off()
 }
 
 /// The apps in `s` that are installed, with the icons from `found`.
@@ -125,6 +139,9 @@ fn light(mut scene: ui.Scene<Msg>, mut s: State, id: ui.Id) {
     face: ui.StyleId
     dim: ui.StyleId
     line: ui.StyleId
+    title: ui.StyleId
+    main: ui.StyleId
+    main_face: ui.StyleId
 }
 
 /// With `chosen`, as the highlighted row.
@@ -148,6 +165,18 @@ fn styles<M>(mut v: ui.View<M>, c: themes.Colours, chosen: bool) -> Look {
         face: v.style(ui.Style { color: .Some(dim), font: small, text_trim: .Cap })
         dim: v.style(ui.Style { color: .Some(look.solid(c.dim)), font: small })
         line: v.style(ui.Style { bg: .Some(look.hair(c, c.raised)) })
+        title: v.style(ui.Style { color: .Some(look.solid(c.strong)), font: ui.Font { size_pt: TITLE, face: ui.FACE_SEMIBOLD } })
+        // The strongest pair of colours that every theme has.
+        main: v.style(ui.Style {
+            color: .Some(look.solid(c.raised))
+            bg: .Some(look.solid(c.strong))
+            hover_bg: .Some(ui.Color.mix_srgb(look.solid(c.strong), look.solid(c.raised), 0.12))
+            pressed_bg: .Some(ui.Color.mix_srgb(look.solid(c.strong), look.solid(c.raised), 0.24))
+            radius: look.CONTROL_R
+            font: ui.Font { face: ui.FACE_SEMIBOLD }
+            pad: ui.Insets.xy(13.0, 6.5)
+        })
+        main_face: v.style(ui.Style { color: .Some(look.solid(c.raised)), font: ui.Font { face: ui.FACE_SEMIBOLD } })
     }
 }
 
@@ -184,19 +213,33 @@ fn bar<M>(mut v: ui.View<M>, l: Look, host: str) {
     }
 }
 
-fn nothing<M>(mut v: ui.View<M>, l: Look, all_off: bool) {
-    v.row("none", ui.Box { pad: ui.Insets.all(9.0) }) { mut v => v.text("text", if all_off { "All apps are turned off" } else { "No known apps found" }, l.dim) }
+fn nothing<M>(mut v: ui.View<M>, l: Look) {
+    v.row("none", ui.Box { pad: ui.Insets.all(9.0) }) { mut v => v.text("text", "No known apps found", l.dim) }
+}
+
+/// Instead of the list when the user turned every app off. The button sends `msg`; without one
+/// it's only a picture. `height` is the whole window's.
+fn all_off<M>(mut v: ui.View<M>, l: Look, height: f32, move msg: Option<M>) {
+    v.col("message", ui.Box { min_h: height - BAR_H - 1.0 - 2.0 * look.INSET, gap: 13.0, align: .Center, justify: .Center }) { mut v =>
+        v.col("words", ui.Box { gap: look.INSET, align: .Center }) { mut v =>
+            v.text("title", "All apps are turned off", l.title)
+            v.text("hint", "Turn them on to open links.", l.dim)
+        }
+        if move msg is .Some(m) { v.button_styled("on", TURN_ON, l.main, move m) } else {
+            v.row("on", ui.Box { w: .Hug, style: l.main }) { mut v => v.text("face", TURN_ON, l.main_face) }
+        }
+    }
 }
 
 /// A picture of the picker with the colours `c`: the first of `rows`, with the second chosen.
-pub fn preview<M>(mut v: ui.View<M>, c: themes.Colours, rows: [Row], all_off: bool) {
+pub fn preview<M>(mut v: ui.View<M>, c: themes.Colours, rows: [Row], off: bool) {
     let l = styles(mut v, c, false)
     let chosen = styles(mut v, c, true)
     let root = v.style(ui.Style { bg: .Some(look.solid(c.raised)), border_w: 1.0, border: .Some(look.hair(c, c.raised)), radius: look.WINDOW_R, squircle: true })
     v.col("preview", ui.Box { w: .Fixed(WIDTH), h: .Fixed(saved.DEFAULT_HEIGHT.to_f32()), style: root }) { mut v =>
         v.decorative()
         v.col("apps", ui.Box { h: .Fill, pad: ui.Insets.all(look.INSET) }) { mut v =>
-            if rows.is_empty() { nothing(mut v, l, all_off) }
+            if off { all_off(mut v, l, saved.DEFAULT_HEIGHT.to_f32(), .None) } else if rows.is_empty() { nothing(mut v, l) }
             for i in 0..std.num.min(rows.len(), PREVIEW_ROWS) { face(mut v, if i == 1 { chosen } else { l }, rows[i]) }
         }
         bar(mut v, l, "example.com")
@@ -216,16 +259,20 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
         squircle: s.frosted
     })
     v.col("root", ui.Box { h: .Fill, style: root }) { mut v =>
-        v.scroll("apps", ui.Box { h: .Fill, pad: ui.Insets.all(look.INSET) }) { mut v =>
-            if s.rows.is_empty() { nothing(mut v, l, s.all_off) }
-            v.col("list", ui.Box {}) { mut v =>
-                for i in 0..s.rows.len() {
-                    let name = s.rows[i].name.clone()
-                    face(mut v, if s.lit == .Some(name.clone()) { chosen } else { l }, s.rows[i])
-                    v.on_click(.Pick { name: name.clone() })
-                    v.describe_click_label(s.rows[i].label)
-                    if i > 0 { v.on_key(ui.KeyIn.Up, ui.Mods {}, .Focus { name: s.rows[i - 1].name.clone() }) }
-                    if i + 1 < s.rows.len() { v.on_key(ui.KeyIn.Down, ui.Mods {}, .Focus { name: s.rows[i + 1].name.clone() }) }
+        if s.all_off {
+            v.scroll("off", ui.Box { h: .Fill, pad: ui.Insets.all(look.INSET) }) { mut v => all_off(mut v, l, s.height, .Some(Msg.TurnOn)) }
+        } else {
+            v.scroll("apps", ui.Box { h: .Fill, pad: ui.Insets.all(look.INSET) }) { mut v =>
+                if s.rows.is_empty() { nothing(mut v, l) }
+                v.col("list", ui.Box {}) { mut v =>
+                    for i in 0..s.rows.len() {
+                        let name = s.rows[i].name.clone()
+                        face(mut v, if s.lit == .Some(name.clone()) { chosen } else { l }, s.rows[i])
+                        v.on_click(.Pick { name: name.clone() })
+                        v.describe_click_label(s.rows[i].label)
+                        if i > 0 { v.on_key(ui.KeyIn.Up, ui.Mods {}, .Focus { name: s.rows[i - 1].name.clone() }) }
+                        if i + 1 < s.rows.len() { v.on_key(ui.KeyIn.Down, ui.Mods {}, .Focus { name: s.rows[i + 1].name.clone() }) }
+                    }
                 }
             }
         }
@@ -237,6 +284,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
         v.key(ui.KeyIn.Down, ui.Mods {}, .Focus { name: s.rows[0].name.clone() })
         v.key(ui.KeyIn.Up, ui.Mods {}, .Focus { name: s.rows[s.rows.len() - 1].name.clone() })
     }
+    if s.all_off { v.key(ui.KeyIn.Enter, ui.Mods {}, .TurnOn) }
     v.key(ui.KeyIn.Escape, ui.Mods {}, .Hide)
     v.key(ui.KeyIn.Char { ch: 'c' }, ui.Mods { cmd: true }, .Copy)
 }
@@ -246,6 +294,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .Pick { name } => { s.wish = .Some(.Open { name, how: s.how }) }
         .Focus { name } => cmds.focus(row_id(name))
         .Copy => { if !s.url.is_empty() { s.wish = .Some(.Copy) } }
+        .TurnOn => { s.turn_on = true }
         .Hide => { s.wish = .Some(.Hide) }
     }
     move cmds

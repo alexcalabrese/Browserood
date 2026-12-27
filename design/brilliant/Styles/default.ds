@@ -448,3 +448,6 @@ size.web.control: { $type: number, $default: 44 }
 visibility.stuck: 0.35
 visibility.stuck.thumb: 0.4
 size.arrow: 26
+
+// The message in the picker when every app is off.
+typography.ui.message: { fontSize: font.size.lg, fontWeight: font.weight.firm, lineHeight: font.lineHeight.body, letterSpacing: font.letterSpacing.normal }
