@@ -61,6 +61,7 @@ jobs:
           Join-Path $root 'bin' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 
       - run: blood --version
+      - run: blood pkg fetch
       - run: blood check --frozen
       - run: blood lint
       - run: blood test
