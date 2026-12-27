@@ -1,0 +1,14 @@
+$ blood check --frozen
+ok: check
+$ blood lint
+ok: 0 lint findings
+$ blood test
+ok listed=0 picked=99 executed=40 passed=99 failed=0 skipped=0 refused=0 cached=59
+
+Google Chrome on macOS with a temporary --user-data-dir, by open -a … --new --args, in this order:
+Chrome closed, --profile-directory='Profile 1'  -> in Profile 1's history
+Chrome open, --profile-directory=Default        -> in Default's history
+Chrome open, --profile-directory='Profile 1'    -> in Profile 1's history
+Chrome open, no profile                         -> in Profile 1's history, the last used
+Chrome open, --incognito, 'Profile 1'           -> in no history
+Chrome open, 'Profile 9', which doesn't exist   -> a stray folder 'Profile 9', in no history

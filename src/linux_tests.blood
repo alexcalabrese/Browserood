@@ -105,3 +105,20 @@ test "dark colours are found in GNOME's and KDE's settings" {
     assert general(kde, "ColorScheme") == .Some("BreezeDark")
     assert general("[Icons]\nTheme=breeze\n", "ColorScheme").is_none()
 }
+
+/// Where Chrome's folder is for the entry line `exec`, with only `vars` set.
+fn folder_with(exec: str, vars: [(str, str)]) -> Option<str> fails { std.Malformed } {
+    let map = std.sys.EnvMap.from(vars)?
+    provide { std.sys.Env.Fixed(move map) } { chrome_folder(exec) }
+}
+
+test "Chrome's folder follows its settings, and Flatpak has its own" {
+    let plain = "/usr/bin/google-chrome-stable %U"
+    let flatpak = "/usr/bin/flatpak run --branch=stable com.google.Chrome @@u %U @@"
+    assert folder_with(plain, [("HOME", "/me")])? == .Some("/me/.config/google-chrome")
+    assert folder_with(plain, [("HOME", "/me"), ("XDG_CONFIG_HOME", "/x")])? == .Some("/x/google-chrome")
+    assert folder_with(plain, [("HOME", "/me"), ("XDG_CONFIG_HOME", "/x"), ("CHROME_CONFIG_HOME", "/c")])? == .Some("/c/google-chrome")
+    assert folder_with(plain, [("HOME", "/me"), ("CHROME_CONFIG_HOME", "/c"), ("CHROME_USER_DATA_DIR", "/d")])? == .Some("/d")
+    assert folder_with(plain, [("HOME", "/me"), ("XDG_CONFIG_HOME", "not/absolute")])? == .Some("/me/.config/google-chrome")
+    assert folder_with(flatpak, [("HOME", "/me"), ("XDG_CONFIG_HOME", "/x")])? == .Some("/me/.var/app/com.google.Chrome/config/google-chrome")
+}

@@ -1,0 +1,46 @@
+namespace chrome
+
+const SOME: str = "{\"browser\":{\"x\":[1,null]},\"profile\":{\"last_used\":\"Default\",\"info_cache\":{\"Default\":{\"name\":\"Home\",\"user_name\":\"\",\"active_time\":1.5},\"Profile 1\":{\"name\":\"Work\",\"user_name\":\"me@example.com\"},\"Profile 7\":{\"name\":\"New\"}},\"profiles_order\":[\"Profile 1\",\"Gone\",\"Default\"]}}"
+
+fn labels(all: [Profile]) -> str {
+    let out: Vec<str> = []
+    for p in all { out.push(p.label.clone()) }
+    std.text.join(out, ", ")
+}
+
+test "profiles come in Chrome's order, then the ones it leaves out" {
+    let all = parse(SOME)
+    assert labels(all) == "Chrome – Work, Chrome – Home, Chrome – New"
+    assert all[0].folder == "Profile 1"
+}
+
+test "profiles with the same name go by their account, or their folder" {
+    let all = parse("{\"profile\":{\"info_cache\":{\"Default\":{\"name\":\"Me\",\"user_name\":\"a@example.com\"},\"Profile 1\":{\"name\":\"Me\"},\"Profile 2\":{\"name\":\"Else\"}}}}")
+    assert labels(all) == "Chrome – a@example.com, Chrome – Profile 1, Chrome – Else"
+}
+
+test "a folder that isn't a plain name is skipped" {
+    let all = parse("{\"profile\":{\"info_cache\":{\"../x\":{\"name\":\"a\"},\"..\":{\"name\":\"b\"},\"a\\\\b\":{\"name\":\"c\"},\"\":{\"name\":\"d\"},\"Default\":{\"name\":\"e\"}}}}")
+    assert labels(all) == "Chrome – e"
+}
+
+test "a long name is cut, and stays on one line" {
+    let all = parse("{\"profile\":{\"info_cache\":{\"Default\":{\"name\":\"é2345678901234567890123456789\\n1234\"}}}}")
+    assert labels(all) == "Chrome – é2345678901234567890123456789 12…"
+}
+
+test "a file that is missing or something else has no profiles" {
+    for text in ["", "{}", "[]", "{\"profile\":{}}", "{\"profile\":3}"] { assert parse(text).is_empty() }
+    provide { std.sys.MemFs } {
+        assert profiles("/chrome").is_empty()
+        std.sys.Fs.make_dir_all("/chrome")?
+        std.sys.write_text("/chrome/Local State", SOME)?
+        assert profiles("/chrome").len() == 3
+    }
+}
+
+test "a row's name leads back to its folder" {
+    assert folder_of(row_name("Profile 1")) == .Some("Profile 1")
+    assert folder_of(APP).is_none()
+    assert folder_of("Google Chrome Beta").is_none()
+}

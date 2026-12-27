@@ -38,9 +38,35 @@ ignored while Cmd is held.
 - Apps that disappear stay in the saved list, marked as not installed, so their order and hotkey
   come back if the app is reinstalled.
 
+### Chrome profiles
+
+- Off by default. A switch in the preferences, under General, turns them on. While it's off, Chrome's
+  files aren't read.
+- Only for the stable Google Chrome so far, not for its Beta, Dev or Canary, nor other browsers.
+- Each profile gets a row of its own, "Chrome – Work", with Chrome's icon. It can be moved and have a
+  hotkey like an app. New ones go to the end of the list, so the numbers of the others stay.
+- The "Google Chrome" row stays, and opens links as before, without choosing a profile.
+- The Apps tab has a switch on each profile to leave it out of the picker. A hidden one keeps its place
+  and hotkey, but has no number.
+- Profiles with the same name are told apart by their account, or by their folder without one. Names
+  are cut after 32 characters. In the picker a name may take two lines.
+- Turned off, or deleted in Chrome, profiles keep their place and hotkey like apps that disappear.
+- They come from `profile.info_cache` in the file `Local State` in Chrome's folder, in the order of
+  `profile.profiles_order`. That leaves out the guest. The names are saved on this computer only.
+- A link opens with `--profile-directory=` and the profile's folder. With Shift, it's a private window
+  of that profile. A profile that is no longer in the file isn't opened, because Chrome would make a
+  new folder for it.
+
+| | Chrome's folder |
+|---|---|
+| macOS | `~/Library/Application Support/Google/Chrome` |
+| Windows | `%LOCALAPPDATA%\Google\Chrome\User Data` |
+| Linux | `$CHROME_USER_DATA_DIR`, or `google-chrome` in `$CHROME_CONFIG_HOME`, `$XDG_CONFIG_HOME` or `~/.config` |
+| Flatpak | `~/.var/app/com.google.Chrome/config/google-chrome` |
+
 ### Preferences (600 x 500)
 
-- **General:** set as default browser, rescan apps, update status, factory reset with confirmation.
+- **General:** set as default browser, rescan apps, Chrome profiles, update status, factory reset with confirmation.
 - **Apps:** drag to reorder, and one hotkey per app. Assigning a hotkey already in use takes it from
   the other app.
 - **About:** version, homepage, report an issue.
@@ -51,7 +77,7 @@ ignored while Cmd is held.
   "Quit".
 - The first launch asks to become the default browser.
 - A URL that arrives before the picker is ready is held, not dropped.
-- Saved state: app order, hotkeys and installed flags, picker height, and whether setup has run.
+- Saved state: app order, hotkeys and installed flags, Chrome profiles and which are hidden, picker height, and whether setup has run.
 - Privacy: no data collection. The only network request is the update check.
 
 ### Details
