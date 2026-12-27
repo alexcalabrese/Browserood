@@ -9,6 +9,8 @@ mkdir -p "$out/lib"
 cp /usr/local/lib/libwgpu_native.so "$out/lib/"
 cp tools/wgpu-native-LICENSE "$out/lib/"
 cp LICENSE tools/blood-NOTICES.txt "$out/"
+# The app replaces itself only where this file is, and tells by it which version it got.
+sed -n 's/^ *version: "\(.*\)"$/\1/p' package.blood > "$out/version.txt"
 patchelf --set-rpath '$ORIGIN/lib' "$out/browserood"
 tar -C dist -czf dist/browserood-linux.tar.gz browserood-linux
 echo dist/browserood-linux.tar.gz

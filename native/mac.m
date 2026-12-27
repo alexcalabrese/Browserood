@@ -126,6 +126,9 @@ void browserood_start(void) {
     }
 }
 
+// The menu bar icon's menu, for native/mac_updates.m.
+NSMenu *browserood_menu(void) { return g_item.menu; }
+
 // The length of the oldest waiting link, or 0 when there is none. Copies it to `out` and drops it
 // only if it fits.
 uint64_t browserood_next_url(uint8_t *out, size_t n) {

@@ -17,9 +17,11 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include "updates.h"
 
 enum { COMMAND_NONE = 0, COMMAND_RESTORE = 1, COMMAND_QUIT = 2, COMMAND_PREFERENCES = 3 };
-enum { WM_TRAY = WM_APP + 40 };
+enum { COMMAND_UPDATE = 100 };
+enum { WM_TRAY = WM_APP + 40, WM_RESTART };
 // Marks our WM_COPYDATA messages.
 #define LINK_MARK 0x42524F57u
 // Links waiting to be shown; more than this and the oldest go.
@@ -39,6 +41,8 @@ static uint32_t g_command = COMMAND_NONE;
 static HWND g_agent;
 static UINT g_taskbar_created;
 static HICON g_icon;
+static HANDLE g_only;
+static bool g_restart;
 
 // -- Text -------------------------------------------------------------------------------------
 
@@ -103,8 +107,8 @@ uint32_t browserood_next_command(void) {
 // link. Returns 1 when that worked and this copy should exit, 0 when this is the only copy.
 uint32_t browserood_hand_over(const uint8_t *url, size_t n) {
     // Held until the process ends.
-    HANDLE only = CreateMutexW(NULL, FALSE, L"Local\\BrowseroodRunning");
-    if (!only || GetLastError() != ERROR_ALREADY_EXISTS) return 0;
+    g_only = CreateMutexW(NULL, FALSE, L"Local\\BrowseroodRunning");
+    if (!g_only || GetLastError() != ERROR_ALREADY_EXISTS) return 0;
     // The other copy may still be starting.
     HWND agent = NULL;
     for (int i = 0; i < 100 && !(agent = FindWindowW(AGENT, NULL)); i++) Sleep(50);
@@ -160,12 +164,32 @@ static void remove_icon(void) {
     if (g_agent) Shell_NotifyIconW(NIM_DELETE, &d);
 }
 
+// Ends the app and starts it again, for an update. Any thread may call this.
+void browserood_restart(void) { PostMessageW(g_agent, WM_RESTART, 0, 0); }
+
+// Runs when the app ends.
+static void start_again(void) {
+    wchar_t exe[1024];
+    DWORD n = GetModuleFileNameW(NULL, exe, ARRAYSIZE(exe));
+    if (!g_restart || n == 0 || n >= ARRAYSIZE(exe)) return;
+    // Otherwise the new copy would think that this one is still there to take links.
+    if (g_only) CloseHandle(g_only);
+    STARTUPINFOW si = { .cb = sizeof si };
+    PROCESS_INFORMATION pi;
+    if (!CreateProcessW(exe, NULL, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) return;
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+}
+
 static void show_menu(void) {
     HMENU menu = CreatePopupMenu();
     if (!menu) return;
     AppendMenuW(menu, MF_STRING, COMMAND_RESTORE, L"Restore recently closed URL");
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
     AppendMenuW(menu, MF_STRING, COMMAND_PREFERENCES, L"Preferences...");
+    if (browserood_updates() != UPDATES_NONE) {
+        AppendMenuW(menu, MF_STRING, COMMAND_UPDATE, browserood_updates() == UPDATES_FOUND ? L"Update Browserood..." : L"Check for Updates...");
+    }
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
     AppendMenuW(menu, MF_STRING, COMMAND_QUIT, L"Quit");
     POINT p = { 0, 0 };
@@ -175,7 +199,8 @@ static void show_menu(void) {
     UINT picked = (UINT)TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, p.x, p.y, 0, g_agent, NULL);
     PostMessageW(g_agent, WM_NULL, 0, 0);
     DestroyMenu(menu);
-    if (picked) g_command = picked;
+    if (picked == COMMAND_UPDATE) browserood_update();
+    else if (picked) g_command = picked;
 }
 
 static LRESULT CALLBACK agent_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -189,6 +214,11 @@ static LRESULT CALLBACK agent_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     if (msg == WM_TRAY) {
         if (LOWORD(lp) == WM_LBUTTONUP || LOWORD(lp) == WM_RBUTTONUP) show_menu();
+        return 0;
+    }
+    if (msg == WM_RESTART) {
+        g_restart = true;
+        g_command = COMMAND_QUIT;
         return 0;
     }
     // Explorer restarted, and forgot the icon.
@@ -223,6 +253,7 @@ void browserood_start(void) {
     g_agent = CreateWindowExW(WS_EX_TOOLWINDOW, AGENT, L"Browserood", WS_POPUP, 0, 0, 0, 0, NULL, NULL, self, NULL);
     if (!g_agent) return;
     show_icon();
+    atexit(start_again);
     atexit(remove_icon);
     // The program may have moved since it was registered.
     if (registered()) register_browser();

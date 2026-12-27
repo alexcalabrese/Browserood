@@ -85,8 +85,8 @@ ignored while Cmd is held.
 
 ### Background
 
-- No Dock or taskbar entry. A tray icon offers "Restore recently closed URL", "Preferences..." and
-  "Quit".
+- No Dock or taskbar entry. A tray icon offers "Restore recently closed URL", "Preferences...",
+  "Check for Updates..." where the app can update itself, and "Quit".
 - The first launch asks to become the default browser.
 - A URL that arrives before the picker is ready is held, not dropped.
 - Saved state: app order, hotkeys and installed flags, which apps are off, Chrome profiles and whether they are folded, picker height, and whether setup has run.
@@ -120,8 +120,43 @@ ignored while Cmd is held.
 - The logo is a globe in a drop: on a dark tile on macOS, where icons have one, and alone on Windows
   and Linux, where a dark tile would vanish on a dark taskbar. The macOS menu bar has it in one colour.
   `tools/icons.py` draws the icon files, and `src/logo.blood` the one on the About tab.
-- There is no update check yet, so the app itself makes no network requests.
 - After Escape or a copy, the app that was in front gets the focus back.
+
+## Updates
+
+The app looks for a new version by itself, and asks before it installs one.
+
+- It looks once a day, and when the user clicks "Check Now" in the preferences or "Check for
+  Updates..." in the menu. Once it finds one, both offer the update instead. On Linux it also looks
+  shortly after each start.
+- On macOS and Windows the question is a window, where the user can also put it off or skip that
+  version. On macOS a box in it, off at first, installs later updates without asking. A factory reset
+  turns that off again and forgets a skipped version.
+- On Linux a notification says that there's a new version, and the button in the preferences installs it.
+- After installing, the app starts again by itself.
+- The check downloads one small file from the latest GitHub release, and sends nothing about the user
+  beyond what any download does, such as the app's name and version.
+- Every download is signed with a key that only the owner has. The app has the public half, in
+  `native/update_key.h`, and refuses a download that was changed or signed with another key. While that
+  file has no key, there's no check, no menu choice and no row in the preferences.
+- An update is only ever to a later version, also when someone offers an old one under a new number.
+- A copy in a folder that the user can't write to has no updates, because a package manager or an
+  administrator looks after it.
+- Version 0.1.0 has no updater, so it takes one last install by hand.
+
+| | macOS | Windows | Linux |
+|---|---|---|---|
+| Looks, asks and checks | [Sparkle](https://sparkle-project.org) | [WinSparkle](https://winsparkle.org) | `native/linux_updates.c`, with the system's libcurl and OpenSSL; without them there are no updates |
+| Installs | Sparkle | `native/win_updates.c` swaps the files in the app's folder | `native/linux_updates.c`, the same way |
+| File it looks at | `appcast.xml`, signed | `appcast-windows.xml`, not signed, so the version inside the download is what counts | `update-linux.txt`, signed |
+
+`tools/feeds.sh` writes and signs those files for a release.
+
+Blood's own tools were the example for the behaviour. `blood update` looks only when asked and compares
+SHA-256 digests. Hex and Crypt look by themselves, show the state in the settings, and restart when the
+user says so. Hex relies on paid signatures on macOS and Windows, and Crypt won't replace a Mac app
+without one, so Browserood signs its downloads itself. Blood's cryptography is unaudited, so it isn't
+used here.
 
 ## Background on macOS
 
