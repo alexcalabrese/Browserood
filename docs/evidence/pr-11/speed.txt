@@ -1,0 +1,47 @@
+macOS 15.8.5, Apple Silicon: ms from the link arriving to each step. 3 starts, 11 links each after the first.
+== before
+link                     median    0.00  max    0.00   first link [0.0, 0.0, 0.0]  n=33
+noticed                  median    0.29  max    5.78   first link [0.2, 0.1, 0.1]  n=33
+apps scanned             median   39.69  max   43.88   first link [21.0, 22.2, 22.7]  n=33
+state ready              median   39.75  max   44.01   first link [21.4, 22.3, 22.8]  n=33
+window shown             median   43.09  max   48.77   first link [25.8, 28.3, 27.7]  n=33
+first frame presented    median   43.35  max   49.08   first link [31.8, 34.6, 33.9]  n=33
+== after
+link                     median    0.00  max    0.00   first link [0.0, 0.0, 0.0]  n=33
+noticed                  median    0.33  max    0.75   first link [0.1, 0.1, 0.1]  n=33
+apps scanned             median    0.36  max    0.86   first link [0.5, 0.4, 0.4]  n=33
+state ready              median    0.60  max    1.34   first link [1.0, 0.5, 0.6]  n=33
+window shown             median    5.29  max    9.24   first link [3.2, 3.7, 3.0]  n=33
+first frame presented    median    6.23  max    9.74   first link [8.8, 9.2, 8.6]  n=33
+
+Ubuntu 24.04 (X11) and Windows Server 2025 runners: ms from starting a copy with a link to the picker being visible.
+== Linux; 100 ticks are one second of CPU
+before cold 3631 ms, warm 50 42 42 45 53 46 41 41
+  hidden CPU ticks over 3 s: 0
+  shown CPU ticks over 3 s: 197
+  restored
+  copies after quit: 0
+after cold 205 ms, warm 47 43 40 42 41 40 44 41
+  hidden CPU ticks over 3 s: 0
+  shown CPU ticks over 3 s: 4
+  restored
+  copies after quit: 0
+before cold 211 ms, warm 41 45 44 48 46 50 48 42
+  hidden CPU ticks over 3 s: 0
+  shown CPU ticks over 3 s: 187
+  restored
+  copies after quit: 0
+after cold 201 ms, warm 40 42 41 43 41 40 41 41
+  hidden CPU ticks over 3 s: 0
+  shown CPU ticks over 3 s: 3
+  restored
+  copies after quit: 0
+== Windows
+before cold 260 ms, warm 16 15 31 31 21 18 27 18
+  hidden CPU over 5 s: 0 ms
+  shown CPU over 5 s: 1406.25 ms
+  after Quit: 0 copies
+after cold 165 ms, warm 27 16 25 15 16 19 27 19
+  hidden CPU over 5 s: 0 ms
+  shown CPU over 5 s: 31.25 ms
+  after Quit: 0 copies

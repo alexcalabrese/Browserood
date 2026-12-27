@@ -63,8 +63,9 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
 - A Teams link is rewritten only if it starts with the Teams address.
 - Only http and https links with a host are accepted.
 - The picker stays inside all four edges of the usable screen, clear of the Dock and menu bar.
-- Installed apps are looked up each time the picker or the preferences open. Rescan is for apps
-  installed while the preferences are open.
+- The picker shows the apps it found last time at once, and looks for changes right after it's on
+  screen. The preferences look when they open; Rescan is for apps installed since.
+- On macOS, apps are found in the Applications folders and up to two folders down.
 - Apps can also be reordered with Alt+Up and Alt+Down. While a hotkey is being set, Backspace clears
   it and Escape keeps the old one.
 - An app without a hotkey of its own answers to its place in the list, 1 to 9. If another listed app

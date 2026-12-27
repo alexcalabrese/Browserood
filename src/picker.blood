@@ -45,6 +45,13 @@ pub struct State {
 
 /// The picker for `url`. `found` are the apps installed now, for their icons.
 pub fn State.new(url: str, s: saved.State, found: [desktop.Found]) -> State {
+    let p = State { url: url.clone(), rows: [] }
+    p.list(s, found)
+    move p
+}
+
+/// Shows the apps in `s`, with the icons from `found`.
+pub fn State.list(mut p: State, s: saved.State, found: [desktop.Found]) {
     let rows: Vec<Row> = []
     for name in s.listed() {
         let icon: desktop.Icon = .None
@@ -53,7 +60,7 @@ pub fn State.new(url: str, s: saved.State, found: [desktop.Found]) -> State {
         }
         rows.push(Row { name: name.clone(), hot_code: s.key_of(name), icon })
     }
-    State { url: url.clone(), rows }
+    p.rows = move rows
 }
 
 /// Alt opens in the background, Shift in a private window.

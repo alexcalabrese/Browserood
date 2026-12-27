@@ -4,6 +4,8 @@ namespace browserood
 /// the wait, so the app can sleep long when nothing on screen is moving.
 const SHOWN_WAIT_MS: u64 = 16
 const IDLE_WAIT_MS: u64 = 1000
+/// The same while nothing is on screen: then only a link or a menu choice matters.
+const HIDDEN_WAIT_MS: u64 = 60000
 
 pub fn main() -> u8 {
     match std.os.target() {
@@ -60,6 +62,8 @@ struct App {
     wakes: Vec<ui.FdWake> = []
     /// The icons in the picker's window.
     icons: Icons = Icons {}
+    /// The apps found last. The picker shows these at once and looks again after.
+    found: Vec<desktop.Found> = []
 }
 
 /// The title of the picker's window.
@@ -216,11 +220,11 @@ fn is_default(board: keys.Board) -> bool needs { Needs } {
 fn pick(mut sh: ui.Window, mut app: App, url: str) -> Next needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.NotOpened } {
     app.url = url.clone()
     while true {
-        let found = app.icons.show(mut sh, app.scan()?)
-        let s = picker.State.new(app.url, app.state, found)
+        if app.found.is_empty() { app.found = app.icons.show(mut sh, app.scan()?) }
+        let s = picker.State.new(app.url, app.state, app.found)
         s.frosted = app.frosted
         s.edged = app.board == .Linux
-        match show(mut sh, mut s, app) {
+        match show(mut sh, mut s, mut app)? {
             .Quit => return .Quit
             .Preferences => {
                 sh.set_visible(false)
@@ -407,7 +411,7 @@ fn wait(mut sh: ui.Window, wakes: [ui.FdWake]) -> Call needs { ui.WindowHost, sy
         rearm(wakes)
         if next_link() is .Some(url) { return .Link { url } }
         if next_call() is .Some(call) { return call }
-        let n = sh.poll(IDLE_WAIT_MS, mut events)
+        let n = sh.poll(HIDDEN_WAIT_MS, mut events)
         for i in 0..n {
             if events[i].kind == ui.engine.EV_QUIT { return .Quit }
         }
@@ -428,7 +432,7 @@ enum End {
 ///
 /// This is `Window.run_with` with a look at each raw event first: hotkeys need the hardware code,
 /// and clicks the held modifiers.
-fn show(mut sh: ui.Window, mut s: picker.State, app: App) -> End needs { ui.WindowHost, system.Native, system.Linux } {
+fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Needs } fails { std.sys.IoError } {
     let height = app.state.height.to_f32()
     let front = system.Native.front_app()
     let scene = ui.Scene.open<picker.Msg>(256, picker.WIDTH, height)
@@ -436,6 +440,7 @@ fn show(mut sh: ui.Window, mut s: picker.State, app: App) -> End needs { ui.Wind
     let events = no_events()
     let had_focus = false
     let away = false
+    let looked = false
     place.at_pointer(mut sh, picker.WIDTH, height)
     system.Linux.frameless(std.bytes.of_str(TITLE))
     come_up(mut sh, TITLE)
@@ -444,7 +449,18 @@ fn show(mut sh: ui.Window, mut s: picker.State, app: App) -> End needs { ui.Wind
         let kind = scene.step_host_with(s, mut sh, picker.draw)
         let active = scene.wants_frame()
         let _ = sh.present(mut scene, kind, active)
-        let n = sh.poll_window(SHOWN_WAIT_MS, mut events, mut scene, ui.OutlineText {})
+        // The picker is on screen now, so this doesn't hold it up.
+        if !looked {
+            looked = true
+            let now = app.icons.show(mut sh, app.scan()?)
+            if now != app.found {
+                app.found = move now
+                s.list(app.state, app.found)
+                scene.invalidate()
+                continue
+            }
+        }
+        let n = sh.poll_window(if active { SHOWN_WAIT_MS } else { IDLE_WAIT_MS }, mut events, mut scene, ui.OutlineText {})
         if next_link() is .Some(url) { return .Link { url } }
         match system.next_command() {
             .Some(.Quit) => return .Quit

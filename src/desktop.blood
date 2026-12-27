@@ -38,8 +38,9 @@ pub service Desktop {
     fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, NotOpened }
 }
 
-/// Folders inside the Applications folders are searched this deep.
-const MAX_DEPTH: u64 = 6
+/// Folders inside the Applications folders are searched this deep. Browsers aren't deeper, and some
+/// apps keep tens of thousands of files there.
+const MAX_DEPTH: u64 = 2
 
 /// Adds the `.app` bundles under `dir`, without looking inside them.
 fn bundles(dir: str, depth: u64, mut into: Vec<Found>) needs { std.sys.Fs } {
