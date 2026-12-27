@@ -1,0 +1,16 @@
+namespace apps
+
+test "the catalogue is alphabetical, without duplicates" {
+    let known = all()
+    assert known.len() == 87
+    for i in 1..known.len() {
+        assert std.text.ascii_lower_str(known[i - 1].name) < std.text.ascii_lower_str(known[i].name)
+    }
+}
+
+test "apps are found by exact name" {
+    let .Some(firefox) = find("Firefox") else { assert false; return }
+    assert firefox.private_arg == .Some("--private-window")
+    assert firefox.rewrite == .Keep
+    assert find("firefox").is_none()
+}

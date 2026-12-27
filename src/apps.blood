@@ -1,0 +1,112 @@
+/// The apps Browserood knows, copied from Browserosaurus's `src/config/apps.ts` at the commit named in
+/// docs/spec.md. Names are macOS bundle names; Windows and Linux identifiers come with their layers.
+namespace apps
+
+/// How an app wants its links changed before they are opened.
+@derive(Copy, Eq, Show) pub enum Rewrite { Keep, Discord, Teams, Pocket }
+
+@derive(Eq, Show) pub struct App {
+    pub name: str
+    pub private_arg: Option<str> = .None
+    pub rewrite: Rewrite = .Keep
+}
+
+/// Every known app, in alphabetical order ignoring case.
+pub fn all() -> Vec<App> {
+    [
+        App { name: "Arc" },
+        App { name: "Basilisk" },
+        App { name: "Blisk" },
+        App { name: "Brave Browser", private_arg: .Some("--incognito") },
+        App { name: "Brave Browser Beta", private_arg: .Some("--incognito") },
+        App { name: "Brave Browser Nightly", private_arg: .Some("--incognito") },
+        App { name: "Brave Dev", private_arg: .Some("--incognito") },
+        App { name: "Chromium", private_arg: .Some("--incognito") },
+        App { name: "Chromium-Gost", private_arg: .Some("--incognito") },
+        App { name: "Comet" },
+        App { name: "Dia" },
+        App { name: "Discord", rewrite: .Discord },
+        App { name: "Discord Canary", rewrite: .Discord },
+        App { name: "Discord PTB", rewrite: .Discord },
+        App { name: "Dissenter" },
+        App { name: "DuckDuckGo" },
+        App { name: "Epic" },
+        App { name: "Figma" },
+        App { name: "Figma Beta" },
+        App { name: "Finicky" },
+        App { name: "Firefox", private_arg: .Some("--private-window") },
+        App { name: "Firefox Developer Edition", private_arg: .Some("--private-window") },
+        App { name: "Firefox Nightly", private_arg: .Some("--private-window") },
+        App { name: "Floorp" },
+        App { name: "Framer" },
+        App { name: "FreeTube" },
+        App { name: "Google Chrome", private_arg: .Some("--incognito") },
+        App { name: "Google Chrome Beta", private_arg: .Some("--incognito") },
+        App { name: "Google Chrome Canary", private_arg: .Some("--incognito") },
+        App { name: "Google Chrome Dev", private_arg: .Some("--incognito") },
+        App { name: "IceCat", private_arg: .Some("--private-window") },
+        App { name: "Iridium" },
+        App { name: "Island" },
+        App { name: "Lagrange" },
+        App { name: "LibreWolf", private_arg: .Some("--private-window") },
+        App { name: "Linear" },
+        App { name: "Maxthon" },
+        App { name: "Microsoft Edge", private_arg: .Some("--inprivate") },
+        App { name: "Microsoft Edge Beta", private_arg: .Some("--inprivate") },
+        App { name: "Microsoft Edge Canary", private_arg: .Some("--inprivate") },
+        App { name: "Microsoft Edge Dev", private_arg: .Some("--inprivate") },
+        App { name: "Microsoft Teams", rewrite: .Teams },
+        App { name: "Microsoft Teams (work or school)", rewrite: .Teams },
+        App { name: "Microsoft Teams classic", rewrite: .Teams },
+        App { name: "Min" },
+        App { name: "Miro" },
+        App { name: "Mullvad Browser", private_arg: .Some("--private-window") },
+        App { name: "NAVER Whale" },
+        App { name: "Notion" },
+        App { name: "Opera" },
+        App { name: "Opera Beta" },
+        App { name: "Opera CD" },
+        App { name: "Opera Crypto" },
+        App { name: "Opera Dev" },
+        App { name: "Opera Developer" },
+        App { name: "Opera GX" },
+        App { name: "Opera Neon" },
+        App { name: "Orion" },
+        App { name: "Orion RC" },
+        App { name: "Pale Moon" },
+        App { name: "Pocket", rewrite: .Pocket },
+        App { name: "Polypane" },
+        App { name: "PrivateWindow" },
+        App { name: "PublicWindow" },
+        App { name: "qutebrowser" },
+        App { name: "Safari" },
+        App { name: "Safari Technology Preview" },
+        App { name: "Sidekick", private_arg: .Some("--incognito") },
+        App { name: "SigmaOS" },
+        App { name: "Sizzy" },
+        App { name: "Slack" },
+        App { name: "Spotify" },
+        App { name: "Thorium", private_arg: .Some("--incognito") },
+        App { name: "Tor Browser" },
+        App { name: "Twilight", private_arg: .Some("--incognito") },
+        App { name: "Twitter" },
+        App { name: "Ulaa", private_arg: .Some("--incognito") },
+        App { name: "Vivaldi" },
+        App { name: "Vivaldi Snapshot" },
+        App { name: "Waterfox" },
+        App { name: "Wavebox", private_arg: .Some("--incognito") },
+        App { name: "Whist" },
+        App { name: "Yandex" },
+        App { name: "Yattee" },
+        App { name: "Zen", private_arg: .Some("--private-window") },
+        App { name: "Zen Browser" },
+        App { name: "zoom.us" },
+    ]
+}
+
+pub fn find(name: str) -> Option<App> {
+    for app in move all() {
+        if app.name == name { return .Some(app) }
+    }
+    .None
+}

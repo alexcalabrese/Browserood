@@ -57,6 +57,20 @@ ignored while Cmd is held.
 
 The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
 
+### Different on purpose
+
+- A hotkey only matches installed apps.
+- A Teams link is rewritten only if it starts with the Teams address.
+- Only http and https links with a host are accepted.
+- The picker stays inside all four edges of the usable screen, clear of the Dock and menu bar.
+
+## Hotkeys
+
+`ui` reports characters, so `src/keys.blood` reads the raw window events. macOS and Windows give the
+hardware code with chords and key releases, so a plain hotkey acts when the key comes up. Linux
+gives no hardware code, so there it goes by the character, as if on a US layout. The picker shows
+each key's US face for now, not the character from the current layout.
+
 ## Per platform
 
 `ui` provides windows, floating panels, input and text on all three systems. No support for the rows

@@ -1,0 +1,59 @@
+namespace link
+
+test "only web links are accepted" {
+    assert is_web("https://example.com/a?b=c#d")
+    assert is_web("HTTP://example.com")
+    for bad in ["", "example.com", "-a", "--args", "file:///etc/passwd", "javascript:alert(1)", "https://", " https://example.com"] {
+        assert !is_web(bad)
+    }
+}
+
+test "the label is the host and port" {
+    assert label("http://example.com:8000/foo?bar=moo") == "example.com:8000"
+    assert label("https://www.example.com/x") == "example.com"
+    assert label("https://example.com:443/") == "example.com"
+    assert label("https://user:secret@Example.com/") == "example.com"
+    assert label("nonsense") == ""
+}
+
+test "links are rewritten for apps that need it" {
+    assert rewrite("https://discord.com/channels/1", .Discord) == "discord://-/channels/1"
+    assert rewrite("http://ptb.discord.com/a", .Discord) == "discord://-/a"
+    assert rewrite("https://canary.discord.com/a", .Discord) == "discord://-/a"
+    assert rewrite("https://evil-discord.com/a", .Discord) == "https://evil-discord.com/a"
+    assert rewrite("https://teams.microsoft.com/l/1", .Teams) == "msteams:/l/1"
+    assert rewrite("https://a.com/?u=https://teams.microsoft.com/l", .Teams) == "https://a.com/?u=https://teams.microsoft.com/l"
+    assert rewrite("https://a.com/", .Pocket) == "pocket://add?url=https://a.com/"
+    assert rewrite("https://a.com/", .Keep) == "https://a.com/"
+}
+
+test "open gets each argument separately, with the link last" {
+    let chrome = apps.App { name: "Google Chrome", private_arg: .Some("--incognito") }
+    let url = "https://a.com/?q=\"; rm -rf ~"
+    let plain: Vec<str> = ["-a", "Google Chrome", "https://a.com/"]
+    assert mac_open_args(chrome, "https://a.com/", How {})? == plain
+    let both: Vec<str> = ["-a", "Google Chrome", "--background", "--new", "--args", "--incognito", "https://a.com/"]
+    assert mac_open_args(chrome, "https://a.com/", How { background: true, private_window: true })? == both
+    let odd = mac_open_args(chrome, url, How {})?
+    assert odd[odd.len() - 1] == url
+}
+
+test "an app without a private argument opens normally" {
+    let args = mac_open_args(apps.App { name: "Safari" }, "https://a.com/", How { private_window: true })?
+    let want: Vec<str> = ["-a", "Safari", "https://a.com/"]
+    assert args == want
+}
+
+test "open refuses anything but a web link" {
+    let refused = false
+    let none: Vec<str> = []
+    let _ = mac_open_args(apps.App { name: "Safari" }, "--args", How {}) catch { Error.NotWeb => { refused = true; none } }
+    assert refused
+}
+
+test "a link is picked out of the launch arguments" {
+    let args: Vec<str> = ["--flag", "https://a.com/", "https://b.com/"]
+    assert from_args(args) == .Some("https://a.com/")
+    let none: Vec<str> = ["--flag"]
+    assert from_args(none).is_none()
+}

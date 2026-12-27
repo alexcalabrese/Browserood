@@ -1,0 +1,144 @@
+/// Hotkeys by physical key, so they stay put whatever the keyboard layout.
+///
+/// `ui` turns keys into characters, so this reads the window's raw events. What they carry differs:
+///
+/// - macOS and Windows give the hardware code with a chord such as Alt+F and with every release, but
+///   not with plain typed text. A typed character is held until its key comes up.
+/// - Linux gives no hardware code. There the character decides, as if on a US layout.
+namespace keys
+
+/// Which hardware codes the window sends.
+@derive(Copy, Eq, Show) pub enum Board { Mac, Windows, Linux }
+
+struct Key { code: str, face: str, ch: u32, mac: i32, pc: i32 }
+
+fn table() -> Vec<Key> {
+    [
+        Key { code: "KeyA", face: "A", ch: 97, mac: 0, pc: 30 },
+        Key { code: "KeyB", face: "B", ch: 98, mac: 11, pc: 48 },
+        Key { code: "KeyC", face: "C", ch: 99, mac: 8, pc: 46 },
+        Key { code: "KeyD", face: "D", ch: 100, mac: 2, pc: 32 },
+        Key { code: "KeyE", face: "E", ch: 101, mac: 14, pc: 18 },
+        Key { code: "KeyF", face: "F", ch: 102, mac: 3, pc: 33 },
+        Key { code: "KeyG", face: "G", ch: 103, mac: 5, pc: 34 },
+        Key { code: "KeyH", face: "H", ch: 104, mac: 4, pc: 35 },
+        Key { code: "KeyI", face: "I", ch: 105, mac: 34, pc: 23 },
+        Key { code: "KeyJ", face: "J", ch: 106, mac: 38, pc: 36 },
+        Key { code: "KeyK", face: "K", ch: 107, mac: 40, pc: 37 },
+        Key { code: "KeyL", face: "L", ch: 108, mac: 37, pc: 38 },
+        Key { code: "KeyM", face: "M", ch: 109, mac: 46, pc: 50 },
+        Key { code: "KeyN", face: "N", ch: 110, mac: 45, pc: 49 },
+        Key { code: "KeyO", face: "O", ch: 111, mac: 31, pc: 24 },
+        Key { code: "KeyP", face: "P", ch: 112, mac: 35, pc: 25 },
+        Key { code: "KeyQ", face: "Q", ch: 113, mac: 12, pc: 16 },
+        Key { code: "KeyR", face: "R", ch: 114, mac: 15, pc: 19 },
+        Key { code: "KeyS", face: "S", ch: 115, mac: 1, pc: 31 },
+        Key { code: "KeyT", face: "T", ch: 116, mac: 17, pc: 20 },
+        Key { code: "KeyU", face: "U", ch: 117, mac: 32, pc: 22 },
+        Key { code: "KeyV", face: "V", ch: 118, mac: 9, pc: 47 },
+        Key { code: "KeyW", face: "W", ch: 119, mac: 13, pc: 17 },
+        Key { code: "KeyX", face: "X", ch: 120, mac: 7, pc: 45 },
+        Key { code: "KeyY", face: "Y", ch: 121, mac: 16, pc: 21 },
+        Key { code: "KeyZ", face: "Z", ch: 122, mac: 6, pc: 44 },
+        Key { code: "Digit0", face: "0", ch: 48, mac: 29, pc: 11 },
+        Key { code: "Digit1", face: "1", ch: 49, mac: 18, pc: 2 },
+        Key { code: "Digit2", face: "2", ch: 50, mac: 19, pc: 3 },
+        Key { code: "Digit3", face: "3", ch: 51, mac: 20, pc: 4 },
+        Key { code: "Digit4", face: "4", ch: 52, mac: 21, pc: 5 },
+        Key { code: "Digit5", face: "5", ch: 53, mac: 23, pc: 6 },
+        Key { code: "Digit6", face: "6", ch: 54, mac: 22, pc: 7 },
+        Key { code: "Digit7", face: "7", ch: 55, mac: 26, pc: 8 },
+        Key { code: "Digit8", face: "8", ch: 56, mac: 28, pc: 9 },
+        Key { code: "Digit9", face: "9", ch: 57, mac: 25, pc: 10 },
+        Key { code: "Backquote", face: "`", ch: 96, mac: 50, pc: 41 },
+        Key { code: "Backslash", face: "\\", ch: 92, mac: 42, pc: 43 },
+        Key { code: "BracketLeft", face: "[", ch: 91, mac: 33, pc: 26 },
+        Key { code: "BracketRight", face: "]", ch: 93, mac: 30, pc: 27 },
+        Key { code: "Comma", face: ",", ch: 44, mac: 43, pc: 51 },
+        Key { code: "Equal", face: "=", ch: 61, mac: 24, pc: 13 },
+        Key { code: "Minus", face: "-", ch: 45, mac: 27, pc: 12 },
+        Key { code: "Period", face: ".", ch: 46, mac: 47, pc: 52 },
+        Key { code: "Quote", face: "'", ch: 39, mac: 39, pc: 40 },
+        Key { code: "Semicolon", face: ";", ch: 59, mac: 41, pc: 39 },
+        Key { code: "Slash", face: "/", ch: 47, mac: 44, pc: 53 },
+    ]
+}
+
+/// The code of the key with hardware code `hw`. Windows uses set 1 scan codes.
+fn physical(board: Board, hw: i32) -> Option<str> {
+    for k in table() {
+        let mine = if board is .Mac { k.mac } else { k.pc }
+        if mine == hw { return .Some(k.code.clone()) }
+    }
+    .None
+}
+
+fn from_char(ch: u32) -> Option<str> {
+    for k in table() {
+        if k.ch == ch { return .Some(k.code.clone()) }
+    }
+    .None
+}
+
+/// What the picker prints for the hotkey `code`: the key's face on a US keyboard.
+pub fn face(code: str) -> str {
+    for k in table() {
+        if k.code == code { return k.face.clone() }
+    }
+    code.clone()
+}
+
+/// A hotkey press.
+@derive(Eq, Show) pub struct Press { pub code: str, pub alt: bool = false, pub shift: bool = false }
+
+@derive(Copy) struct Typed { ch: u32, shift: bool, alt: bool }
+
+@derive(Copy) pub struct Decoder { board: Board, typed: Option<Typed> = .None }
+
+pub fn Decoder.new(board: Board) -> Decoder { Decoder { board } }
+
+const CMD: u32 = 1
+const SHIFT: u32 = 2
+const ALT: u32 = 4
+const CTRL: u32 = 8
+const REPEAT: u32 = 16
+
+fn lower(ch: u32) -> u32 { if ch >= 65 && ch <= 90 { ch + 32 } else { ch } }
+
+/// Feeds one raw window event, and answers the hotkey press it completes.
+///
+/// Presses with Cmd or Ctrl are never hotkeys. A release alone isn't one either: its key may have
+/// gone down in another app before the picker opened.
+pub fn Decoder.feed(mut d: Decoder, ev: ui.engine.HostEvent) -> Option<Press> {
+    let shift = (ev.mods & SHIFT) != 0
+    let alt = (ev.mods & ALT) != 0
+    if ev.kind == ui.engine.EV_BLUR {
+        d.typed = .None
+        return .None
+    }
+    if ev.kind == ui.engine.EV_KEY_UP {
+        let .Some(t) = d.typed else { return .None }
+        // With Shift or Alt the character differs from the key's own, so any release will do.
+        if !t.shift && !t.alt && ev.a.to_u32() != t.ch { return .None }
+        d.typed = .None
+        let .Some(code) = physical(d.board, ev.b) else { return .None }
+        return .Some(Press { code, alt: t.alt, shift: t.shift })
+    }
+    let chord = ev.kind == ui.engine.EV_KEY
+    if !chord && ev.kind != ui.engine.EV_TEXT { return .None }
+    if (ev.mods & (CMD | CTRL | REPEAT)) != 0 { return .None }
+    let ch = if chord { ev.a.to_u32() } else { ev.b.to_u32() }
+    // Tab, Enter, Escape, Space, arrows and function keys keep their own meaning.
+    if ch <= 32 || ch == 127 || (ch >= 0xF700 && ch <= 0xF8FF) { return .None }
+    if d.board is .Linux {
+        let .Some(code) = from_char(lower(ch)) else { return .None }
+        return .Some(Press { code, alt, shift })
+    }
+    if chord {
+        d.typed = .None
+        let .Some(code) = physical(d.board, ev.b) else { return .None }
+        return .Some(Press { code, alt, shift })
+    }
+    d.typed = .Some(Typed { ch: lower(ch), shift, alt })
+    .None
+}

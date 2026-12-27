@@ -1,7 +1,113 @@
 namespace browserood
 
+/// Milliseconds to wait for input before looking again.
+const WAIT_MS: u64 = 16
+
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
-        ui.run("Browserood", picker.WIDTH, picker.HEIGHT, picker.State {}, picker.draw, picker.on)
+    match std.os.target() {
+        .MacOs => provide { std.sys.Host, ui.WindowHost, place.Native, desktop.Mac } { start(.Mac) }
+        .Windows => provide { std.sys.Host, ui.WindowHost, place.Native, desktop.Missing } { start(.Windows) }
+        _ => provide { std.sys.Host, ui.WindowHost, place.Native, desktop.Missing } { start(.Linux) }
+    }
+}
+
+bundle Needs = { std.sys.Fs, std.sys.Env, std.sys.Stdio, ui.WindowHost, place.Native, desktop.Desktop }
+
+/// The system refused to open a window.
+@derive(Copy) struct NoWindow {}
+
+fn start(board: keys.Board) -> u8 needs { Needs } {
+    try {
+        run(board)?
+        0
+    } catch {
+        std.sys.IoError { path, kind } => {
+            std.sys.Stdio.eprintln("browserood: $path: $kind")
+            1
+        }
+        std.sys.Nonzero { .. } => {
+            std.sys.Stdio.eprintln("browserood: the app could not be opened")
+            1
+        }
+        link.Error.NotWeb => {
+            std.sys.Stdio.eprintln("browserood: not a web link")
+            1
+        }
+        desktop.Unsupported { .. } => {
+            std.sys.Stdio.eprintln("browserood: opening apps isn't supported on this system yet")
+            1
+        }
+        NoWindow { .. } => {
+            std.sys.Stdio.eprintln("browserood: the window could not be opened")
+            2
+        }
+    }
+}
+
+/// Shows the picker for the link among the arguments and carries out what the user picks.
+fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.Unsupported, NoWindow } {
+    let url = link.from_args(std.os.args()) ?? ""
+    let dir = store.folder()
+    let state = if dir is .Some(d) { store.load(d)? } else { saved.State {} }
+    let before = state.clone()
+    state.scanned(desktop.known(desktop.Desktop.installed()))
+    if dir is .Some(d) {
+        if state != before { store.save(d, state)? }
+    }
+
+    let height = state.height.to_f32()
+    let sh = ui.Window.open(picker.WIDTH, height, "Browserood", .Dark, .FloatingPanel {
+        start_hidden: true
+        focus: .Activating
+        ignores_mouse: false
+        min_w_pt: picker.WIDTH
+        min_h_pt: saved.MIN_HEIGHT.to_f32()
+    })
+    if !sh.is_open() { fail NoWindow {} }
+    defer sh.close()
+    let _ = sh.set_dock_icon_visible(false)
+    place.at_pointer(mut sh, picker.WIDTH, height)
+    sh.set_visible(true)
+
+    let s = picker.State.new(url, state)
+    show(mut sh, mut s, height, board)
+    match s.wish {
+        .Some(.Open { name, how }) => {
+            let .Some(app) = apps.find(name) else { return }
+            if !s.url.is_empty() { desktop.Desktop.open(app, s.url, how)? }
+        }
+        .Some(.Copy) => { let _ = sh.clipboard_write(s.url) }
+        .Some(.Hide) | .None => {}
+    }
+}
+
+/// Runs the picker until the user decides, or it closes or loses focus.
+///
+/// This is `Window.run_with` with a look at each raw event first: hotkeys need the hardware code,
+/// and clicks the held modifiers.
+fn show(mut sh: ui.Window, mut s: picker.State, height: f32, board: keys.Board) needs { ui.WindowHost } {
+    let scene = ui.Scene.open<picker.Msg>(256, picker.WIDTH, height)
+    let decoder = keys.Decoder.new(board)
+    let none = ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 }
+    let events = Vec.filled<ui.engine.HostEvent>(32, none)
+    let had_focus = false
+    while s.wish.is_none() {
+        let kind = scene.step_host_with(s, mut sh, picker.draw)
+        let active = scene.wants_frame()
+        let _ = sh.present(mut scene, kind, active)
+        let n = sh.poll_window(WAIT_MS, mut events, mut scene, ui.OutlineText {})
+        for i in 0..n {
+            let ev = events[i]
+            if ev.kind == ui.engine.EV_FOCUS { had_focus = true }
+            if ev.kind == ui.engine.EV_BLUR && had_focus { return }
+            if ev.kind == ui.engine.EV_DOWN || ev.kind == ui.engine.EV_UP || ev.kind == ui.engine.EV_KEY || ev.kind == ui.engine.EV_MODS {
+                s.hold(ui.engine.mac_mods(ev.mods))
+            }
+            if decoder.feed(ev) is .Some(press) {
+                if s.press(press) { return }
+            }
+            if !sh.route_event_with(ev, mut scene, mut s, picker.draw, picker.on) { return }
+            if s.wish.is_some() { return }
+        }
     }
 }

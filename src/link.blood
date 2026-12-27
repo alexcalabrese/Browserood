@@ -1,0 +1,77 @@
+/// Links: which ones are accepted, how they are shown, and how they are handed to an app.
+namespace link
+
+/// Whether `url` is an http or https link with a host, by the lenient rules browsers use. Links are
+/// untrusted: one that passes can't be mistaken for a command-line option, because the text itself
+/// has to start with its scheme (the parser alone would skip leading spaces).
+pub fn is_web(url: str) -> bool {
+    let u = std.url.parse(url) catch { std.Malformed { .. } => return false }
+    let web = u.scheme == "http" || u.scheme == "https"
+    web && !u.host.is_empty() && std.text.ascii_lower_str(url).starts_with("http")
+}
+
+/// What the picker's bottom bar shows: the host without `www.`, plus any port that isn't the
+/// scheme's default. Empty when `url` isn't a link.
+pub fn label(url: str) -> str {
+    let u = std.url.parse(url) catch { std.Malformed { .. } => return "" }
+    let host = std.text.strip_prefix(u.host, "www.") ?? u.host.clone()
+    if u.port is .Some(port) { return "$host:$port" }
+    move host
+}
+
+/// `url` as `app` wants it.
+///
+/// Browserosaurus replaces the Teams address anywhere in the text. Here it has to come first, so a
+/// link that only carries a Teams address in its query stays intact.
+pub fn rewrite(url: str, how: apps.Rewrite) -> str {
+    match how {
+        .Keep => url.clone()
+        .Discord => {
+            for scheme in ["https://", "http://"] {
+                for host in ["discord.com/", "ptb.discord.com/", "canary.discord.com/"] {
+                    if url.starts_with("$scheme$host") {
+                        return "discord://-/${url[scheme.len() + host.len()..url.len()]}"
+                    }
+                }
+            }
+            url.clone()
+        }
+        .Teams => {
+            let rest = std.text.strip_prefix(url, "https://teams.microsoft.com/") catch { NotFound { .. } => return url.clone() }
+            "msteams:/$rest"
+        }
+        .Pocket => "pocket://add?url=$url"
+    }
+}
+
+/// How the user asked for the link to be opened.
+@derive(Copy, Eq, Show) pub struct How {
+    pub background: bool = false
+    pub private_window: bool = false
+}
+
+@derive(Copy, Eq, Show) pub enum Error { NotWeb }
+
+/// Arguments for macOS's `open`, each to be passed on its own and never through a shell.
+///
+/// The link is last: an app takes it only after its private-window argument.
+pub fn mac_open_args(app: apps.App, url: str, how: How) -> Vec<str> fails { Error } {
+    if !is_web(url) { fail .NotWeb }
+    let args: Vec<str> = ["-a", app.name.clone()]
+    if how.background { args.push("--background") }
+    if how.private_window && app.private_arg is .Some(flag) {
+        args.push("--new")
+        args.push("--args")
+        args.push(flag.clone())
+    }
+    args.push(rewrite(url, app.rewrite))
+    move args
+}
+
+/// The first web link among the launch arguments, which is how Windows and Linux deliver one.
+pub fn from_args(args: [str]) -> Option<str> {
+    for arg in args {
+        if is_web(arg) { return .Some(arg.clone()) }
+    }
+    .None
+}

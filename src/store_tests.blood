@@ -1,0 +1,21 @@
+namespace store
+
+test "state is saved and loaded" {
+    provide { std.sys.MemFs } {
+        assert load("/data/b")? == saved.State {}
+        let s = saved.State {}
+        s.set_height(321)
+        save("/data/b", s)?
+        assert load("/data/b")? == s
+    }
+}
+
+test "a broken file is kept aside" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/data")?
+        std.sys.write_text("/data/store.json", "oops")?
+        assert load("/data")? == saved.State {}
+        assert std.sys.Fs.read_text("/data/store.broken.json")? == "oops"
+        assert !std.sys.Fs.exists("/data/store.json")?
+    }
+}

@@ -10,3 +10,4 @@ A Blood package (`package.blood` plus `.blood` files in `src/`).
 - All three platforms must keep building. Put OS-specific code behind a service with one layer per
   OS, so the shared code stays testable with an in-memory layer.
 - URLs are untrusted input. Pass them to processes as a separate argument, never through a shell.
+- Pull requests follow `.github/pull_request_template.md`. Screenshots use sample apps only.

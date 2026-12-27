@@ -1,0 +1,65 @@
+/// What Browserood asks of the operating system about other apps. One layer per system.
+namespace desktop
+
+/// This system's layer isn't written yet.
+@derive(Copy, Eq, Show) pub struct Unsupported {}
+
+pub service Desktop {
+    /// The names of all installed apps, known to Browserood or not.
+    fn installed() -> Vec<str>
+    /// Opens `url` in `app`.
+    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported }
+}
+
+/// Folders inside the Applications folders are searched this deep.
+const MAX_DEPTH: u64 = 6
+
+/// Adds the names of the `.app` bundles under `dir`, without looking inside them.
+fn bundles(dir: str, depth: u64, mut into: Vec<str>) needs { std.sys.Fs } {
+    // A folder that is missing or closed to us just has no apps.
+    let entries = std.sys.Fs.list(dir) catch { std.sys.IoError { .. } => return }
+    for e in entries {
+        if e.name.starts_with(".") { continue }
+        if e.name.ends_with(".app") {
+            into.push(e.name[0..e.name.len() - 4].clone())
+        } else if e.kind is .Dir && depth < MAX_DEPTH {
+            bundles(std.path.join(dir, e.name), depth + 1, mut into)
+        }
+    }
+}
+
+pub layer Mac: Desktop needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+    fn installed() -> Vec<str> {
+        let found: Vec<str> = []
+        bundles("/Applications", 0, mut found)
+        if std.sys.Env.var("HOME") is .Some(home) { bundles(std.path.join(home, "Applications"), 0, mut found) }
+        move found
+    }
+    fn open(app: apps.App, url: str, how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported } {
+        let cmd = std.sys.command("/usr/bin/open")
+        cmd.args = link.mac_open_args(app, url, how)?
+        let _ = std.sys.Process.run(cmd)?
+    }
+}
+
+/// Windows and Linux, until their layers are written: no apps.
+pub layer Missing: Desktop {
+    fn installed() -> Vec<str> { [] }
+    fn open(_app: apps.App, _url: str, _how: link.How) fails { link.Error, std.sys.IoError, std.sys.Nonzero, Unsupported } {
+        fail Unsupported {}
+    }
+}
+
+/// The known apps among `installed`, in the catalogue's order.
+pub fn known(installed: [str]) -> Vec<str> {
+    let names: Vec<str> = []
+    for app in apps.all() {
+        for name in installed {
+            if name == app.name {
+                names.push(name.clone())
+                break
+            }
+        }
+    }
+    move names
+}

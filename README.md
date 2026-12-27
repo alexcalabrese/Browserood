@@ -7,8 +7,10 @@ A browser prompter for macOS, Windows and Linux, written in
 Set it as your default browser. When you click a link in another app, a small picker
 appears and you choose which browser opens it.
 
-> **Status: repository setup.** The app opens a placeholder window. No link handling yet.
-> [docs/spec.md](docs/spec.md) has the target behaviour and the build order.
+> **Status: early.** On macOS, `blood run -- https://example.com` shows the picker with your
+> installed apps and opens the link in the one you choose. It can't be the default browser yet, and
+> Windows and Linux don't find or open apps yet. [docs/spec.md](docs/spec.md) has the target
+> behaviour and the build order.
 
 ## Develop
 
@@ -18,7 +20,7 @@ Install the Blood version pinned in [package.blood](package.blood), then:
 blood check   # types and ownership
 blood lint
 blood test    # headless, opens no window
-blood run     # opens the window
+blood run -- https://example.com
 ```
 
 `check` and `lint` need only Blood. `test`, `run` and `build` also compile the native half of

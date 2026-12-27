@@ -1,0 +1,67 @@
+/// What Browserood remembers between runs. Pure: reading and writing the file is the caller's job.
+namespace saved
+
+pub const DEFAULT_HEIGHT: u32 = 200
+pub const MIN_HEIGHT: u32 = 112
+
+@derive(Eq, Show, std.Json) pub struct App {
+    pub name: str
+    /// The physical key, named as in the web's `KeyboardEvent.code`: `KeyA`, `Digit1`.
+    pub hot_code: Option<str> = .None
+    pub installed: bool = false
+}
+
+@derive(Eq, Show, std.Json) pub struct State {
+    /// In the user's order. Apps that disappear stay, so they keep their place and hotkey.
+    pub apps: Vec<App> = []
+    pub height: u32 = DEFAULT_HEIGHT
+    /// Whether the first launch has asked to become the default browser.
+    pub setup_done: bool = false
+}
+
+pub fn State.to_text(s: State) -> str { std.json.encode(s) }
+
+/// The state in `text`. Fails on text that isn't one, so the caller can keep the broken file.
+pub fn State.from_text(text: str) -> State fails { std.json.Bad } {
+    let s = std.json.decode<State>(text)?
+    s.set_height(s.height)
+    move s
+}
+
+pub fn State.set_height(mut s: State, height: u32) { s.height = std.num.max(height, MIN_HEIGHT) }
+
+fn State.index(s: State, name: str) -> Option<u64> {
+    for i in 0..s.apps.len() {
+        if s.apps[i].name == name { return .Some(i) }
+    }
+    .None
+}
+
+/// Records a scan: marks each app installed or not, and adds new ones at the end.
+pub fn State.scanned(mut s: State, names: [str]) {
+    for i in 0..s.apps.len() {
+        let here = false
+        for name in names {
+            if name == s.apps[i].name { here = true }
+        }
+        s.apps[i].installed = here
+    }
+    for name in names {
+        if s.index(name).is_none() { s.apps.push(App { name: name.clone(), installed: true }) }
+    }
+}
+
+/// The names the picker lists, in order.
+pub fn State.listed(s: State) -> Vec<str> {
+    let names: Vec<str> = []
+    for app in s.apps {
+        if app.installed { names.push(app.name.clone()) }
+    }
+    move names
+}
+
+/// The hotkey of the app `name`.
+pub fn State.hotkey_of(s: State, name: str) -> Option<str> {
+    let .Some(at) = s.index(name) else { return .None }
+    s.apps[at].hot_code.clone()
+}

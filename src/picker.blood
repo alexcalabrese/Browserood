@@ -1,31 +1,110 @@
-/// The picker window. For now it's a placeholder that proves the UI stack builds on every platform;
-/// docs/spec.md describes the behaviour it will grow into.
+/// The picker: installed apps in the user's order, their hotkeys, and the link's host at the bottom.
+///
+/// Drawing and decisions only. What the user picked ends up in `State.wish`; main.blood carries it
+/// out.
 namespace picker
 
-/// Browserosaurus opens its picker at 250 x 200 points.
 pub const WIDTH: f32 = 250.0
-pub const HEIGHT: f32 = 200.0
+const ROW_H: f32 = 40.0
+const BAR_H: f32 = 36.0
 
-@derive(Copy, Eq) pub enum Msg { Dismiss }
+@derive(Eq) pub enum Msg {
+    Pick { name: str }
+    Focus { name: str }
+    Copy
+    Hide
+}
 
-@derive(Copy) pub struct State { pub dismissed: bool = false }
+/// What the picker wants done. Each one also hides it.
+@derive(Eq, Show) pub enum Wish {
+    Open { name: str, how: link.How }
+    Copy
+    Hide
+}
 
-pub fn draw(_s: State, mut v: ui.View<Msg>) {
-    let t = ui.Theme.dark()
-    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(16.0) })
-    v.col("root", ui.Box { h: .Fill, gap: 12.0, style: root }) { mut v =>
-        v.label("Browserood")
-        v.button("dismiss", "Dismiss", .Dismiss)
+@derive(Eq, Show) pub struct Row { pub name: str, pub hot_code: Option<str> = .None }
+
+pub struct State {
+    pub url: str
+    pub rows: Vec<Row>
+    /// The modifiers held now. A click doesn't carry its own.
+    pub how: link.How = link.How {}
+    pub wish: Option<Wish> = .None
+}
+
+pub fn State.new(url: str, s: saved.State) -> State {
+    let rows: Vec<Row> = []
+    for name in s.listed() { rows.push(Row { name: name.clone(), hot_code: s.hotkey_of(name) }) }
+    State { url: url.clone(), rows }
+}
+
+/// Alt opens in the background, Shift in a private window.
+pub fn State.hold(mut s: State, mods: ui.Mods) {
+    s.how = link.How { background: mods.opt, private_window: mods.shift }
+}
+
+/// Handles a hotkey. False when no app has it.
+pub fn State.press(mut s: State, p: keys.Press) -> bool {
+    for row in s.rows {
+        if row.hot_code == .Some(p.code.clone()) {
+            let how = link.How { background: p.alt, private_window: p.shift }
+            s.wish = .Some(.Open { name: row.name.clone(), how })
+            return true
+        }
     }
-    v.key(ui.KeyIn.Escape, ui.Mods {}, .Dismiss)
+    false
+}
+
+/// The control for the app `name`.
+pub fn row_id(name: str) -> ui.Id { ui.key("root").child("apps").child("list").child(name) }
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let focus = ui.Color.from_rgb(0x1d4ed8, 1.0)
+    let hover = ui.Color.from_rgb(0x27272a, 1.0)
+    let root = v.style(ui.Style { bg: .Some(t.bg) })
+    let row_st = v.style(ui.Style { radius: 10.0, pad: ui.Insets.xy(12.0, 0.0), hover_bg: .Some(hover), pressed_bg: .Some(focus) })
+    let name_st = v.style(ui.Style { color: .Some(t.text) })
+    let hot_st = v.style(ui.Style { color: .Some(t.muted) })
+    let bar_st = v.style(ui.Style { bg: .Some(t.surface), hover_bg: .Some(hover), pad: ui.Insets.xy(16.0, 0.0) })
+    let host = link.label(s.url)
+    v.col("root", ui.Box { h: .Fill, style: root }) { mut v =>
+        v.scroll("apps", ui.Box { h: .Fill, pad: ui.Insets.all(8.0) }) { mut v =>
+            if s.rows.is_empty() { v.text("none", "No known apps found", hot_st) }
+            v.col("list", ui.Box {}) { mut v =>
+                for i in 0..s.rows.len() {
+                    let name = s.rows[i].name.clone()
+                    v.row(name, ui.Box { h: .Fixed(ROW_H), align: .Center, justify: .SpaceBetween, style: row_st }) { mut v =>
+                        v.text("name", name, name_st)
+                        if s.rows[i].hot_code is .Some(code) { v.text("hot", keys.face(code), hot_st) }
+                    }
+                    v.on_click(.Pick { name: name.clone() })
+                    v.describe_click_label(name)
+                    if i > 0 { v.on_key(ui.KeyIn.Up, ui.Mods {}, .Focus { name: s.rows[i - 1].name.clone() }) }
+                    if i + 1 < s.rows.len() { v.on_key(ui.KeyIn.Down, ui.Mods {}, .Focus { name: s.rows[i + 1].name.clone() }) }
+                }
+            }
+        }
+        v.row("bar", ui.Box { h: .Fixed(BAR_H), align: .Center, style: bar_st }) { mut v =>
+            v.text("host", if host.is_empty() { "Browserood" } else { host }, hot_st)
+        }
+        v.on_click(.Copy)
+        v.describe_click_label("Copy link")
+    }
+    if !s.rows.is_empty() {
+        v.key(ui.KeyIn.Down, ui.Mods {}, .Focus { name: s.rows[0].name.clone() })
+        v.key(ui.KeyIn.Up, ui.Mods {}, .Focus { name: s.rows[s.rows.len() - 1].name.clone() })
+    }
+    v.key(ui.KeyIn.Escape, ui.Mods {}, .Hide)
+    v.key(ui.KeyIn.Char { ch: 'c' }, ui.Mods { cmd: true }, .Copy)
 }
 
 pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
-    match msg {
-        .Dismiss => {
-            s.dismissed = true
-            cmds.quit()
-        }
+    match move msg {
+        .Pick { name } => { s.wish = .Some(.Open { name, how: s.how }) }
+        .Focus { name } => cmds.focus(row_id(name))
+        .Copy => { if !s.url.is_empty() { s.wish = .Some(.Copy) } }
+        .Hide => { s.wish = .Some(.Hide) }
     }
     move cmds
 }

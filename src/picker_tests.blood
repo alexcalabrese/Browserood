@@ -1,19 +1,87 @@
 namespace picker
 
-test "the Dismiss button dismisses the picker" {
-    let s = State {}
-    let scene = ui.Scene.open<Msg>(64, WIDTH, HEIGHT)
-    let shell = ui.FakeShell {}
-    let _ = scene.step_with(s, mut shell, ui.OutlineText {}, draw)
-    scene.input_with(mut s, .Activate { id: ui.key("root").child("dismiss") }, draw, on)
-    assert s.dismissed
+const HEIGHT: f32 = 200.0
+
+fn sample() -> State {
+    let s = saved.State {}
+    let names: Vec<str> = ["Arc", "Firefox", "Safari"]
+    s.scanned(names)
+    s.apps[1].hot_code = .Some("KeyF")
+    State.new("https://www.example.com:8000/x", s)
 }
 
-test "Escape dismisses the picker" {
-    let s = State {}
+fn open(s: State) -> ui.Scene<Msg> {
     let scene = ui.Scene.open<Msg>(64, WIDTH, HEIGHT)
     let shell = ui.FakeShell {}
     let _ = scene.step_with(s, mut shell, ui.OutlineText {}, draw)
-    scene.input_with(mut s, .Key { key: ui.KeyIn.Escape }, draw, on)
-    assert s.dismissed
+    move scene
+}
+
+fn send(mut scene: ui.Scene<Msg>, mut s: State, ev: ui.Input) {
+    scene.input_with(mut s, ev, draw, on)
+    let shell = ui.FakeShell {}
+    let _ = scene.step_with(s, mut shell, ui.OutlineText {}, draw)
+}
+
+test "clicking an app opens the link in it, minding the modifiers" {
+    let s = sample()
+    let scene = open(s)
+    s.hold(ui.Mods { opt: true })
+    send(mut scene, mut s, .Activate { id: row_id("Safari") })
+    assert s.wish == .Some(.Open { name: "Safari", how: link.How { background: true } })
+}
+
+test "a real pointer press on a row opens it" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Down { x: 60.0, y: 28.0 })
+    send(mut scene, mut s, .Up { x: 60.0, y: 28.0 })
+    assert s.wish == .Some(.Open { name: "Arc", how: link.How {} })
+}
+
+test "Up and Down move between apps, and Enter opens" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Down })
+    assert scene.focused() == row_id("Arc")
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Down })
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Down })
+    assert scene.focused() == row_id("Safari")
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Up })
+    assert scene.focused() == row_id("Firefox")
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Enter })
+    assert s.wish == .Some(.Open { name: "Firefox", how: link.How {} })
+}
+
+test "a hotkey opens its app" {
+    let s = sample()
+    assert !s.press(keys.Press { code: "KeyA" })
+    assert s.wish.is_none()
+    assert s.press(keys.Press { code: "KeyF", shift: true })
+    assert s.wish == .Some(.Open { name: "Firefox", how: link.How { private_window: true } })
+}
+
+test "the bar and Cmd+C copy the link" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: ui.key("root").child("bar") })
+    assert s.wish == .Some(.Copy)
+    let k = sample()
+    let again = open(k)
+    send(mut again, mut k, .Key { key: ui.KeyIn.Char { ch: 'c' }, mods: ui.Mods { cmd: true } })
+    assert k.wish == .Some(.Copy)
+}
+
+test "without a link there is nothing to copy" {
+    let s = State.new("", saved.State {})
+    let scene = open(s)
+    send(mut scene, mut s, .Activate { id: ui.key("root").child("bar") })
+    assert s.wish.is_none()
+}
+
+test "Escape hides the picker" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Key { key: ui.KeyIn.Escape })
+    assert s.wish == .Some(.Hide)
 }

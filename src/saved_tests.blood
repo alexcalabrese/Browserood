@@ -1,0 +1,40 @@
+namespace saved
+
+fn three() -> State {
+    let s = State {}
+    let names: Vec<str> = ["Arc", "Firefox", "Safari"]
+    s.scanned(names)
+    move s
+}
+
+test "a scan keeps the place and hotkey of an app that is gone" {
+    let s = three()
+    s.apps[1].hot_code = .Some("KeyF")
+    let fewer: Vec<str> = ["Safari", "Arc", "Zen"]
+    s.scanned(fewer)
+    let listed: Vec<str> = ["Arc", "Safari", "Zen"]
+    assert s.listed() == listed
+    let back: Vec<str> = ["Firefox"]
+    s.scanned(back)
+    assert s.apps[1].name == "Firefox"
+    assert s.hotkey_of("Firefox") == .Some("KeyF")
+}
+
+test "state survives being saved" {
+    let s = three()
+    s.apps[0].hot_code = .Some("Digit1")
+    s.set_height(300)
+    s.setup_done = true
+    assert State.from_text(s.to_text())? == s
+}
+
+test "missing fields get defaults and small heights are raised" {
+    assert State.from_text("{}")? == State {}
+    assert State.from_text("{\"height\":5,\"old\":1}")?.height == MIN_HEIGHT
+}
+
+test "a broken file is reported" {
+    let failed = false
+    let _ = State.from_text("{\"apps\":") catch { std.json.Bad { .. } => { failed = true; State {} } }
+    assert failed
+}

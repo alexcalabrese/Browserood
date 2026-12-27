@@ -1,0 +1,27 @@
+namespace desktop
+
+test "macOS apps are found in both folders, not inside each other" {
+    provide { std.sys.MemFs } {
+        for path in [
+            "/Applications/Firefox.app/Contents/Helper.app/x"
+            "/Applications/Browsers/Arc.app/x"
+            "/Applications/.hidden/Safari.app/x"
+            "/Applications/notes.txt"
+        ] {
+            std.sys.Fs.make_dir_all(std.path.parent(path)?)?
+            std.sys.write_text(path, "")?
+        }
+        let found: Vec<str> = []
+        bundles("/Applications", 0, mut found)
+        bundles("/nowhere", 0, mut found)
+        found.sort()
+        let want: Vec<str> = ["Arc", "Firefox"]
+        assert found == want
+    }
+}
+
+test "only known apps are kept, once each" {
+    let there: Vec<str> = ["Safari", "Notes", "Arc", "Safari"]
+    let want: Vec<str> = ["Arc", "Safari"]
+    assert known(there) == want
+}
