@@ -8,13 +8,20 @@ pub const DANGER_HOVER: u32 = 0xdc2626
 /// On `DANGER`, and the thumb of a switch that's on.
 pub const WHITE: u32 = 0xffffff
 
-// Corners. What's inside something round is a little less round.
+/// The space between something round and what lies along its edge.
+pub const INSET: f32 = 5.0
+
+// Corners. Curves inside each other run side by side when the inner radius is the outer one minus the
+// space between them.
 pub const KEY_R: f32 = 9.0
-pub const CONTROL_R: f32 = 12.0
-pub const ROW_R: f32 = 16.0
-pub const CARD_R: f32 = 20.0
+pub const CONTROL_R: f32 = 10.0
+/// Around controls that lie `INSET` from its edge.
+pub const TRACK_R: f32 = CONTROL_R + INSET
+pub const CARD_R: f32 = 16.0
 /// The picker's own corners, where the system lets the app round them.
-pub const WINDOW_R: f32 = 22.0
+pub const WINDOW_R: f32 = 18.0
+/// The picker's rows, `INSET` from its edge.
+pub const ROW_R: f32 = WINDOW_R - INSET
 
 pub const SMALL: f32 = 11.5
 

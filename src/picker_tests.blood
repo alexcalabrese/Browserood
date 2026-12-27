@@ -54,6 +54,48 @@ test "Up and Down move between apps, and Enter opens" {
     assert s.wish == .Some(.Open { name: "Firefox", how: link.How {} })
 }
 
+/// A key, the way the picker's window handles one.
+fn press_key(mut scene: ui.Scene<Msg>, mut s: State, key: ui.KeyIn) {
+    before_key(mut scene, mut s)
+    send(mut scene, mut s, .Key { key })
+    after_key(mut scene, mut s)
+}
+
+test "one app is highlighted: the last that the pointer or a key went to" {
+    let s = sample()
+    let scene = open(s)
+    assert s.lit.is_none()
+    send(mut scene, mut s, .Move { x: 60.0, y: 28.0 })
+    point(mut scene, mut s)
+    assert s.lit == .Some("Arc")
+    // Keys go on from there, while the pointer stays.
+    press_key(mut scene, mut s, ui.KeyIn.Down)
+    assert s.lit == .Some("Firefox")
+    press_key(mut scene, mut s, ui.KeyIn.Down)
+    assert s.lit == .Some("Safari")
+    // The pointer takes over again, and Enter opens what it chose.
+    send(mut scene, mut s, .Move { x: 70.0, y: 28.0 })
+    point(mut scene, mut s)
+    assert s.lit == .Some("Arc")
+    press_key(mut scene, mut s, ui.KeyIn.Enter)
+    assert s.wish == .Some(.Open { name: "Arc", how: link.How {} })
+}
+
+test "a highlight stays when the pointer goes to the bar" {
+    let s = sample()
+    let scene = open(s)
+    send(mut scene, mut s, .Move { x: 60.0, y: 28.0 })
+    point(mut scene, mut s)
+    send(mut scene, mut s, .Move { x: 60.0, y: HEIGHT - 10.0 })
+    point(mut scene, mut s)
+    assert s.lit == .Some("Arc")
+}
+
+test "corners inside each other are parallel" {
+    assert look.ROW_R + look.INSET == look.WINDOW_R
+    assert look.CONTROL_R + look.INSET == look.TRACK_R
+}
+
 test "a hotkey opens its app" {
     let s = sample()
     assert !s.press(keys.Press { code: "KeyA" })

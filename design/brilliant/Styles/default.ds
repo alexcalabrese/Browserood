@@ -273,9 +273,14 @@ spacing.triple: spacing.2xl
 spacing.hint:   spacing.md
 spacing.button: spacing.xs
 radius.key: { $default: radius.xs, soft: 9, grouped: 5, quiet: 5 }
-radius.control: { $default: radius.sm, soft: 12, grouped: 8, quiet: 7 }
-radius.row: { $default: radius.md, soft: 16, grouped: 10, quiet: 8 }
-radius.window: { $default: radius.lg, soft: 22, grouped: 18, quiet: 14 }
+radius.control: { $default: radius.sm, soft: 10, grouped: 8, quiet: 7 }
+radius.row: { $default: radius.md, soft: 13, grouped: 10, quiet: 8 }
+// Curves inside each other are parallel when the inner radius is the outer one minus the space between:
+// a row is 5 from the window, and controls are 5 from their track.
+radius.window: { $default: radius.lg, soft: 18, grouped: 18, quiet: 14 }
+radius.track: { $default: radius.row, soft: 15, grouped: 10, quiet: 8 }
+// Around the preview of the picker, 13 from it.
+radius.stage: { $default: radius.window, soft: 31 }
 font.size.key:   font.size.xs
 font.size.small: font.size.sm
 font.size.body:  font.size.md
@@ -367,7 +372,7 @@ size.prefs.large.height: { $type: number, $default: 548 }
 color.board: #16151C
 
 // Looks proposal (Looks.bl). A look sets the shape, a theme sets the colours.
-radius.group: { $default: radius.row, soft: 20, grouped: 14, quiet: 12 }
+radius.group: { $default: radius.row, soft: 16, grouped: 14, quiet: 12 }
 size.look.row: { $type: number, $default: 40, soft: 39, grouped: 42, quiet: 36 }
 size.look.icon: { $type: number, $default: 22, soft: 19.5, grouped: 24, quiet: 20 }
 size.look.picker: { $type: number, $default: 300, soft: 250, grouped: 310, quiet: 290 }

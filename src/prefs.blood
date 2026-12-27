@@ -168,10 +168,10 @@ fn card(l: Look) -> ui.Style {
 pub fn draw(s: State, mut v: ui.View<Msg>) {
     let l = styles(mut v, s.colours())
     let root = v.style(ui.Style { bg: .Some(look.solid(l.c.window)) })
-    let bar = v.style(ui.Style { radius: look.ROW_R, ..card(l) })
+    let bar = v.style(ui.Style { radius: look.TRACK_R, ..card(l) })
     v.col("root", ui.Box { h: .Fill, style: root }) { mut v =>
         v.row("head", ui.Box { justify: .Center, pad: ui.Insets.all(13.0) }) { mut v =>
-            v.row("tabs", ui.Box { w: .Hug, gap: 5.0, pad: ui.Insets.all(5.0), style: bar }) { mut v =>
+            v.row("tabs", ui.Box { w: .Hug, gap: look.INSET, pad: ui.Insets.all(look.INSET), style: bar }) { mut v =>
                 tab(mut v, s, l, "general", "General", .Gear, .General)
                 tab(mut v, s, l, "apps", "Apps", .Grid, .Apps)
                 tab(mut v, s, l, "themes", "Themes", .Palette, .Themes)
@@ -357,13 +357,13 @@ fn theme_list(s: State, mut v: ui.View<Msg>, l: Look) {
                 }
             }
             v.col("right", ui.Box { w: .Hug, gap: 26.0, align: .Center }) { mut v =>
-                let stage = v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(look.solid(l.c.window), look.solid(l.c.shade), 0.18)), radius: look.WINDOW_R + 9.0, ..card(l) })
+                let stage = v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(look.solid(l.c.window), look.solid(l.c.shade), 0.18)), radius: look.WINDOW_R + 13.0, squircle: true, ..card(l) })
                 v.row("stage", ui.Box { w: .Hug, pad: ui.Insets.all(13.0), style: stage }) { mut v =>
                     picker.preview(mut v, s.saved.colours_of(shown, s.system_dark), picker.rows(s.saved, s.found))
                 }
                 v.col("choice", ui.Box { w: .Fixed(picker.WIDTH + 26.0), gap: 13.0, align: .Center }) { mut v =>
-                    let track = v.style(ui.Style { radius: look.CONTROL_R + TIGHT, ..card(l) })
-                    v.row("scheme", ui.Box { w: .Hug, pad: ui.Insets.all(TIGHT), style: track }) { mut v =>
+                    let track = v.style(ui.Style { radius: look.TRACK_R, ..card(l) })
+                    v.row("scheme", ui.Box { w: .Hug, pad: ui.Insets.all(look.INSET), style: track }) { mut v =>
                         scheme(mut v, s, l, .Monitor, .System)
                         scheme(mut v, s, l, .Sun, .Light)
                         scheme(mut v, s, l, .Moon, .Dark)
@@ -389,14 +389,14 @@ fn theme_card(s: State, mut v: ui.View<Msg>, l: Look, i: u64) {
     let ring = v.style(ui.Style {
         border: .Some(if trying { look.solid(l.c.focus) } else if used { look.solid(l.c.strong) } else { ui.Color.clear() })
         border_w: 2.0
-        radius: look.CONTROL_R + TIGHT
+        radius: look.TRACK_R
     })
     let name = v.style(ui.Style {
         color: .Some(look.solid(if used || trying { l.c.strong } else { l.c.text }))
         font: ui.Font { face: if used { ui.FACE_SEMIBOLD } else { 0 } }
     })
     v.col(theme.name(), ui.Box { gap: TIGHT }) { mut v =>
-        v.row("ring", ui.Box { pad: ui.Insets.all(TIGHT), style: ring }) { mut v => small_picker(mut v, s.saved.colours_of(theme, s.system_dark)) }
+        v.row("ring", ui.Box { pad: ui.Insets.all(look.INSET), style: ring }) { mut v => small_picker(mut v, s.saved.colours_of(theme, s.system_dark)) }
         v.row("label", ui.Box { gap: TIGHT, align: .Center, pad: ui.Insets.xy(TIGHT, 0.0) }) { mut v =>
             v.text("name", theme.name(), name)
             v.space()

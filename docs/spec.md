@@ -14,6 +14,8 @@ for macOS only. This file records what it does and what changes on Windows and L
   under the pointer. Appears on all workspaces and over full-screen apps.
 - Lists installed apps in the user's order, each with its name, hotkey and icon.
 - Up and Down move between apps; Tab, Enter and Space keep their normal meaning.
+- One app at most is highlighted: the last that the pointer or a key went to. Keys go on from it, and
+  Enter opens it.
 - The bottom bar shows the URL's host without `www.`, plus any port. Clicking it copies the full
   URL, notifies "URL copied to clipboard" and hides the picker.
 - Hides on Escape, on losing focus and after opening an app.
@@ -80,6 +82,8 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
 - The look is Browserood's own: `src/themes.blood` holds the colours, `src/look.blood` the corners and
   icons, and `design/brilliant` the design. The picker's corners are round on macOS and Windows 11, and square on
   Windows 10 and Linux, where a thin line marks the edge on Linux.
+- Where something round lies along the edge of something else round, its radius is the outer one minus
+  the space between, so the curves are parallel. On macOS the picker's is 18 and its rows' 13.
 - The logo is a globe in a drop: on a dark tile on macOS, where icons have one, and alone on Windows
   and Linux, where a dark tile would vanish on a dark taskbar. The macOS menu bar has it in one colour.
   `tools/icons.py` draws the icon files, and `src/logo.blood` the one on the About tab.

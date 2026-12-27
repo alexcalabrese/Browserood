@@ -502,6 +502,7 @@ fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Nee
     let had_focus = false
     let away = false
     let looked = false
+    let pointer = (0i32, 0i32)
     place.at_pointer(mut sh, picker.WIDTH, height)
     system.Linux.frameless(std.bytes.of_str(TITLE))
     if app.board != .Linux {
@@ -556,8 +557,14 @@ fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Nee
             if decoder.feed(ev) is .Some(press) {
                 if s.press(press) { return .Decided { front } }
             }
+            if ev.kind == ui.engine.EV_KEY { picker.before_key(mut scene, mut s) }
             if !sh.route_event_with(ev, mut scene, mut s, picker.draw, picker.on) { return .Quit }
             if s.wish.is_some() { return .Decided { front } }
+            if ev.kind == ui.engine.EV_KEY { picker.after_key(mut scene, mut s) }
+            if (ev.kind == ui.engine.EV_MOVE && (ev.a, ev.b) != pointer) || ev.kind == ui.engine.EV_SCROLL {
+                pointer = (ev.a, ev.b)
+                picker.point(mut scene, mut s)
+            }
         }
         // Only now: on Wayland the focus can leave and come straight back, as when a keyboard is
         // plugged in.
