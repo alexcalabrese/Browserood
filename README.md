@@ -31,6 +31,10 @@ click a link in any app, a small window appears and you choose where it opens.
 > [!NOTE]
 > Browserood is young. It works on all three systems, but it doesn't update itself yet.
 
+## See it
+
+<img src="docs/images/demo.webp" width="840" alt="A link in a chat is clicked and the picker opens at the pointer. A browser is chosen with a click, then with a key, and the themes are changed in Preferences.">
+
 ## Small and fast
 
 | About 8 ms | 2.9 MB |
