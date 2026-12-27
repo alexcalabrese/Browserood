@@ -21,9 +21,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS, os: macos-15, out: dist/browserood }
-          - { name: Linux, os: ubuntu-24.04, out: dist/browserood }
-          - { name: Windows, os: windows-2025, out: dist/browserood.exe }
+          - { name: macOS, os: macos-15 }
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: Windows, os: windows-2025 }
     defaults:
       run:
         shell: bash
@@ -62,13 +62,12 @@ jobs:
       - run: blood check --frozen
       - run: blood lint
       - run: blood test
-      - run: mkdir -p dist && blood build browserood.main -o ${{ matrix.out }}
       - if: runner.os == 'Windows'
         shell: pwsh
-        run: tools/icon-windows.ps1 ${{ matrix.out }}
+        run: tools/bundle-windows.ps1
       - if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
-        with: { name: browserood-windows, path: dist/browserood.exe }
+        with: { name: browserood-windows, path: dist/Browserood-Windows.zip }
       - if: runner.os == 'Linux'
         run: tools/bundle-linux.sh
       - if: runner.os == 'Linux'

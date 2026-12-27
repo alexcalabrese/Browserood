@@ -30,7 +30,7 @@ rm -rf "$out"
 mkdir -p "$out"
 gh run download "$run" --dir "$out/ci" --name browserood-macos --name browserood-windows --name browserood-linux
 mv "$out/ci/browserood-macos/Browserood-macOS.dmg" "$out/"
-mv "$out/ci/browserood-windows/browserood.exe" "$out/Browserood-Windows.exe"
+mv "$out/ci/browserood-windows/Browserood-Windows.zip" "$out/"
 mv "$out/ci/browserood-linux/browserood-linux.tar.gz" "$out/Browserood-Linux.tar.gz"
 rm -r "$out/ci"
 (cd "$out" && shasum -a 256 Browserood-* > SHA256SUMS.txt)

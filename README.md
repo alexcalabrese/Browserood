@@ -79,7 +79,7 @@ Dracula is dark only.
 | Your computer | Download |
 |---|---|
 | **Mac** with Apple Silicon, macOS 15 or later | [Browserood-macOS.dmg](https://github.com/alexcalabrese/Browserood/releases/latest/download/Browserood-macOS.dmg) |
-| **Windows** 10 or 11, x86-64 | [Browserood-Windows.exe](https://github.com/alexcalabrese/Browserood/releases/latest/download/Browserood-Windows.exe) |
+| **Windows** 10 or 11, x86-64 | [Browserood-Windows.zip](https://github.com/alexcalabrese/Browserood/releases/latest/download/Browserood-Windows.zip) |
 | **Linux**, x86-64 | [Browserood-Linux.tar.gz](https://github.com/alexcalabrese/Browserood/releases/latest/download/Browserood-Linux.tar.gz) |
 
 > [!IMPORTANT]
@@ -110,7 +110,8 @@ For Preferences, click the drop icon in the menu bar.
 
 ### Windows
 
-1. Put the download where it can stay, such as a folder of its own, then open it.
+1. Right-click the download and choose **Extract All**. Put the `Browserood` folder where it can stay,
+   then open `Browserood.exe` in it.
 2. If Windows says it protected your PC, click **More info**, then **Run anyway**.
 3. Choose Browserood as your default browser on the Settings page that opens.
 
@@ -119,12 +120,12 @@ For Preferences, right-click the drop icon in the tray.
 <details>
 <summary><b>Update, fix or remove it</b></summary>
 
-- **Update:** quit Browserood from the tray, then replace the file with the new download.
+- **Update:** quit Browserood from the tray, then replace the files in its folder with the new ones.
 - **VCRUNTIME140.dll is missing:** install Microsoft's
   [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
 - **Start with Windows:** turn it on in Preferences. Without it, a link still starts Browserood when
   needed.
-- **Remove:** choose another default browser, quit Browserood from the tray, and delete the file and its
+- **Remove:** choose another default browser, quit Browserood from the tray, and delete its folder and its
   entries in the registry:
 
   ```bat
@@ -200,7 +201,7 @@ To build what people download:
 | System | Command | Result |
 |---|---|---|
 | macOS | `tools/dmg-mac.sh` | `dist/Browserood-macOS.dmg`, and the app itself in `dist` |
-| Windows | `blood build browserood.main -o browserood.exe`, then `tools/icon-windows.ps1 browserood.exe` | `browserood.exe`, with its icon |
+| Windows | `tools/bundle-windows.ps1` | `dist/Browserood-Windows.zip`, and the program itself in `dist/Browserood` |
 | Linux | `tools/bundle-linux.sh` | `dist/browserood-linux.tar.gz` |
 
 To release a version, raise it in `package.blood` and `src/prefs.blood`, start CI by hand, and run
