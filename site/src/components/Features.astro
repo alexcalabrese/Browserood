@@ -1,6 +1,6 @@
 ---
 import { downloads, links, repo } from "../lib/links";
-import { showcase } from "../lib/themes";
+import { browserood, showcase } from "../lib/themes";
 import Card from "./Card.astro";
 import Icon from "./Icon.astro";
 import Picker from "./Picker.astro";
@@ -16,6 +16,12 @@ const keys = [
   { key: "⇧ Shift", does: "Private window, in most browsers" },
   { key: "⌘ C", does: "Copy the link instead" },
 ];
+const profiles = [
+  { name: "Google Chrome", icon: "chrome", key: "1" },
+  { name: "Chrome – Work", icon: "chrome", key: "W", selected: true },
+  { name: "Chrome – Personal", icon: "chrome", key: "3" },
+  { name: "Safari", icon: "safari", key: "S" },
+] as const;
 ---
 
 <section id="features" class="retro glow" aria-labelledby="features-title">
@@ -53,7 +59,16 @@ const keys = [
         </ul>
       </Card>
 
-      <Card title="Keep your hands on the keyboard" text="Press an app’s number, or choose a key of your own.">
+      <Card
+        title="Pick a Chrome profile"
+        text="Turn it on in Preferences, and each profile gets a row of its own."
+      >
+        <div class="profiles">
+          <Picker theme={browserood} apps={[...profiles]} label="The picker with a work and a personal Chrome profile" />
+        </div>
+      </Card>
+
+      <Card title="Stay on the keyboard" text="Press an app’s number, or choose a key of your own.">
         <ul class="keys">
           {keys.map(({ key, does }) => <li class="lead"><span><kbd>{key}</kbd></span>{does}</li>)}
         </ul>
@@ -94,10 +109,6 @@ const keys = [
 
   .cards > :global(*) {
     grid-column: span 2;
-  }
-
-  .cards > :global(:nth-child(n + 4)) {
-    grid-column: span 3;
   }
 
   .stat {
@@ -195,6 +206,12 @@ const keys = [
     font: 600 1rem/1.375 var(--font);
   }
 
+  .profiles {
+    display: grid;
+    justify-content: center;
+    padding-top: 17px;
+  }
+
   .themes {
     display: flex;
     gap: var(--xl);
@@ -222,10 +239,6 @@ const keys = [
   @media (max-width: 1100px) {
     .cards > :global(*) {
       grid-column: span 3;
-    }
-
-    .cards > :global(:nth-child(n + 3)) {
-      grid-column: 1 / -1;
     }
   }
 

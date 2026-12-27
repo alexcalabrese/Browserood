@@ -25,6 +25,15 @@
 |:---:|:---:|:---:|
 | <img src="…/design.png?raw=true" alt="Design" width="200" /> | <img src="…/before.png?raw=true" alt="Before" width="200" /> | <img src="…/after.png?raw=true" alt="After" width="200" /> |
 
+## README and landing page
+
+<!-- Required when the PR adds, changes or removes something people can see or do, or changes a number
+     they quote, such as a size. Otherwise replace this whole section body with: No user-facing changes.
+     Update both in this PR and say what changed. If one needs nothing, say why. -->
+
+- **README:** <!-- text and docs/images -->
+- **Landing page:** <!-- site/ and design/brilliant/Landing.bl, and whether it still has to be published -->
+
 ## Verification proof
 
 <!-- Required for every PR, including drafts. Observations, not only a checklist. Keep these five

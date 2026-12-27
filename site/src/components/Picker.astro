@@ -10,15 +10,20 @@ import type { Theme } from "../lib/themes";
 interface Props {
   theme: Theme;
   label: string;
+  apps?: { name: string; icon: keyof typeof icons; key: string; selected?: boolean }[];
 }
 
-const { theme, label } = Astro.props;
-const apps = [
-  { name: "Firefox", icon: firefox, key: "F" },
-  { name: "Google Chrome", icon: chrome, key: "2", selected: true },
-  { name: "Microsoft Edge", icon: edge, key: "3" },
-  { name: "Safari", icon: safari, key: "S" },
-];
+const icons = { chrome, edge, firefox, safari };
+const {
+  theme,
+  label,
+  apps = [
+    { name: "Firefox", icon: "firefox", key: "F" },
+    { name: "Google Chrome", icon: "chrome", key: "2", selected: true },
+    { name: "Microsoft Edge", icon: "edge", key: "3" },
+    { name: "Safari", icon: "safari", key: "S" },
+  ],
+} = Astro.props;
 const colours = Object.entries(theme).map(([name, value]) => `--p-${name}:${value}`).join(";");
 ---
 
@@ -27,7 +32,7 @@ const colours = Object.entries(theme).map(([name, value]) => `--p-${name}:${valu
     {
       apps.map(({ name, icon, key, selected }) => (
         <div class:list={["row", { selected }]}>
-          <Image src={icon} alt="" width={39} height={39} densities={[1, 2]} />
+          <Image src={icons[icon]} alt="" width={39} height={39} densities={[1, 2]} />
           <span class="app">{name}</span>
           <span class="key">{key}</span>
         </div>
