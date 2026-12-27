@@ -7,10 +7,22 @@ A browser prompter for macOS, Windows and Linux, written in
 Set it as your default browser. When you click a link in another app, a small picker
 appears and you choose which browser opens it.
 
-> **Status: early.** On macOS, `blood run -- https://example.com` shows the picker with your
-> installed apps and opens the link in the one you choose. It can't be the default browser yet, and
-> Windows and Linux don't find or open apps yet. [docs/spec.md](docs/spec.md) has the target
-> behaviour and the build order.
+![The picker, with Firefox selected](docs/evidence/pr-1/selected.png)
+
+> **Status: early.** It works on macOS as a background app with a menu bar icon. There are no
+> preferences yet, so hotkeys and order can't be changed in the app. Windows and Linux don't find or
+> open apps yet. [docs/spec.md](docs/spec.md) has the target behaviour and the build order.
+
+## Use it on macOS
+
+```sh
+tools/bundle-mac.sh
+cp -R dist/Browserood.app /Applications/
+open /Applications/Browserood.app
+```
+
+The first launch asks to make it your default browser. You can also do that later from the globe
+icon in the menu bar. To go back, choose another browser in System Settings > Desktop & Dock.
 
 ## Develop
 
@@ -20,7 +32,7 @@ Install the Blood version pinned in [package.blood](package.blood), then:
 blood check   # types and ownership
 blood lint
 blood test    # headless, opens no window
-blood run -- https://example.com
+blood run -- https://example.com   # shows the picker once
 ```
 
 `check` and `lint` need only Blood. `test`, `run` and `build` also compile the native half of

@@ -66,3 +66,5 @@ jobs:
       - run: blood lint
       - run: blood test
       - run: mkdir -p dist && blood build browserood.main -o ${{ matrix.out }}
+      - if: runner.os == 'macOS'
+        run: tools/bundle-mac.sh

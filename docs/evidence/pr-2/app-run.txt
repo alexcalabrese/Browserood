@@ -1,0 +1,22 @@
+A test copy of the bundle, with its own app id and settings. Key presses came from inside the
+app, and a stand-in for macOS's open recorded its arguments, one per bracket.
+
+== cold start, F
+[-a][Safari][https://www.example.com/cold?a=1&b=2]
+== warm, shift+G
+[-a][Google Chrome][--new][--args][--incognito][https://www.example.com/warm]
+== escape
+== not a web link
+== menu restore, F
+[-a][Safari][https://www.example.com/esc]
+
+Menu as macOS had it, before choosing Restore:
+Restore recently closed URL | enabled=1 state=0
+ | enabled=0 state=0
+Set as default browser | enabled=1 state=0
+ | enabled=0 state=0
+Quit | enabled=1 state=0
+icon symbol=globe inMenuBar=1
+
+CPU time while hidden: 0:00.42 at the start, 0:00.42 five seconds later.
+After Quit: no process left.

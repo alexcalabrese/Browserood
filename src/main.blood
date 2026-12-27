@@ -1,17 +1,19 @@
 namespace browserood
 
-/// Milliseconds to wait for input before looking again.
-const WAIT_MS: u64 = 16
+/// How long to wait for input before looking again, in milliseconds. A link or a menu choice ends
+/// the wait, so the hidden app can sleep long.
+const SHOWN_WAIT_MS: u64 = 16
+const HIDDEN_WAIT_MS: u64 = 1000
 
 pub fn main() -> u8 {
     match std.os.target() {
-        .MacOs => provide { std.sys.Host, ui.WindowHost, place.Native, desktop.Mac } { start(.Mac) }
-        .Windows => provide { std.sys.Host, ui.WindowHost, place.Native, desktop.Missing } { start(.Windows) }
-        _ => provide { std.sys.Host, ui.WindowHost, place.Native, desktop.Missing } { start(.Linux) }
+        .MacOs => provide { std.sys.Host, ui.WindowHost, system.Native, desktop.Mac } { start(.Mac) }
+        .Windows => provide { std.sys.Host, ui.WindowHost, system.Native, desktop.Missing } { start(.Windows) }
+        _ => provide { std.sys.Host, ui.WindowHost, system.Native, desktop.Missing } { start(.Linux) }
     }
 }
 
-bundle Needs = { std.sys.Fs, std.sys.Env, std.sys.Stdio, ui.WindowHost, place.Native, desktop.Desktop }
+bundle Needs = { std.sys.Fs, std.sys.Env, std.sys.Stdio, ui.WindowHost, system.Native, desktop.Desktop }
 
 /// The system refused to open a window.
 @derive(Copy) struct NoWindow {}
@@ -44,18 +46,14 @@ fn start(board: keys.Board) -> u8 needs { Needs } {
     }
 }
 
-/// Shows the picker for the link among the arguments and carries out what the user picks.
+/// Opens the window and shows the picker for each link that comes in.
 fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.Unsupported, NoWindow } {
-    let url = link.from_args(std.os.args()) ?? ""
+    system.Native.start()
+    let resident = system.Native.resident() == 1
     let dir = store.folder()
     let state = if dir is .Some(d) { store.load(d)? } else { saved.State {} }
-    let before = state.clone()
-    state.scanned(desktop.known(desktop.Desktop.installed()))
-    if dir is .Some(d) {
-        if state != before { store.save(d, state)? }
-    }
-
     let height = state.height.to_f32()
+
     let sh = ui.Window.open(picker.WIDTH, height, "Browserood", .Dark, .FloatingPanel {
         start_hidden: true
         focus: .Activating
@@ -66,48 +64,151 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
     if !sh.is_open() { fail NoWindow {} }
     defer sh.close()
     let _ = sh.set_dock_icon_visible(false)
-    place.at_pointer(mut sh, picker.WIDTH, height)
-    sh.set_visible(true)
+    system.Native.start()
 
-    let s = picker.State.new(url, state)
-    show(mut sh, mut s, height, board)
-    match s.wish {
-        .Some(.Open { name, how }) => {
-            let .Some(app) = apps.find(name) else { return }
-            if !s.url.is_empty() { desktop.Desktop.open(app, s.url, how)? }
+    if resident && !state.setup_done {
+        state.setup_done = true
+        if dir is .Some(d) { store.save(d, state)? }
+        system.Native.make_default()
+    }
+
+    let url = link.from_args(std.os.args()) ?? ""
+    let show_now = !resident || !url.is_empty()
+    loop {
+        if !show_now {
+            match wait(mut sh) {
+                .Quit => return
+                .Restore => {}
+                .Link { url: next } => { url = move next }
+            }
         }
-        .Some(.Copy) => { let _ = sh.clipboard_write(s.url) }
-        .Some(.Hide) | .None => {}
+        show_now = false
+        let before = state.clone()
+        state.scanned(desktop.known(desktop.Desktop.installed()))
+        if dir is .Some(d) {
+            if state != before { store.save(d, state)? }
+        }
+        let s = picker.State.new(url, state)
+        let end = show(mut sh, mut s, height, board)
+        if !resident {
+            carry_out(mut sh, s, 0)?
+            return
+        }
+        match end {
+            .Quit => return
+            .Link { url: next } => {
+                // Another link came in while the picker was up: show it for that one.
+                url = move next
+                show_now = true
+            }
+            .Decided { front } => {
+                // One link that can't be opened mustn't end the app.
+                try { carry_out(mut sh, s, front)? } catch {
+                    std.sys.IoError { .. } | std.sys.Nonzero { .. } | link.Error.NotWeb | desktop.Unsupported { .. } =>
+                        std.sys.Stdio.eprintln("browserood: the link could not be opened")
+                }
+            }
+        }
     }
 }
 
-/// Runs the picker until the user decides, or it closes or loses focus.
+/// Does what the user picked, and hides the picker. `front` is the app that was in front before, or
+/// 0; it gets the focus back unless another app opens the link.
+fn carry_out(mut sh: ui.Window, s: picker.State, front: i32) needs { Needs } fails { link.Error, std.sys.IoError, std.sys.Nonzero, desktop.Unsupported } {
+    match s.wish {
+        .Some(.Open { name, how }) => {
+            if how.background { step_back(mut sh, front) } else { sh.set_visible(false) }
+            let .Some(app) = apps.find(name) else { return }
+            if !s.url.is_empty() { desktop.Desktop.open(app, s.url, how)? }
+        }
+        .Some(.Copy) => {
+            let _ = sh.clipboard_write(s.url)
+            step_back(mut sh, front)
+        }
+        .Some(.Hide) => step_back(mut sh, front)
+        // The user went to another app, which has the focus already.
+        .None => sh.set_visible(false)
+    }
+}
+
+fn step_back(mut sh: ui.Window, front: i32) needs { ui.WindowHost } {
+    if front == 0 || !sh.hide_to_app(front) { sh.set_visible(false) }
+}
+
+/// Why the hidden app woke up.
+enum Call { Link { url: str }, Restore, Quit }
+
+fn no_events() -> Vec<ui.engine.HostEvent> {
+    Vec.filled<ui.engine.HostEvent>(32, ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 })
+}
+
+/// The next link that is one, skipping any that isn't.
+fn next_link() -> Option<str> needs { system.Native } {
+    while system.next_url() is .Some(url) {
+        if link.is_web(url) { return .Some(url) }
+    }
+    .None
+}
+
+/// Waits, hidden, for a link or a menu choice.
+fn wait(mut sh: ui.Window) -> Call needs { ui.WindowHost, system.Native } {
+    let events = no_events()
+    while true {
+        if next_link() is .Some(url) { return .Link { url } }
+        match system.next_command() {
+            .Some(.Quit) => return .Quit
+            .Some(.Restore) => return .Restore
+            .None => {}
+        }
+        let n = sh.poll(HIDDEN_WAIT_MS, mut events)
+        for i in 0..n {
+            if events[i].kind == ui.engine.EV_QUIT { return .Quit }
+        }
+    }
+    .Quit
+}
+
+/// How the picker's turn ended.
+enum End {
+    /// The user picked, dismissed it or went elsewhere: see `picker.State.wish`.
+    Decided { front: i32 }
+    Link { url: str }
+    Quit
+}
+
+/// Shows the picker until the user decides, it loses focus or another link comes in.
 ///
 /// This is `Window.run_with` with a look at each raw event first: hotkeys need the hardware code,
 /// and clicks the held modifiers.
-fn show(mut sh: ui.Window, mut s: picker.State, height: f32, board: keys.Board) needs { ui.WindowHost } {
+fn show(mut sh: ui.Window, mut s: picker.State, height: f32, board: keys.Board) -> End needs { ui.WindowHost, system.Native } {
+    let front = system.Native.front_app()
     let scene = ui.Scene.open<picker.Msg>(256, picker.WIDTH, height)
     let decoder = keys.Decoder.new(board)
-    let none = ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 }
-    let events = Vec.filled<ui.engine.HostEvent>(32, none)
+    let events = no_events()
     let had_focus = false
+    place.at_pointer(mut sh, picker.WIDTH, height)
+    sh.set_visible(true)
     while s.wish.is_none() {
         let kind = scene.step_host_with(s, mut sh, picker.draw)
         let active = scene.wants_frame()
         let _ = sh.present(mut scene, kind, active)
-        let n = sh.poll_window(WAIT_MS, mut events, mut scene, ui.OutlineText {})
+        let n = sh.poll_window(SHOWN_WAIT_MS, mut events, mut scene, ui.OutlineText {})
+        if next_link() is .Some(url) { return .Link { url } }
+        if system.next_command() is .Some(.Quit) { return .Quit }
         for i in 0..n {
             let ev = events[i]
+            if ev.kind == ui.engine.EV_QUIT { return .Quit }
             if ev.kind == ui.engine.EV_FOCUS { had_focus = true }
-            if ev.kind == ui.engine.EV_BLUR && had_focus { return }
+            if ev.kind == ui.engine.EV_BLUR && had_focus { return .Decided { front } }
             if ev.kind == ui.engine.EV_DOWN || ev.kind == ui.engine.EV_UP || ev.kind == ui.engine.EV_KEY || ev.kind == ui.engine.EV_MODS {
                 s.hold(ui.engine.mac_mods(ev.mods))
             }
             if decoder.feed(ev) is .Some(press) {
-                if s.press(press) { return }
+                if s.press(press) { return .Decided { front } }
             }
-            if !sh.route_event_with(ev, mut scene, mut s, picker.draw, picker.on) { return }
-            if s.wish.is_some() { return }
+            if !sh.route_event_with(ev, mut scene, mut s, picker.draw, picker.on) { return .Quit }
+            if s.wish.is_some() { return .Decided { front } }
         }
     }
+    .Decided { front }
 }

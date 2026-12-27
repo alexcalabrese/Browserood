@@ -1,8 +1,6 @@
 /// Where the picker opens.
 namespace place
 
-extern service Native { fn pointer(mut xy: [f32]) -> u32 = "browserood_pointer"; }
-
 fn clamp(x: f32, lo: f32, hi: f32) -> f32 {
     // A screen smaller than the window keeps the near edge.
     if x > hi && hi >= lo { hi } else if x < lo || hi < lo { lo } else { x }
@@ -18,9 +16,9 @@ pub fn origin(px: f32, py: f32, w: f32, h: f32, area: ui.Rect) -> (f32, f32) {
 }
 
 /// Moves the picker to the pointer. Does nothing where the pointer's place isn't known.
-pub fn at_pointer(mut sh: ui.Window, w: f32, h: f32) needs { ui.WindowHost, Native } {
+pub fn at_pointer(mut sh: ui.Window, w: f32, h: f32) needs { ui.WindowHost, system.Native } {
     let xy: [f32; 2] = [0.0, 0.0]
-    if Native.pointer(mut xy) != 1 { return }
+    if system.Native.pointer(mut xy) != 1 { return }
     let .Some(screen) = sh.display_at_pointer() else { return }
     let (x, y) = origin(xy[0], xy[1], w, h, screen.visible_rect())
     let _ = sh.set_panel_origin(x, y)

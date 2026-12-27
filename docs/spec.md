@@ -64,6 +64,16 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
 - Only http and https links with a host are accepted.
 - The picker stays inside all four edges of the usable screen, clear of the Dock and menu bar.
 
+- Installed apps are looked up each time the picker opens, so nothing needs rescanning.
+- "Set as default browser" is in the menu bar menu until there are preferences.
+- After Escape or a copy, the app that was in front gets the focus back.
+
+## Background on macOS
+
+`native/mac.m` takes links, shows the menu bar icon and asks for the default browser;
+`src/system.blood` declares it. Only the app bundle stays in the background. A bare binary shows the
+picker once and exits, which is also what Windows and Linux do for now, through `native/stub.c`.
+
 ## Hotkeys
 
 `ui` reports characters, so `src/keys.blood` reads the raw window events. macOS and Windows give the
