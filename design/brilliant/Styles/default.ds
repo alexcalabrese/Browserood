@@ -259,7 +259,7 @@ color.danger:         danger.mid
 color.os.close:           #ED6A5E
 color.os.minimise:        #F4BF4F
 color.os.zoom:            #61C454
-color.os.titlebar:        #202020
+color.os.titlebar:        { $default: #202020, light: #F3F3F3 }
 color.os.menu.mac:        #646464
 color.os.menu.mac.line:   #7A7A7A
 color.os.menu.win:        #F9F9F9
@@ -387,3 +387,6 @@ size.theme.mini.long: { $type: number, $default: 44 }
 
 // Text and icons on color.accent. The same as strong text, unless a theme's accent needs another.
 color.text.selected: color.text.strong
+
+// Windows 11 rounds windows itself, at this radius. Linux windows stay square: the desktop frames them.
+radius.os.windows: 8
