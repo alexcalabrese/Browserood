@@ -6,7 +6,7 @@ namespace prefs
 
 pub const WIDTH: f32 = 800.0
 pub const HEIGHT: f32 = 548.0
-pub const VERSION: str = "0.1.0"
+pub const VERSION: str = "0.2.0"
 const HOME_URL: str = "https://github.com/alexcalabrese/Browserood"
 const ISSUES_URL: str = "https://github.com/alexcalabrese/Browserood/issues"
 

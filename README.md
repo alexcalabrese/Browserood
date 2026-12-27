@@ -29,7 +29,7 @@ click a link in any app, a small window appears and you choose where it opens.
 - **Quiet:** it waits in the background. Its only network request is a daily look for a new version.
 
 > [!NOTE]
-> Browserood is young. It works on all three systems, and updates itself from the version after 0.1.0.
+> Browserood is young. It works on all three systems, and updates itself from version 0.2.0 on.
 
 ## See it
 
