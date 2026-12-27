@@ -16,3 +16,35 @@ A Blood package (`package.blood` plus `.blood` files in `src/`).
   checks. Don't add automatic triggers, throwaway ones included, without asking.
 - URLs are untrusted input. Pass them to processes as a separate argument, never through a shell.
 - Pull requests follow `.github/pull_request_template.md`. Screenshots use sample apps only.
+
+## Design
+
+The screens live in the Brilliant project `design/brilliant`: `main.bl` draws the app as it is today,
+and `Styles/default.ds` holds the tokens. Follow https://brilliant.design/docs for canvas changes.
+
+- **Reuse first.** Look in the `Components` section of `main.bl` before drawing. Place a linked copy
+  (`inst`) and override only its content. The second time a part is needed, make it a component.
+- **Variants, not lookalikes.** A missing state, tab or OS is a new `variant()` on the existing
+  component.
+- **Bind every value.** Colours, spacing, radii, strokes and sizes use tokens, and text uses a
+  `typography.ui.*` style. Add a missing token to `default.ds` instead of typing a value.
+- **Themes are modes.** The app is dark only, so design in `theme(dark)`. Never draw separate
+  components for light.
+- **Use auto layout** for anything that grows, such as app names and lists.
+- **Keep proposals apart.** Draw them on their own canvas. Change the screens in `main.bl` when the
+  app changes, in the same PR.
+- **Check the result.** Export the affected screens before and after and look at them: nothing else
+  may change. Commit the `.bl`, `.ds` and `Assets/` files together. CI doesn't check the design.
+
+### Images
+
+- Reuse what is in `design/brilliant/Assets` first. Browser icons are the makers' own: never generate
+  or redraw them. Screens, controls, text and icons stay editable in Brilliant or in code.
+- For a new illustration or background in T3 Code, use a GPT model with its image generation skill.
+  Other agents, Claude included, hand it over with `delegate_task` to the `codex` provider. This is a
+  standing request from the owner, so don't ask each time.
+- The delegate can't see your conversation. Give it the purpose, size on screen, background, absolute
+  paths of any style references, and an absolute output path with a new versioned name (`empty-v2.png`).
+- Look at the result at its real size before using it: clean edges, matching style, no stray text.
+- If that isn't available, say so and ask. Don't switch to another generator, Brilliant's included, or
+  to a paid API. Outside T3 Code, use the session's image tool and name it in the PR.
