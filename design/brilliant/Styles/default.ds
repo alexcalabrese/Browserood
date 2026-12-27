@@ -396,3 +396,18 @@ size.picker.list: { $type: number, $default: 156 }
 
 // Around the picker's list.
 spacing.look.list: { $default: spacing.hint, soft: spacing.xs }
+
+// The logo (Logo in main.bl). The same in every theme. tools/icons.py makes the app's icons from it.
+color.logo.drop.top: #EC4C62
+color.logo.drop.bottom: #E0405A
+color.logo.globe: #FFFFFF
+// On the dark tile, which only macOS uses.
+color.logo.tile.drop.top: #F4566B
+color.logo.tile.drop.bottom: #D93049
+color.logo.tile.top: #2A2342
+color.logo.tile.bottom: #0C0A12
+color.logo.tile.edge: #544B78
+size.logo: { $type: number, $default: 112 }
+size.logo.small: { $type: number, $default: 32 }
+size.logo.bar: { $type: number, $default: 18 }
+radius.logo: { $type: number, $default: 25 }

@@ -39,6 +39,7 @@ test "browsers get the catalogue's names" {
 test "our own entry starts the program wherever it is" {
     let exe = "/home/a b/50%/q\"$`\\/browserood"
     let e = parse(own_entry(exe))
+    assert e.icon == "browserood"
     assert e.browser && e.name == "Browserood"
     let link: Vec<str> = ["https://x/"]
     let want: Vec<str> = [exe.clone(), "https://x/"]

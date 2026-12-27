@@ -121,6 +121,32 @@ uint32_t browserood_hand_over(const uint8_t *url, size_t n) {
 
 // -- Tray icon --------------------------------------------------------------------------------
 
+extern const unsigned char browserood_ico[];
+extern const size_t browserood_ico_size;
+
+static HICON load_icon(int side) {
+    // An .ico file: a header of 6 bytes, then 16 for each picture, from small to large.
+    uint16_t count;
+    memcpy(&count, browserood_ico + 4, sizeof count);
+    const unsigned char *entry = browserood_ico + 6;
+    // A width of 0 means 256. Take the first picture that is large enough.
+    for (uint16_t i = 1; i < count && entry[0] && entry[0] < side; i++) entry += 16;
+    uint32_t size, start;
+    memcpy(&size, entry + 8, sizeof size);
+    memcpy(&start, entry + 12, sizeof start);
+    if (start > browserood_ico_size || size > browserood_ico_size - start) return NULL;
+    return CreateIconFromResourceEx((BYTE *)browserood_ico + start, size, TRUE, 0x00030000, side, side, LR_DEFAULTCOLOR);
+}
+
+// The app's icon in the size that `metric` names. It comes from the program's own data and not from
+// a resource: Blood adds one with the manifest, and the linker takes only one.
+static HICON own_icon(int metric) {
+    static HICON tray_icon, window_icon;
+    HICON *icon = metric == SM_CXSMICON ? &tray_icon : &window_icon;
+    if (!*icon) *icon = load_icon(GetSystemMetrics(metric));
+    return *icon;
+}
+
 static void show_icon(void) {
     NOTIFYICONDATAW d = { .cbSize = sizeof d, .hWnd = g_agent, .uID = 1, .uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP };
     d.uCallbackMessage = WM_TRAY;
@@ -192,8 +218,7 @@ void browserood_start(void) {
     WNDCLASSW wc = { .lpfnWndProc = agent_proc, .hInstance = self, .lpszClassName = AGENT };
     if (!RegisterClassW(&wc)) return;
     g_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
-    SHSTOCKICONINFO info = { .cbSize = sizeof info };
-    if (SUCCEEDED(SHGetStockIconInfo(SIID_WORLD, SHGSI_ICON | SHGSI_SMALLICON, &info))) g_icon = info.hIcon;
+    g_icon = own_icon(SM_CXSMICON);
     // Never shown. Not a message-only window, because those don't hear that Explorer restarted.
     g_agent = CreateWindowExW(WS_EX_TOOLWINDOW, AGENT, L"Browserood", WS_POPUP, 0, 0, 0, 0, NULL, NULL, self, NULL);
     if (!g_agent) return;
@@ -421,6 +446,8 @@ void browserood_dress(const uint8_t *title, size_t n, uint32_t is_dark) {
     DWORD corners = ROUND;
     DwmSetWindowAttribute(want.found, DARK, &dark, sizeof dark);
     DwmSetWindowAttribute(want.found, CORNERS, &corners, sizeof corners);
+    SendMessageW(want.found, WM_SETICON, ICON_BIG, (LPARAM)own_icon(SM_CXICON));
+    SendMessageW(want.found, WM_SETICON, ICON_SMALL, (LPARAM)own_icon(SM_CXSMICON));
 }
 
 // 1 when Windows is set to dark colours for apps. Versions without the setting are light.

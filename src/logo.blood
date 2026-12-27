@@ -1,0 +1,61 @@
+/// The logo: a globe in a drop. The outline is the one in tools/icons.py, on a grid of 100 by 100.
+namespace logo
+
+const TOP: u32 = 0xec4c62
+const BOTTOM: u32 = 0xe0405a
+/// Straight pieces in each curve of the drop.
+const STEPS: u64 = 24
+
+/// A point `t` of the way along the curve from `a` to `d`.
+fn along(a: ui.canvas.Pt, b: ui.canvas.Pt, c: ui.canvas.Pt, d: ui.canvas.Pt, t: f32) -> ui.canvas.Pt {
+    let u = 1.0 - t
+    let (p, q, r, s) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t)
+    ui.canvas.Pt.new(p * a.x + q * b.x + r * c.x + s * d.x, p * a.y + q * b.y + r * c.y + s * d.y)
+}
+
+/// The right half of the drop, from its tip to the bottom.
+fn half() -> Vec<ui.canvas.Pt> {
+    let out: Vec<ui.canvas.Pt> = [ui.canvas.Pt.new(50.0, 4.7), ui.canvas.Pt.new(51.9, 5.2)]
+    for i in 0..STEPS + 1 { out.push(along(ui.canvas.Pt.new(53.4, 6.6), ui.canvas.Pt.new(62.0, 16.4), ui.canvas.Pt.new(84.0, 39.0), ui.canvas.Pt.new(84.0, 61.0), i.to_f32() / STEPS.to_f32())) }
+    for i in 1..STEPS + 1 {
+        let angle = std.f32.PI * 0.5 * i.to_f32() / STEPS.to_f32()
+        out.push(ui.canvas.Pt.new(50.0 + 34.0 * std.f32.cos(angle), 61.0 + 34.0 * std.f32.sin(angle)))
+    }
+    out
+}
+
+/// Draws the logo `side` points wide and high. It says nothing to screen readers.
+pub fn draw<Msg>(mut v: ui.View<Msg>, side: f32) {
+    v.canvas_static("logo", ui.Size { w: side, h: side }) { mut c => paint(mut c, side) }
+    v.decorative()
+}
+
+/// The drop's colour at the height `y`.
+fn ink(y: f32) -> ui.Color { ui.Color.mix_srgb(look.solid(TOP), look.solid(BOTTOM), y / 100.0) }
+
+fn paint(mut c: ui.canvas.Ctx, side: f32) {
+    let k = side / 100.0
+    let from = ui.canvas.Pt.new(c.bounds.x, c.bounds.y)
+    let edge = half()
+    // Only the outline is smoothed. Smooth edges between the triangles would show as thin rays.
+    let inside = ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA
+    for flip in [1.0f32, -1.0] {
+        for i in 1..edge.len() {
+            let (a, b) = (edge[i - 1], edge[i])
+            let (start, end) = (look.at(from, k, 50.0 + (a.x - 50.0) * flip, a.y), look.at(from, k, 50.0 + (b.x - 50.0) * flip, b.y))
+            c.tri(look.at(from, k, 50.0, 61.0), start, end, ink(61.0), ink(a.y), ink(b.y), inside)
+        }
+    }
+    // The globe: its edge, the line down each side, and the one across.
+    let line = ui.canvas.StrokeStyle { width: 5.0 * k, ink: look.solid(look.WHITE), caps: ui.CAP_ROUND }
+    let (middle, r) = (61.0f32, 25.0f32)
+    c.arc(look.at(from, k, 50.0, middle), r * k, 0.0, std.f32.PI * 2.0, line)
+    // Curves this long make each half of an oval.
+    let (wide, bend) = (10.5f32, 0.5523f32)
+    for side_of in [1.0f32, -1.0] {
+        for up in [1.0f32, -1.0] {
+            c.cubic_bezier(look.at(from, k, 50.0, middle - r * up), look.at(from, k, 50.0 + wide * bend * side_of, middle - r * up), look.at(from, k, 50.0 + wide * side_of, middle - r * bend * up), look.at(from, k, 50.0 + wide * side_of, middle), line)
+        }
+    }
+    c.line(look.at(from, k, 50.0 - r, middle), look.at(from, k, 50.0 + r, middle), line)
+}

@@ -460,6 +460,7 @@ fn scheme(mut v: ui.View<Msg>, s: State, l: Look, icon: look.Icon, which: themes
 
 fn about(mut v: ui.View<Msg>, l: Look) {
     v.col("about", ui.Box { h: .Fill, gap: 13.0, justify: .Center }) { mut v =>
+        v.row("mark", ui.Box { justify: .Center }) { mut v => logo.draw(mut v, 112.0) }
         v.row("name", ui.Box { justify: .Center }) { mut v => v.text("t", "Browserood", l.big) }
         v.row("what", ui.Box { justify: .Center }) { mut v => v.text("t", "The browser prompter for macOS, Windows and Linux", l.text) }
         v.row("version", ui.Box { justify: .Center }) { mut v => v.text("t", "Version $VERSION", l.dim) }

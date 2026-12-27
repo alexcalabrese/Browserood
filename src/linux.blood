@@ -217,17 +217,30 @@ fn exec_word(path: str) -> str {
 /// Browserood's own `.desktop` file, for the program at `exe`.
 fn own_entry(exe: str) -> str {
     let run = exec_word(exe)
-    let text = "[Desktop Entry]\nType=Application\nName=Browserood\nComment=Choose a browser for each link\nExec=$run %u\nIcon=web-browser\nTerminal=false\n"
+    let text = "[Desktop Entry]\nType=Application\nName=Browserood\nComment=Choose a browser for each link\nExec=$run %u\nIcon=browserood\nTerminal=false\n"
     text = "${text}Categories=Network;WebBrowser;\nMimeType=x-scheme-handler/http;x-scheme-handler/https;\nActions=restore;preferences;quit;\n"
     text = "$text\n[Desktop Action restore]\nName=Restore recently closed URL\nExec=$run --restore\n"
     text = "$text\n[Desktop Action preferences]\nName=Preferences\nExec=$run --preferences\n"
     "$text\n[Desktop Action quit]\nName=Quit\nExec=$run --quit\n"
 }
 
+/// The logo, as `icons/drop.svg` has it. Desktops draw it at any size.
+const LOGO: str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"128\" viewBox=\"3 2.5 94 94\"><defs><linearGradient id=\"d\" x1=\"50\" y1=\"4\" x2=\"50\" y2=\"95\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#EC4C62\"/><stop offset=\"1\" stop-color=\"#E0405A\"/></linearGradient></defs><path d=\"M46.6 6.6Q50 2.8 53.4 6.6C62 16.4 84 39 84 61A34 34 0 0 1 16 61C16 39 38 16.4 46.6 6.6Z\" fill=\"url(#d)\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"5\"><circle cx=\"50\" cy=\"61\" r=\"25\"/><ellipse cx=\"50\" cy=\"61\" rx=\"10.5\" ry=\"25\"/><path d=\"M25 61H75\"/></g></svg>\n"
+
+/// Puts the logo where desktops look for the icon that the entries name.
+fn add_icon(data: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let dir = std.path.join(data, "icons/hicolor/scalable/apps")
+    let path = std.path.join(dir, "browserood.svg")
+    if std.sys.Fs.exists(path)? && std.sys.Fs.read(path)? == std.bytes.of_str(LOGO) { return }
+    std.sys.Fs.make_dir_all(dir)?
+    std.sys.write_text(path, LOGO)?
+}
+
 /// Lists this program among the user's apps, so the desktop can offer it as a browser. Changes
 /// nothing when it's there already.
 pub fn register() needs { std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
     let .Some(data) = home_or("XDG_DATA_HOME", ".local/share") else { return }
+    add_icon(data)?
     let dir = std.path.join(data, "applications")
     let path = std.path.join(dir, ID)
     let text = own_entry(std.sys.Fs.resolve("/proc/self/exe")?)
@@ -246,7 +259,7 @@ fn login_file() -> Option<str> needs { std.sys.Env } {
 }
 
 fn login_entry(exe: str) -> str {
-    "[Desktop Entry]\nType=Application\nName=Browserood\nComment=Choose a browser for each link\nExec=${exec_word(exe)} --hidden\nIcon=web-browser\nTerminal=false\n"
+    "[Desktop Entry]\nType=Application\nName=Browserood\nComment=Choose a browser for each link\nExec=${exec_word(exe)} --hidden\nIcon=browserood\nTerminal=false\n"
 }
 
 /// Whether the entry in `text` runs at login. Desktops turn one off by adding a line to it.

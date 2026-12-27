@@ -44,7 +44,7 @@ pub fn draw_icon<Msg>(mut v: ui.View<Msg>, icon: Icon, side: f32, ink: ui.Color)
 }
 
 /// The place on screen of a point on the grid that starts at `from`.
-fn at(from: ui.canvas.Pt, k: f32, x: f32, y: f32) -> ui.canvas.Pt { from.translate(x * k, y * k) }
+pub fn at(from: ui.canvas.Pt, k: f32, x: f32, y: f32) -> ui.canvas.Pt { from.translate(x * k, y * k) }
 
 fn paint(mut c: ui.canvas.Ctx, icon: Icon, side: f32, ink: ui.Color) {
     let k = side / GRID

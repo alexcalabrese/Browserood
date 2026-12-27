@@ -5,7 +5,8 @@ set -eu
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/^ *version: "\(.*\)"$/\1/p' package.blood)
 app=dist/Browserood.app
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp icons/browserood.icns "$app/Contents/Resources/"
 "${BLOOD:-blood}" build -o "$app/Contents/MacOS/browserood"
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -15,6 +16,7 @@ cat > "$app/Contents/Info.plist" <<EOF
     <key>CFBundleIdentifier</key><string>app.browserood</string>
     <key>CFBundleName</key><string>Browserood</string>
     <key>CFBundleExecutable</key><string>browserood</string>
+    <key>CFBundleIconFile</key><string>browserood</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$version</string>
     <key>CFBundleVersion</key><string>$version</string>

@@ -53,6 +53,47 @@ static void add_item(NSMenu *menu, NSString *title, SEL action) {
     [menu addItemWithTitle:title action:action keyEquivalent:@""].target = g_agent;
 }
 
+// A curve with one handle at (x, y), as in the logo's outline.
+static void curve(NSBezierPath *p, double x, double y, double to_x, double to_y) {
+    NSPoint a = p.currentPoint;
+    [p curveToPoint:NSMakePoint(to_x, to_y)
+        controlPoint1:NSMakePoint(a.x + (x - a.x) * 2 / 3, a.y + (y - a.y) * 2 / 3)
+        controlPoint2:NSMakePoint(to_x + (x - to_x) * 2 / 3, to_y + (y - to_y) * 2 / 3)];
+}
+
+// The logo in one colour, with the globe cut out. The system colours it to suit the menu bar.
+// The outline is the small one in tools/icons.py, on a grid of 100 by 100 that goes down.
+static NSImage *bar_icon(void) {
+    NSBezierPath *drop = [NSBezierPath bezierPath];
+    [drop moveToPoint:NSMakePoint(46.6, 6.6)];
+    curve(drop, 50, 2.8, 53.4, 6.6);
+    [drop curveToPoint:NSMakePoint(84, 61) controlPoint1:NSMakePoint(62, 16.4) controlPoint2:NSMakePoint(84, 39)];
+    [drop appendBezierPathWithArcWithCenter:NSMakePoint(50, 61) radius:34 startAngle:0 endAngle:180];
+    [drop curveToPoint:NSMakePoint(46.6, 6.6) controlPoint1:NSMakePoint(16, 39) controlPoint2:NSMakePoint(38, 16.4)];
+    [drop closePath];
+    NSBezierPath *globe = [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(22.5, 33.5, 55, 55)];
+    NSBezierPath *lines = [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(39, 30, 22, 62)];
+    [lines moveToPoint:NSMakePoint(21, 61)];
+    [lines lineToPoint:NSMakePoint(79, 61)];
+    lines.lineWidth = 5;
+    NSImage *icon = [NSImage imageWithSize:NSMakeSize(18, 18) flipped:YES drawingHandler:^BOOL(NSRect to) {
+        NSAffineTransform *fit = [NSAffineTransform transform];
+        [fit scaleBy:to.size.width / 100];
+        [fit concat];
+        [NSColor.blackColor set];
+        [drop fill];
+        NSGraphicsContext.currentContext.compositingOperation = NSCompositingOperationDestinationOut;
+        [globe fill];
+        NSGraphicsContext.currentContext.compositingOperation = NSCompositingOperationSourceOver;
+        [globe addClip];
+        [lines stroke];
+        return YES;
+    }];
+    icon.template = YES;
+    icon.accessibilityDescription = @"Browserood";
+    return icon;
+}
+
 // Whether this is the app bundle, which stays in the background. A bare binary shows one link.
 uint32_t browserood_resident(void) { return NSBundle.mainBundle.bundleIdentifier != nil; }
 
@@ -79,9 +120,7 @@ void browserood_start(void) {
         [menu addItem:NSMenuItem.separatorItem];
         add_item(menu, @"Quit", @selector(quit:));
         g_item = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
-        NSImage *icon = [NSImage imageWithSystemSymbolName:@"globe" accessibilityDescription:@"Browserood"];
-        icon.template = YES;
-        g_item.button.image = icon;
+        g_item.button.image = bar_icon();
         g_item.button.toolTip = @"Browserood";
         g_item.menu = menu;
     }

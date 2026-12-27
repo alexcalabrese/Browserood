@@ -22,20 +22,21 @@ open /Applications/Browserood.app
 ```
 
 The first launch asks to make it your default browser. You can also do that later: click the
-globe icon in the menu bar and choose Preferences... The order of the apps and their hotkeys are
+drop icon in the menu bar and choose Preferences... The order of the apps and their hotkeys are
 there too, and a switch to start Browserood when you log in. Until you choose a hotkey, an app has
 the number of its place in the list, 1 to 9. To go back, choose another browser in System Settings >
 Desktop & Dock.
 
 ## Use it on Windows
 
-Build it with `blood build browserood.main -o browserood.exe`, or download `browserood-windows` from
-the latest CI run. Put `browserood.exe` where it can stay, then start it. It isn't signed, so Windows
-may warn about it. If it says VCRUNTIME140.dll is missing, install Microsoft's Visual C++
-Redistributable.
+Download `browserood-windows` from the latest CI run, or build it with
+`blood build browserood.main -o browserood.exe` and give the file its icon with
+`tools/icon-windows.ps1 browserood.exe`. Put `browserood.exe` where it can stay, then start it. It
+isn't signed, so Windows may warn about it. If it says VCRUNTIME140.dll is missing, install
+Microsoft's Visual C++ Redistributable.
 
 The first launch opens the page in Settings where you can choose it as your default browser. After
-that, right-click the globe icon in the tray for its preferences, or start it again. It starts
+that, right-click the drop icon in the tray for its preferences, or start it again. It starts
 with Windows only if you turn that on there, but a link starts it when needed.
 
 To remove it, choose another default browser, quit it from the tray, and delete the file and its

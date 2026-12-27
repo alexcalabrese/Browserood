@@ -12,7 +12,7 @@ Package {
         macos: Link { c_sources: ["native/mac.m", "native/not_windows.c", "native/not_linux.c"], c_flags: ["-std=c23", "-fobjc-arc"], frameworks: ["AppKit", "ServiceManagement"] }
         linux: Link { c_sources: ["native/linux.c", "native/not_windows.c"], c_flags: ["-std=c23"], libs: ["optional=xcb"] }
         windows: Link {
-            c_sources: ["native/win.c", "native/not_linux.c"]
+            c_sources: ["native/win.c", "native/win_icon.c", "native/not_linux.c"]
             c_flags: ["-std=c23"]
             ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"]
             libs: ["user32", "gdi32", "shell32", "shlwapi", "shcore", "advapi32", "ole32", "dwmapi"]

@@ -80,6 +80,9 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
 - The look is Browserood's own: `src/themes.blood` holds the colours, `src/look.blood` the corners and
   icons, and `design/brilliant` the design. The picker's corners are round on macOS and Windows 11, and square on
   Windows 10 and Linux, where a thin line marks the edge on Linux.
+- The logo is a globe in a drop: on a dark tile on macOS, where icons have one, and alone on Windows
+  and Linux, where a dark tile would vanish on a dark taskbar. The macOS menu bar has it in one colour.
+  `tools/icons.py` draws the icon files, and `src/logo.blood` the one on the About tab.
 - There is no update check yet, so the app itself makes no network requests.
 - After Escape or a copy, the app that was in front gets the focus back.
 
