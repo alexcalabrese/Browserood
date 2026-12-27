@@ -177,6 +177,8 @@ uint32_t browserood_resident(void) { return 1; }
 
 static bool registered(void);
 static void register_browser(void);
+static bool login_value(void);
+static void write_login_value(void);
 
 // Starts taking links and shows the tray icon. The first call, before ui opens its window, does
 // nothing: a window made that early would keep ui from setting up sharp drawing on dense displays.
@@ -198,6 +200,7 @@ void browserood_start(void) {
     atexit(remove_icon);
     // The program may have moved since it was registered.
     if (registered()) register_browser();
+    if (login_value()) write_login_value();
 }
 
 // -- Default browser --------------------------------------------------------------------------
@@ -251,6 +254,40 @@ void browserood_make_default(void) {
     SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST | SHCNF_FLUSHNOWAIT, NULL, NULL);
     if (browserood_is_default()) return;
     ShellExecuteW(NULL, L"open", L"ms-settings:defaultapps?registeredAppUser=Browserood", NULL, NULL, SW_SHOWNORMAL);
+}
+
+// -- Start at login ---------------------------------------------------------------------------
+
+static const wchar_t RUN_KEY[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+// Where Task Manager and Settings note which of those are turned off.
+static const wchar_t APPROVED_KEY[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
+
+static bool login_value(void) {
+    return RegGetValueW(HKEY_CURRENT_USER, RUN_KEY, L"Browserood", RRF_RT_REG_SZ, NULL, NULL, NULL) == ERROR_SUCCESS;
+}
+
+static void write_login_value(void) {
+    wchar_t exe[1024], run[1100];
+    DWORD n = GetModuleFileNameW(NULL, exe, ARRAYSIZE(exe));
+    if (n == 0 || n >= ARRAYSIZE(exe)) return;
+    wnsprintfW(run, ARRAYSIZE(run), L"\"%s\" --hidden", exe);
+    set_value(RUN_KEY, L"Browserood", run);
+}
+
+// 1 when Windows starts this app at login.
+uint32_t browserood_starts_at_login(void) {
+    if (!login_value()) return 0;
+    BYTE note[64];
+    DWORD n = sizeof note;
+    // An odd first byte means turned off.
+    if (RegGetValueW(HKEY_CURRENT_USER, APPROVED_KEY, L"Browserood", RRF_RT_REG_BINARY, NULL, note, &n) != ERROR_SUCCESS || n == 0) return 1;
+    return (note[0] & 1) == 0;
+}
+
+void browserood_start_at_login(uint32_t on) {
+    RegDeleteKeyValueW(HKEY_CURRENT_USER, APPROVED_KEY, L"Browserood");
+    if (on) write_login_value();
+    else RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN_KEY, L"Browserood");
 }
 
 // -- Other browsers ---------------------------------------------------------------------------

@@ -2,6 +2,7 @@
 // bar icon, the default browser and the pointer's place. Everything here runs on the main thread,
 // inside ui's event pump, except where noted. src/system.blood declares the same functions.
 #import <AppKit/AppKit.h>
+#import <ServiceManagement/ServiceManagement.h>
 
 uint32_t browserood_resident(void);
 
@@ -128,6 +129,24 @@ void browserood_make_default(void) {
         if (error) return;
         [NSWorkspace.sharedWorkspace setDefaultApplicationAtURL:app toOpenURLsWithScheme:@"https" completionHandler:^(NSError *e) { (void)e; }];
     }];
+}
+
+// 1 when macOS starts this app at login.
+uint32_t browserood_starts_at_login(void) {
+    if (!browserood_resident()) return 0;
+    @autoreleasepool { return SMAppService.mainAppService.status == SMAppServiceStatusEnabled; }
+}
+
+// Turns starting at login on or off. macOS shows it in System Settings, where the user can refuse.
+void browserood_start_at_login(uint32_t on) {
+    if (!browserood_resident()) return;
+    @autoreleasepool {
+        SMAppService *me = SMAppService.mainAppService;
+        NSError *error = nil;
+        if (!(on ? [me registerAndReturnError:&error] : [me unregisterAndReturnError:&error])) NSLog(@"browserood: start at login: %@", error);
+        // Turned off there before, so only the user can turn it on again.
+        if (on && me.status == SMAppServiceStatusRequiresApproval) [SMAppService openSystemSettingsLoginItems];
+    }
 }
 
 // Writes the pointer's x and y in points from the primary display's bottom left. Returns 1.

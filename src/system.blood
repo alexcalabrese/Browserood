@@ -16,6 +16,10 @@ pub extern service Native {
     /// 1 when this app is the default browser.
     fn is_default() -> u32 = "browserood_is_default"
     fn make_default() = "browserood_make_default"
+    /// 1 when the app starts at login. On Linux see src/linux.blood.
+    fn starts_at_login() -> u32 = "browserood_starts_at_login"
+    /// Turns that on with 1, off with 0.
+    fn start_at_login(on: u32) = "browserood_start_at_login"
 }
 
 /// What only Windows has. Elsewhere these answer 0.
@@ -48,13 +52,14 @@ pub extern service Linux {
 /// A choice from the menu bar icon.
 @derive(Copy, Eq, Show) pub enum Command { Restore, Quit, Preferences }
 
-/// The command that the launch arguments ask for, and its number. Only Linux uses these: its app
-/// launchers show them as a menu.
+/// The command that the launch arguments ask for, by its number, or 0 to start without a window, as
+/// at login. App launchers on Linux show the others as a menu.
 pub fn asked(args: [str]) -> u32 {
     for arg in args {
         match arg {
             "--restore" => return 1
             "--quit" => return 2
+            "--hidden" => return 0
             _ => {}
         }
     }

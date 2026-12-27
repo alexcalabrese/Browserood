@@ -23,8 +23,9 @@ open /Applications/Browserood.app
 
 The first launch asks to make it your default browser. You can also do that later: click the
 globe icon in the menu bar and choose Preferences... The order of the apps and their hotkeys are
-there too. Until you choose a hotkey, an app has the number of its place in the list, 1 to 9. To go
-back, choose another browser in System Settings > Desktop & Dock.
+there too, and a switch to start Browserood when you log in. Until you choose a hotkey, an app has
+the number of its place in the list, 1 to 9. To go back, choose another browser in System Settings >
+Desktop & Dock.
 
 ## Use it on Windows
 
@@ -34,8 +35,8 @@ may warn about it. If it says VCRUNTIME140.dll is missing, install Microsoft's V
 Redistributable.
 
 The first launch opens the page in Settings where you can choose it as your default browser. After
-that, right-click the globe icon in the tray for its preferences, or start it again. It doesn't start
-with Windows, but a link starts it when needed.
+that, right-click the globe icon in the tray for its preferences, or start it again. It starts
+with Windows only if you turn that on there, but a link starts it when needed.
 
 To remove it, choose another default browser, quit it from the tray, and delete the file and its
 entries in the registry:
@@ -44,6 +45,7 @@ entries in the registry:
 reg delete HKCU\Software\Classes\BrowseroodURL /f
 reg delete HKCU\Software\Clients\StartMenuInternet\Browserood /f
 reg delete HKCU\Software\RegisteredApplications /v Browserood /f
+reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Browserood /f
 ```
 
 ## Use it on Linux
@@ -59,13 +61,14 @@ tar -xzf browserood-linux.tar.gz -C ~/.local/share
 
 That opens the preferences, where a button makes it your default browser. It also adds Browserood to
 your app launcher: start it there for the preferences, or right-click it to restore the last link or
-to quit. It doesn't start with your session, but a link starts it when needed.
+to quit. It starts with your session only if you turn that on in the preferences, but a
+link starts it when needed.
 
 On Wayland the picker opens in the middle of the screen, because apps can't see where the pointer is.
 
 To remove it, choose another default browser, quit Browserood, and delete
-`~/.local/share/browserood-linux`, `~/.local/share/applications/browserood.desktop` and
-`~/.config/browserood`.
+`~/.local/share/browserood-linux`, `~/.local/share/applications/browserood.desktop`,
+`~/.config/autostart/browserood.desktop` and `~/.config/browserood`.
 
 ## Develop
 

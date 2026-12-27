@@ -11,6 +11,8 @@ test "menu choices are decoded" {
 test "launch arguments name a command, and Preferences otherwise" {
     let quit: Vec<str> = ["--quit"]
     let link: Vec<str> = ["https://x/"]
+    let hidden: Vec<str> = ["--hidden"]
+    assert command(asked(hidden)).is_none()
     assert command(asked(quit)) == .Some(.Quit)
     assert command(asked(link)) == .Some(.Preferences)
 }

@@ -9,7 +9,7 @@ Package {
     ]
     ffi: .Some { value: Ffi {
         symbols: ["browserood_*"]
-        macos: Link { c_sources: ["native/mac.m", "native/not_windows.c", "native/not_linux.c"], c_flags: ["-std=c23", "-fobjc-arc"], frameworks: ["AppKit"] }
+        macos: Link { c_sources: ["native/mac.m", "native/not_windows.c", "native/not_linux.c"], c_flags: ["-std=c23", "-fobjc-arc"], frameworks: ["AppKit", "ServiceManagement"] }
         linux: Link { c_sources: ["native/linux.c", "native/not_windows.c"], c_flags: ["-std=c23"], libs: ["optional=xcb"] }
         windows: Link {
             c_sources: ["native/win.c", "native/not_linux.c"]

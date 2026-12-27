@@ -109,6 +109,16 @@ test "the default browser button is there only when it's needed" {
     assert d.wish.is_none()
 }
 
+test "the login switch asks for the other state" {
+    for on in [false, true] {
+        let s = sample()
+        s.at_login = on
+        let scene = open(s)
+        send(mut scene, mut s, .Activate { id: control("login", "switch").child("track") })
+        assert s.wish == .Some(.StartAtLogin { on: !on })
+    }
+}
+
 test "leaving the Apps tab stops waiting for a hotkey" {
     let s = sample()
     let scene = open(s)

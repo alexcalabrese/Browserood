@@ -130,10 +130,14 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
     let first = link.from_args(std.os.args()) ?? ""
     // On Windows and Linux each link starts a new copy, which leaves it to the one already running.
     let asked = system.asked(std.os.args())
-    if system.Windows.hand_over(std.bytes.of_str(first)) == 1 { return }
+    // Started at login, with a copy there already: that one ignores what isn't a link.
+    let given = if asked == 0 { "--hidden" } else { first }
+    if system.Windows.hand_over(std.bytes.of_str(given)) == 1 { return }
     if system.Linux.hand_over_to(asked, std.bytes.of_str(first)) == 1 { return }
     // Asked to quit, and there was nothing to quit.
     if board == .Linux && asked == 2 { return }
+    // Can't stay in the background, so there is nothing to start.
+    if asked == 0 && system.Native.resident() != 1 { return }
     system.Native.start()
     let dir = store.folder()
     let state = if dir is .Some(d) { store.load(d)? } else { saved.State {} }
@@ -163,7 +167,7 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
     if app.resident && !app.state.setup_done { set_up(mut app)? }
 
     // Linux has no icon to click, so starting the app shows its preferences.
-    let next: Next = if board == .Linux && first.is_empty() { .Preferences } else { .Wait }
+    let next: Next = if board == .Linux && first.is_empty() && asked != 0 { .Preferences } else { .Wait }
     if !app.resident && next == .Preferences {
         let _ = preferences(mut sh, mut app)?
         return
@@ -215,6 +219,18 @@ fn is_default(board: keys.Board) -> bool needs { Needs } {
     if board == .Linux { linux.is_default() } else { system.Native.is_default() == 1 }
 }
 
+fn starts_at_login(board: keys.Board) -> bool needs { Needs } {
+    if board == .Linux { linux.starts_at_login() } else { system.Native.starts_at_login() == 1 }
+}
+
+fn start_at_login(board: keys.Board, on: bool) needs { Needs } {
+    if board != .Linux {
+        system.Native.start_at_login(if on { 1 } else { 0 })
+        return
+    }
+    linux.start_at_login(on) catch { std.sys.IoError { path, kind } => std.sys.Stdio.eprintln("browserood: $path: $kind") }
+}
+
 /// Shows the picker for `url`, and for any link that comes in meanwhile, and does what the user
 /// picks.
 fn pick(mut sh: ui.Window, mut app: App, url: str) -> Next needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.NotOpened } {
@@ -263,7 +279,7 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
     let scene = ui.Scene.open<prefs.Msg>(512, prefs.WIDTH, prefs.HEIGHT)
     let decoder = keys.Decoder.new(app.board)
     let events = no_events()
-    // macOS doesn't tell when the default browser changes, so look whenever nothing else happens.
+    // macOS doesn't tell when the default browser or login items change, so look whenever nothing else happens.
     let quiet = true
     let wakes = watch(w)
     defer unwatch(mut wakes)
@@ -272,8 +288,10 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
         rearm(wakes)
         if quiet {
             let mine = is_default(app.board)
-            if mine != s.is_default {
+            let login = starts_at_login(app.board)
+            if mine != s.is_default || login != s.at_login {
                 s.is_default = mine
+                s.at_login = login
                 scene.invalidate()
             }
         }
@@ -298,9 +316,15 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
         let call: Option<Call> = if next_link() is .Some(url) { .Some(.Link { url }) } else { next_call() }
         match s.wish.clone() {
             .Some(.MakeDefault) => make_default(app.board)
+            .Some(.StartAtLogin { on }) => {
+                start_at_login(app.board, on)
+                // What the system says now: it may have refused.
+                s.at_login = starts_at_login(app.board)
+            }
             .Some(.Rescan) => { s.found = icons.show(mut w, app.scan()?) }
             .Some(.Reset) => {
                 app.state = saved.State {}
+                if starts_at_login(app.board) { start_at_login(app.board, false) }
                 s.found = icons.show(mut w, app.scan()?)
                 set_up(mut app)?
             }

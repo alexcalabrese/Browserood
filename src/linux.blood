@@ -233,8 +233,45 @@ pub fn register() needs { std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
     let text = own_entry(std.sys.Fs.resolve("/proc/self/exe")?)
     let same = std.sys.Fs.exists(path)? && std.sys.Fs.read(path)? == std.bytes.of_str(text)
     if same { return }
+    // The program may have moved.
+    if starts_at_login() { start_at_login(true)? }
     std.sys.Fs.make_dir_all(dir)?
     std.sys.write_text(path, text)?
+}
+
+/// The file that starts Browserood at login: the desktop runs the entries in this folder.
+fn login_file() -> Option<str> needs { std.sys.Env } {
+    let .Some(config) = home_or("XDG_CONFIG_HOME", ".config") else { return .None }
+    .Some(std.path.join(config, "autostart/$ID"))
+}
+
+fn login_entry(exe: str) -> str {
+    "[Desktop Entry]\nType=Application\nName=Browserood\nComment=Choose a browser for each link\nExec=${exec_word(exe)} --hidden\nIcon=web-browser\nTerminal=false\n"
+}
+
+/// Whether the entry in `text` runs at login. Desktops turn one off by adding a line to it.
+fn runs(text: str) -> bool {
+    for line in text.lines() {
+        if value(line, "X-GNOME-Autostart-enabled") == .Some("false") { return false }
+    }
+    let e = parse(text)
+    !e.hidden && !e.exec.is_empty()
+}
+
+pub fn starts_at_login() -> bool needs { std.sys.Fs, std.sys.Env } {
+    let .Some(path) = login_file() else { return false }
+    let text = std.sys.Fs.read_text(path) catch { std.sys.IoError { .. } | std.Malformed { .. } => return false }
+    runs(text)
+}
+
+pub fn start_at_login(on: bool) needs { std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
+    let .Some(path) = login_file() else { return }
+    if on {
+        std.sys.Fs.make_dir_all(std.path.parent(path) ?? "/")?
+        std.sys.write_text(path, login_entry(std.sys.Fs.resolve("/proc/self/exe")?))?
+    } else if std.sys.Fs.exists(path)? {
+        std.sys.Fs.remove(path)?
+    }
 }
 
 /// The app that `list`, the text of a `mimeapps.list`, opens https links with.

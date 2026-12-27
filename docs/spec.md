@@ -70,6 +70,8 @@ The "Buy Me a Coffee" message: it asks for donations to Browserosaurus's author.
   it and Escape keeps the old one.
 - An app without a hotkey of its own answers to its place in the list, 1 to 9. If another listed app
   has that number as its own hotkey, it stays with that app.
+- The preferences can have the app start at login, off unless the user turns it on. The system keeps
+  the setting, so it's right even when it's changed there. A factory reset turns it off.
 - A factory reset asks inside the window, not in a separate dialog.
 - There is no update check yet, so the app itself makes no network requests.
 - After Escape or a copy, the app that was in front gets the focus back.
@@ -132,6 +134,7 @@ marked † was found in Blood 0.0.25's `ui`, so expect a small native shim for e
 | Receive a URL † | `kAEGetURL` Apple Event to an app bundle | URL as a command-line argument | URL as a command-line argument (`%u`) |
 | Reach the running copy | Handled by the system | `WM_COPYDATA` to its hidden window | Unix socket |
 | Become the default browser † | Ask through `NSWorkspace` | Register in the registry, then open Settings; Windows makes the user choose | `.desktop` file, then `xdg-mime` |
+| Start at login | `SMAppService` | `Run` key in the user's registry, with `--hidden` | Entry in `~/.config/autostart`, with `--hidden` |
 | Find browsers | Bundles in the Applications folders | `Software\Clients\StartMenuInternet` in HKLM and HKCU | `.desktop` files that handle `x-scheme-handler/https` |
 | Open a URL | `open -a` | Start the browser's executable | Run the `.desktop` file's `Exec` line |
 | Open in the background | `open --background` | No general equivalent | No general equivalent |

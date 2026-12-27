@@ -20,6 +20,7 @@ const ICON: f32 = 26.0
 @derive(Eq) pub enum Msg {
     Show { tab: Tab }
     MakeDefault
+    StartAtLogin { on: bool }
     Rescan
     AskReset { sure: bool }
     Reset
@@ -37,6 +38,7 @@ const ICON: f32 = 26.0
 /// What the window wants from the system.
 @derive(Eq, Show) pub enum Wish {
     MakeDefault
+    StartAtLogin { on: bool }
     Rescan
     Reset
     Visit { url: str }
@@ -49,6 +51,7 @@ pub struct State {
     pub saved: saved.State
     pub found: Vec<desktop.Found>
     pub is_default: bool = false
+    pub at_login: bool = false
     pub wish: Option<Wish> = .None
     /// Whether the title is drawn inside the window. Not needed where the title bar shows it.
     pub titled: bool = true
@@ -184,6 +187,28 @@ fn setting(mut v: ui.View<Msg>, l: Look, key: str, name: str, help: str, body: |
     }
 }
 
+/// An on/off switch. `label` is for screen readers.
+fn switch(mut v: ui.View<Msg>, key: str, label: str, on: bool, move msg: Msg) {
+    let track = v.style(ui.Style {
+        color: .Some(ui.Color.clear())
+        bg: .Some(ui.Color.from_rgb(if on { 0x2563eb } else { 0x56555c }, 1.0))
+        hover_bg: .Some(ui.Color.from_rgb(if on { 0x3b82f6 } else { 0x64636b }, 1.0))
+        border: .Some(ui.Color.from_rgb(if on { 0x3b82f6 } else { 0x6e6d73 }, 1.0))
+        border_w: 1.0
+        radius: 11.0
+    })
+    let thumb = v.style(ui.Style { bg: .Some(white(1.0)), radius: 8.0 })
+    v.stack(key, ui.Box { w: .Fixed(40.0), h: .Fixed(22.0) }) { mut v =>
+        v.button_box("track", "", .Fill, .Fill, track, move msg)
+        v.describe_switch(on)
+        v.describe_click_label(label)
+        v.row("over", ui.Box { h: .Fill, align: .Center, justify: if on { .End } else { .Start }, pad: ui.Insets.xy(3.0, 0.0) }) { mut v =>
+            v.decorative()
+            v.rect("thumb", ui.Box { w: .Fixed(16.0), h: .Fixed(16.0), style: thumb })
+        }
+    }
+}
+
 fn general(s: State, mut v: ui.View<Msg>, l: Look) {
     let n = s.saved.listed().len()
     v.col("general", ui.Box { h: .Fill, gap: 26.0, pad: ui.Insets.all(26.0) }) { mut v =>
@@ -194,6 +219,10 @@ fn general(s: State, mut v: ui.View<Msg>, l: Look) {
             } else {
                 v.button_styled("set", "Set As Default Browser", l.button, .MakeDefault)
             }
+        }
+        setting(mut v, l, "login", "Start at login:",
+            "Browserood waits in the background, so the first link opens the picker faster.") { mut v =>
+            switch(mut v, "switch", "Start at login", s.at_login, .StartAtLogin { on: !s.at_login })
         }
         setting(mut v, l, "find", "Find apps:",
             if n == 1 { "1 compatible app found." } else { "$n compatible apps found." }) { mut v =>
@@ -289,6 +318,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             s.listening = .None
         }
         .MakeDefault => { s.wish = .Some(.MakeDefault) }
+        .StartAtLogin { on } => { s.wish = .Some(.StartAtLogin { on }) }
         .Rescan => { s.wish = .Some(.Rescan) }
         .AskReset { sure } => { s.sure = sure }
         .Reset => {

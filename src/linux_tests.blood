@@ -50,6 +50,17 @@ test "a browser whose entry xdg-settings has changed still counts" {
     assert e.browser && e.name == "Firefox" && e.exec == "firefox %u"
 }
 
+test "the login entry starts without a window, until the desktop turns it off" {
+    let text = login_entry("/opt/a b/browserood")
+    let none: Vec<str> = []
+    let want: Vec<str> = ["/opt/a b/browserood", "--hidden"]
+    assert command(parse(text).exec, none) == want
+    assert runs(text)
+    assert !runs("${text}Hidden=true\n")
+    assert !runs("${text}X-GNOME-Autostart-enabled=false\n")
+    assert !runs("")
+}
+
 test "an ordinary path needs no quotes" {
     assert parse(own_entry("/opt/browserood-1.0/bin_x/browserood")).exec == "/opt/browserood-1.0/bin_x/browserood %u"
     assert parse(own_entry("/opt/a;b/browserood")).exec == "\"/opt/a;b/browserood\" %u"
