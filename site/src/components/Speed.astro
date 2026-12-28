@@ -13,6 +13,8 @@ import { browserood, browseroodLight } from "../lib/themes";
 import Icon from "./Icon.astro";
 import Picker from "./Picker.astro";
 
+// Says what to do. Nobody can own a .example address, so it never leads to someone else's site.
+const link = "clickme.example";
 const scenes = [
   { light: false, theme: browserood },
   { light: true, theme: browseroodLight },
@@ -49,7 +51,7 @@ const scenes = [
               <p class="from">Ben</p>
               <p class="words">
                 Here’s the map:{" "}
-                <span class="sent"><button type="button">example.com</button><span class="time">10:15</span></span>
+                <span class="sent"><button type="button">{link}</button><span class="time">10:15</span></span>
               </p>
             </div>
           </div>
@@ -58,7 +60,7 @@ const scenes = [
             {!light && (
               <p class="hint name"><span class="click">Click the link</span><span class="tap">Tap the link</span></p>
             )}
-            <div class="opens"><Picker theme={theme} label="The picker, open below the link" loading="eager" /></div>
+            <div class="opens"><Picker theme={theme} label="The picker, open below the link" link={link} loading="eager" /></div>
           </div>
 
           <p class="explain">The picker opens in <span class="number">8 ms</span></p>
@@ -72,10 +74,11 @@ const scenes = [
 <script>
   const section = document.querySelector<HTMLElement>(".speed");
   const link = section?.querySelector<HTMLButtonElement>(".dark button");
+  const hint = section?.querySelector<HTMLElement>(".hint");
   const status = section?.querySelector("[role=status]");
 
-  if (section && link && status) {
-    link.addEventListener("click", (event) => {
+  if (section && link && hint && status) {
+    const play = (event: MouseEvent) => {
       // The light starts at the pointer, or at the link when it's opened with the keyboard.
       const page = section.getBoundingClientRect();
       const box = link.getBoundingClientRect();
@@ -92,7 +95,10 @@ const scenes = [
       }
       section.classList.add("played");
       status.textContent = "The picker is open. It takes 8 milliseconds, as fast as a photo.";
-    });
+    };
+    link.addEventListener("click", play);
+    // Many people click the hint instead of the link. It isn't a button: the keyboard has the link.
+    hint.addEventListener("click", play);
   }
 </script>
 
@@ -299,6 +305,16 @@ const scenes = [
     grid-area: 1 / 1;
   }
 
+  /* A larger area to click, without moving the text. */
+  .hint {
+    align-self: start;
+    margin: calc(var(--xl) * -0.75);
+    padding: calc(var(--xl) * 0.75);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   .tap {
     display: none;
   }
@@ -407,6 +423,13 @@ const scenes = [
 
     .tap {
       display: inline;
+    }
+  }
+
+  /* The message is almost as wide as the widest layout's narrowest screen. */
+  @media (max-width: 860px) {
+    .message {
+      font-size: 2.125rem;
     }
   }
 

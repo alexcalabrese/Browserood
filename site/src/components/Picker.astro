@@ -10,6 +10,7 @@ import type { Theme } from "../lib/themes";
 interface Props {
   theme: Theme;
   label: string;
+  link?: string;
   loading?: "lazy" | "eager";
   apps?: { name: string; icon: keyof typeof icons; key: string; selected?: boolean }[];
 }
@@ -18,6 +19,7 @@ const icons = { chrome, edge, firefox, safari };
 const {
   theme,
   label,
+  link = "example.com",
   loading = "lazy",
   apps = [
     { name: "Firefox", icon: "firefox", key: "F" },
@@ -41,7 +43,7 @@ const colours = Object.entries(theme).map(([name, value]) => `--p-${name}:${valu
       ))
     }
   </div>
-  <div class="bar">example.com</div>
+  <div class="bar">{link}</div>
 </div>
 
 <style>
