@@ -14,6 +14,11 @@ export const browserood: Theme = {
   selected: "#FFFFFF", divider: "#2E2942", overlay: "#FFFFFF",
 };
 
+export const browseroodLight: Theme = {
+  window: "#FFFFFF", strong: "#15121F", secondary: "#5F5A72", accent: "#E4DFF5",
+  selected: "#15121F", divider: "#DCD8EA", overlay: "#15121F",
+};
+
 export const showcase: { name: string; theme: Theme }[] = [
   { name: "Solarized, light", theme: {
     window: "#FDF6E3", strong: "#073642", secondary: "#52676E", accent: "#DDD6C1",
