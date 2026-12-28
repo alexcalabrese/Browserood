@@ -3,6 +3,8 @@
 One static page, made with [Astro](https://astro.build) and served by Cloudflare Workers as static
 files. Its design is `Landing.bl` in [design/brilliant](../design/brilliant).
 
+It needs Node 22.23.4 or later.
+
 ```sh
 npm install
 npm run dev       # work on it at localhost:4321
@@ -12,6 +14,11 @@ npm run deploy    # build it and publish it: needs `npx wrangler login` once
 
 It is published at [browserood.alexcalabrese.com](https://browserood.alexcalabrese.com), set in
 `wrangler.jsonc` and `astro.config.mjs`.
+
+## Dependencies
+
+`overrides` in `package.json` gives `svgo`, which Astro uses, newer versions of `css-select` and
+`css-what`, because the ones it asks for have known vulnerabilities. Remove it once `svgo` has caught up.
 
 ## Visit counter
 
