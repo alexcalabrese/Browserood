@@ -1,0 +1,9 @@
+On cc9d368fb0151a6457891a1d442bd77179552603 with this PR's files, macOS 15.8.5 arm64
+$ blood check --frozen; blood lint; blood test
+ok: check
+ok: 0 lint findings
+ok listed=0 picked=118 executed=51 passed=118 failed=0 skipped=0 refused=0 cached=67
+$ npm run build (site)
+- 0 errors
+- 0 warnings
+09:55:51 [build] Complete!
