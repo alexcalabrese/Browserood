@@ -31,10 +31,24 @@ pub fn solid(rgb: u32) -> ui.Color { ui.Color.from_rgb(rgb, 1.0) }
 /// linear light, which comes out lighter.
 pub fn over(c: themes.Colours, rgb: u32, alpha: f32) -> ui.Color { ui.Color.mix_srgb(solid(rgb), solid(c.overlay), alpha) }
 
+/// A button that stands out, in the strongest pair of colours that every theme has. Text on it is
+/// `raised`.
+pub fn main_button(c: themes.Colours) -> ui.Style {
+    ui.Style {
+        color: .Some(solid(c.raised))
+        bg: .Some(solid(c.strong))
+        hover_bg: .Some(ui.Color.mix_srgb(solid(c.strong), solid(c.raised), 0.12))
+        pressed_bg: .Some(ui.Color.mix_srgb(solid(c.strong), solid(c.raised), 0.24))
+        radius: CONTROL_R
+        font: ui.Font { face: ui.FACE_SEMIBOLD }
+        pad: ui.Insets.xy(13.0, 6.5)
+    }
+}
+
 /// The thin lines around and between things that lie on `rgb`.
 pub fn hair(c: themes.Colours, rgb: u32) -> ui.Color { over(c, rgb, 0.12) }
 
-@derive(Copy, Eq, Show) pub enum Icon { Gear, Grid, Palette, Info, Check, Monitor, Sun, Moon, Open, Closed }
+@derive(Copy, Eq, Show) pub enum Icon { Gear, Grid, Palette, Info, Check, Monitor, Sun, Moon, Open, Closed, Star, Cross, GitHub }
 
 /// Icons are drawn on a grid this wide and high.
 const GRID: f32 = 16.0
@@ -131,7 +145,49 @@ fn paint(mut c: ui.canvas.Ctx, icon: Icon, side: f32, ink: ui.Color) {
             c.arc(at(from, k, 7.3, 8.7), 6.7 * k, 0.084, 4.628, pen)
             c.arc(at(from, k, 11.0, 5.0), 5.2 * k, 0.961, 3.751, pen)
         }
+        // Full, with a line around it that rounds its corners.
+        .Star => {
+            let middle = at(from, k, 8.0, 8.5)
+            let inside = ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_CA
+            for i in 0..10 {
+                let a = star_corner(i).translate(middle.x, middle.y).scale(middle, k, k)
+                let b = star_corner(i + 1).translate(middle.x, middle.y).scale(middle, k, k)
+                c.tri_solid(middle, a, b, ink, inside)
+                c.line(a, b, pen)
+            }
+        }
+        .Cross => {
+            c.line(at(from, k, 2.5, 2.5), at(from, k, 13.5, 13.5), pen)
+            c.line(at(from, k, 13.5, 2.5), at(from, k, 2.5, 13.5), pen)
+        }
+        .GitHub => {
+            for t in github_mark.TRIANGLES {
+                // Only the outline is smoothed, as in the logo.
+                let flags = sharp(t.0, t.1, ui.engine.TRI_SHARP_AB) | sharp(t.1, t.2, ui.engine.TRI_SHARP_BC) | sharp(t.2, t.0, ui.engine.TRI_SHARP_CA)
+                c.tri_solid(mark_point(from, side, t.0), mark_point(from, side, t.1), mark_point(from, side, t.2), ink, flags)
+            }
+        }
     }
+}
+
+/// A corner of the star around its middle: points and dents in turn, from the top.
+fn star_corner(i: u64) -> ui.canvas.Pt {
+    let r = if i % 2 == 0 { 6.9f32 } else { 3.2 }
+    let angle = std.f32.PI * i.to_f32() / 5.0
+    ui.canvas.Pt.new(r * std.f32.sin(angle), -r * std.f32.cos(angle))
+}
+
+/// Where a point of the GitHub logo is on screen.
+fn mark_point(from: ui.canvas.Pt, side: f32, i: u8) -> ui.canvas.Pt {
+    let (x, y) = github_mark.POINTS[i.to_u64()]
+    at(from, side / 24.0, x, y)
+}
+
+/// `flag`, unless the line between two points of the GitHub logo is on its outline.
+fn sharp(a: u8, b: u8, flag: u32) -> u32 {
+    let last = github_mark.POINTS.len() - 1
+    let apart = if a > b { (a - b).to_u64() } else { (b - a).to_u64() }
+    if apart == 1 || apart == last { 0 } else { flag }
 }
 
 fn dot(mut c: ui.canvas.Ctx, p: ui.canvas.Pt, k: f32, pen: ui.canvas.StrokeStyle) {

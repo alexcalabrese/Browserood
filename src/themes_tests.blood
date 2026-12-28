@@ -24,6 +24,9 @@ test "text can be read in every theme, light and dark" {
             assert contrast(c.dim, c.raised) >= 4.5
             assert contrast(c.dim, c.window) >= 4.5
             assert contrast(c.selected, c.accent) >= 4.5
+            // Shapes need less than text.
+            assert contrast(c.star, c.raised) >= 3.0
+            assert contrast(c.strong, c.row) >= 4.5
         }
     }
 }

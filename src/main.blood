@@ -66,6 +66,8 @@ struct App {
     icons: Icons = Icons {}
     /// The apps found last. The picker shows these at once and looks again after.
     found: Vec<desktop.Found> = []
+    /// How high the picker's window is now.
+    tall: f32
 }
 
 /// The title of the picker's window.
@@ -113,6 +115,13 @@ fn Icons.picture(mut icons: Icons, mut w: ui.Window, icon: desktop.Icon, path: s
 
 fn App.save(a: App) needs { std.sys.Fs } fails { std.sys.IoError } {
     if a.dir is .Some(d) { store.save(d, a.state)? }
+}
+
+/// Saves the state if it isn't `before` any more. What the user asked for is done by now, so a file
+/// that can't be written is only reported.
+fn App.keep(a: App, before: saved.State) needs { Needs } {
+    if a.state == before { return }
+    a.save() catch { std.sys.IoError { path, kind } => std.sys.Stdio.eprintln("browserood: $path: $kind") }
 }
 
 /// Looks for installed apps and remembers what changed.
@@ -172,6 +181,13 @@ fn App.dress_picker(a: App, mut sh: ui.Window) needs { ui.WindowHost, system.Win
     if a.frosted { let _ = sh.set_glass(frost(a.state.is_dark(a.dark))) }
 }
 
+/// Makes the picker's window `tall` points high. Its top stays where it is.
+fn App.stretch(mut a: App, mut sh: ui.Window, tall: f32) needs { ui.WindowHost } {
+    if tall == a.tall { return }
+    a.tall = tall
+    sh.set_logical_size(picker.WIDTH.to_u32(), tall.to_u32())
+}
+
 /// Whether to go on after something was shown.
 @derive(Copy, Eq) enum Next { Wait, Preferences, Quit }
 
@@ -206,7 +222,7 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
     let frosted = sh.set_glass(frost(true))
     system.Native.start()
 
-    let app = App { board, dir, resident: system.Native.resident() == 1, frosted, state, dark: system_dark(board) }
+    let app = App { board, dir, resident: system.Native.resident() == 1, frosted, tall: state.height.to_f32(), state, dark: system_dark(board) }
     if board == .Linux {
         app.wakes = watch(sh)
         register()
@@ -220,7 +236,7 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
         let _ = preferences(mut sh, mut app)?
         return
     }
-    if !app.resident || !first.is_empty() { next = pick(mut sh, mut app, first)? }
+    if !app.resident || !first.is_empty() { next = pick(mut sh, mut app, first, true)? }
     if !app.resident { return }
     while next != .Quit {
         if next == .Preferences {
@@ -232,9 +248,10 @@ fn run(board: keys.Board) needs { Needs } fails { std.sys.IoError, std.sys.Nonze
             .Preferences => Next.Preferences
             .Restore => {
                 let url = app.url.clone()
-                pick(mut sh, mut app, url)?
+                pick(mut sh, mut app, url, false)?
             }
-            .Link { url } => pick(mut sh, mut app, url)?
+            .Link { url } => pick(mut sh, mut app, url, true)?
+            .Page { url } => pick(mut sh, mut app, url, false)?
         }
     }
 }
@@ -280,36 +297,73 @@ fn start_at_login(board: keys.Board, on: bool) needs { Needs } {
 }
 
 /// Shows the picker for `url`, and for any link that comes in meanwhile, and does what the user
-/// picks.
-fn pick(mut sh: ui.Window, mut app: App, url: str) -> Next needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.NotOpened } {
+/// picks. Only a link that is `new` counts towards asking for a star: not one of the app's own pages,
+/// nor one shown before.
+fn pick(mut sh: ui.Window, mut app: App, url: str, new: bool) -> Next needs { Needs } fails { std.sys.IoError, std.sys.Nonzero, link.Error, desktop.NotOpened } {
     app.url = url.clone()
+    let counts = new
+    // The page on GitHub, if the user wants to go there.
+    let page: Option<picker.Page> = .None
     while true {
+        let before = app.state.clone()
         if app.found.is_empty() { app.found = app.icons.show(mut sh, app.scan()?) }
         let s = picker.State.new(app.url, app.state, app.found, app.state.colours(app.dark))
         s.frosted = app.frosted
         s.edged = app.board == .Linux
-        match show(mut sh, mut s, mut app)? {
-            .Quit => return .Quit
+        if counts { s.ask(app.state) }
+        if s.star { app.state.star_asks += 1 }
+        let end = show(mut sh, mut s, mut app)?
+        if s.answered { app.state.star_done = true }
+        if s.page.is_some() { page = s.page.clone() }
+        match move end {
+            .Quit => {
+                app.keep(before)
+                return .Quit
+            }
             .Preferences => {
                 sh.set_visible(false)
+                open_page(page)
+                app.keep(before)
                 return .Preferences
             }
-            .Link { url: other } => { app.url = move other }
+            .Link { url: other } => {
+                app.url = move other
+                counts = true
+                app.keep(before)
+            }
             .Decided { front } => {
+                let opens = counts && s.wish is .Some(.Open { .. })
                 if !app.resident {
                     carry_out(mut sh, s, 0)?
+                    if opens { app.state.count_link() }
+                    open_page(page)
+                    app.keep(before)
                     return .Quit
                 }
                 // One link that can't be opened mustn't end the app.
-                try { carry_out(mut sh, s, front)? } catch {
+                try {
+                    carry_out(mut sh, s, front)?
+                    if opens { app.state.count_link() }
+                } catch {
                     std.sys.IoError { .. } | std.sys.Nonzero { .. } | link.Error.NotWeb | desktop.NotOpened { .. } =>
                         std.sys.Stdio.eprintln("browserood: the link could not be opened")
                 }
+                open_page(page)
+                app.keep(before)
                 return .Wait
             }
         }
     }
     .Wait
+}
+
+/// Opens the page on GitHub where the user wanted it, if they did.
+fn open_page(page: Option<picker.Page>) needs { Needs } {
+    let .Some(p) = page else { return }
+    open(p.name, link.REPO, p.how) catch {
+        std.sys.IoError { .. } | std.sys.Nonzero { .. } | link.Error.NotWeb | desktop.NotOpened { .. } =>
+            std.sys.Stdio.eprintln("browserood: the page on GitHub could not be opened")
+    }
 }
 
 /// Shows the preferences until they're closed. Links that come in still open the picker `sh`.
@@ -386,13 +440,13 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
             .Some(.Update) => system.Updates.look()
             .Some(.Rescan) => { s.found = icons.show(mut w, app.scan()?) }
             .Some(.Reset) => {
-                app.state = saved.State {}
+                app.state = app.state.fresh()
                 if starts_at_login(app.board) { start_at_login(app.board, false) }
                 system.Updates.reset()
                 s.found = icons.show(mut w, app.scan()?)
                 set_up(mut app)?
             }
-            .Some(.Visit { url }) => { call = .Some(.Link { url }) }
+            .Some(.Visit { url }) => { call = .Some(.Page { url }) }
             .None => {}
         }
         if s.wish.is_some() {
@@ -401,17 +455,18 @@ fn preferences(mut sh: ui.Window, mut app: App) -> Next needs { Needs } fails { 
             app.dress(mut w, PREFS_TITLE)
             scene.invalidate()
         }
-        let url = match move call {
+        let (url, new) = match move call {
             .Some(.Quit) => return .Quit
             .Some(.Preferences) => {
                 come_up(mut w, PREFS_TITLE)
                 continue
             }
-            .Some(.Restore) => app.url.clone()
-            .Some(.Link { url }) => url
+            .Some(.Restore) => (app.url.clone(), false)
+            .Some(.Link { url }) => (url, true)
+            .Some(.Page { url }) => (url, false)
             .None => continue
         }
-        match pick(mut sh, mut app, url)? {
+        match pick(mut sh, mut app, url, new)? {
             .Quit => return .Quit
             .Preferences => come_up(mut w, PREFS_TITLE)
             .Wait => {}
@@ -451,7 +506,14 @@ fn step_back(mut sh: ui.Window, front: i32) needs { ui.WindowHost } {
 }
 
 /// Something asked for from outside the windows.
-enum Call { Link { url: str }, Restore, Preferences, Quit }
+enum Call {
+    Link { url: str }
+    /// One of the app's own pages.
+    Page { url: str }
+    Restore
+    Preferences
+    Quit
+}
 
 /// The menu choice made since the last look.
 fn next_call() -> Option<Call> needs { system.Native } {
@@ -521,7 +583,8 @@ enum End {
 /// This is `Window.run_with` with a look at each raw event first: hotkeys need the hardware code,
 /// and clicks the held modifiers.
 fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Needs } fails { std.sys.IoError } {
-    let height = app.state.height.to_f32()
+    app.stretch(mut sh, s.tall())
+    let height = app.tall
     let front = system.Native.front_app()
     let scene = ui.Scene.open<picker.Msg>(256, picker.WIDTH, height)
     let decoder = keys.Decoder.new(app.board)
@@ -582,11 +645,25 @@ fn show(mut sh: ui.Window, mut s: picker.State, mut app: App) -> End needs { Nee
                 s.hold(ui.engine.mac_mods(ev.mods))
             }
             if decoder.feed(ev) is .Some(press) {
-                if s.press(press) { return .Decided { front } }
+                if s.press(press) {
+                    if s.wish.is_some() { return .Decided { front } }
+                    // That was for the page on GitHub. The link is next.
+                    scene.invalidate()
+                    continue
+                }
             }
             if ev.kind == ui.engine.EV_KEY { picker.before_key(mut scene, mut s) }
             if !sh.route_event_with(ev, mut scene, mut s, picker.draw, picker.on) { return .Quit }
             if s.wish.is_some() { return .Decided { front } }
+            if s.clip.clone() is .Some(text) {
+                let _ = sh.clipboard_write(text)
+                s.clip = .None
+            }
+            if s.tall() != app.tall {
+                app.stretch(mut sh, s.tall())
+                // The window doesn't tell the scene about a size that the app chose.
+                scene.input_with(mut s, .Resize { width: picker.WIDTH, height: app.tall }, picker.draw, picker.on)
+            }
             if s.turn_on {
                 s.turn_on = false
                 app.state.turn_all_on()

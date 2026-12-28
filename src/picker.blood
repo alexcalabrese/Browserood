@@ -9,6 +9,9 @@ pub const WIDTH: f32 = 250.0
 const ROW_H: f32 = 39.0
 const BAR_H: f32 = 32.0
 const BAR_PAD: f32 = 13.0
+/// The row that asks for a star, with the line above it.
+const STAR_H: f32 = BAR_H + 1.0
+const CROSS: f32 = 11.0
 const KEY_H: f32 = 19.0
 const ICON: f32 = 19.5
 /// The most characters of one word that fit in a row.
@@ -25,6 +28,10 @@ const TURN_ON: str = "Turn On All Apps"
     Copy
     TurnOn
     Hide
+    /// Go to GitHub, to give a star there.
+    Star
+    /// Don't ask for a star again.
+    NoStar
 }
 
 /// What the picker wants done. Each one also hides it.
@@ -42,6 +49,9 @@ const TURN_ON: str = "Turn On All Apps"
     pub icon: desktop.Icon = .None
 }
 
+/// Where to open the page on GitHub.
+@derive(Eq, Show) pub struct Page { pub name: str, pub how: link.How }
+
 pub struct State {
     pub url: str
     pub rows: Vec<Row>
@@ -54,6 +64,17 @@ pub struct State {
     pub wish: Option<Wish> = .None
     /// Whether the user asked to turn every app on. The picker stays open and lists them.
     pub turn_on: bool = false
+    /// Whether to show the row that asks for a star.
+    pub star: bool = false
+    /// Whether the user answered it, by going to GitHub or closing the row.
+    pub answered: bool = false
+    /// The link that waits while the picker is there for the page on GitHub.
+    pub waiting: Option<str> = .None
+    /// Where the user wants that page. It opens along with the link: a browser that comes up now would
+    /// take the focus, and the picker would be gone.
+    pub page: Option<Page> = .None
+    /// Text to copy while the picker stays open.
+    pub clip: Option<str> = .None
     /// The highlighted app: the last one that the pointer or the keys went to. Never two, as there
     /// would be if `ui` showed the pointer's and the keyboard's.
     pub lit: Option<str> = .None
@@ -73,6 +94,29 @@ pub fn State.new(url: str, s: saved.State, found: [desktop.Found], move colours:
 pub fn State.relist(mut p: State, s: saved.State, found: [desktop.Found]) {
     p.rows = rows(s, found)
     p.all_off = s.all_off()
+    if p.rows.is_empty() { p.star = false }
+}
+
+/// Asks for a star if it's time, unless there is a message in place of the apps.
+pub fn State.ask(mut p: State, s: saved.State) { p.star = s.star_due() && !p.rows.is_empty() && !p.url.is_empty() }
+
+/// How high the window has to be.
+pub fn State.tall(p: State) -> f32 { p.height + if p.star { STAR_H } else { 0.0 } }
+
+/// Opens what the picker is there for in the app `name`: the link, or first the page on GitHub.
+fn State.choose(mut s: State, name: str, how: link.How) {
+    if s.waiting.is_some() {
+        s.page = .Some(Page { name: name.clone(), how })
+        s.go_back()
+    } else {
+        s.wish = .Some(.Open { name: name.clone(), how })
+    }
+}
+
+/// Goes from the page on GitHub back to the link.
+fn State.go_back(mut s: State) {
+    if s.waiting.clone() is .Some(url) { s.url = move url }
+    s.waiting = .None
 }
 
 /// The apps in `s` that are installed, with the icons from `found`.
@@ -98,7 +142,8 @@ pub fn State.press(mut s: State, p: keys.Press) -> bool {
     for row in s.rows {
         if row.hot_code == .Some(p.code.clone()) {
             let how = link.How { background: p.alt, private_window: p.shift }
-            s.wish = .Some(.Open { name: row.name.clone(), how })
+            let name = row.name.clone()
+            s.choose(name, how)
             return true
         }
     }
@@ -167,16 +212,7 @@ fn styles<M>(mut v: ui.View<M>, c: themes.Colours, chosen: bool) -> Look {
         dim: v.style(ui.Style { color: .Some(look.solid(c.dim)), font: small })
         line: v.style(ui.Style { bg: .Some(look.hair(c, c.raised)) })
         title: v.style(ui.Style { color: .Some(look.solid(c.strong)), font: ui.Font { size_pt: TITLE, face: ui.FACE_SEMIBOLD } })
-        // The strongest pair of colours that every theme has.
-        main: v.style(ui.Style {
-            color: .Some(look.solid(c.raised))
-            bg: .Some(look.solid(c.strong))
-            hover_bg: .Some(ui.Color.mix_srgb(look.solid(c.strong), look.solid(c.raised), 0.12))
-            pressed_bg: .Some(ui.Color.mix_srgb(look.solid(c.strong), look.solid(c.raised), 0.24))
-            radius: look.CONTROL_R
-            font: ui.Font { face: ui.FACE_SEMIBOLD }
-            pad: ui.Insets.xy(13.0, 6.5)
-        })
+        main: v.style(look.main_button(c))
         main_face: v.style(ui.Style { color: .Some(look.solid(c.raised)), font: ui.Font { face: ui.FACE_SEMIBOLD } })
     }
 }
@@ -246,6 +282,35 @@ fn bar<M>(mut v: ui.View<M>, l: Look, host: str) {
     }
 }
 
+/// The row that asks for a star on GitHub. Not highlighted like an app, because it isn't one.
+fn star(mut v: ui.View<Msg>, l: Look, c: themes.Colours) {
+    let id = ui.key("root").child("star")
+    let (over_ask, over_close) = (v.hover_within(id.child("ask")), v.hover_within(id.child("close")))
+    let ink = look.solid(if over_ask { c.strong } else { c.text })
+    let text = v.style(ui.Style { color: .Some(ink), font: ui.Font { size_pt: look.SMALL } })
+    // A colour of its own, or `ui` adds one under the pointer.
+    let clear = v.style(ui.Style { bg: .Some(ui.Color.clear()) })
+    let back = v.style(ui.Style { bg: .Some(if over_ask { look.solid(c.row) } else { ui.Color.clear() }) })
+    v.rect("star-line", ui.Box { h: .Fixed(1.0), style: l.line })
+    v.row("star", ui.Box { h: .Fixed(BAR_H), style: back }) { mut v =>
+        v.row("ask", ui.Box { h: .Fixed(BAR_H), gap: 6.5, align: .Center, pad: ui.Insets { left: BAR_PAD, top: 0.0, right: 0.0, bottom: 0.0, specified: true }, style: clear }) { mut v =>
+            v.row("full", ui.Box { w: .Hug }) { mut v => look.draw_icon(mut v, .Star, 13.0, look.solid(c.star)) }
+            v.row("words", ui.Box { w: .Hug, gap: look.INSET, align: .Center }) { mut v =>
+                v.text("text", "Enjoying it? Star it on", text)
+                look.draw_icon(mut v, .GitHub, 13.0, ink)
+                v.text("where", "GitHub", text)
+            }
+        }
+        v.on_click(.Star)
+        v.describe_click_label("Star Browserood on GitHub")
+        v.row("close", ui.Box { w: .Fixed(CROSS + 9.0 + BAR_PAD), h: .Fixed(BAR_H), align: .Center, pad: ui.Insets { left: 9.0, top: 0.0, right: BAR_PAD, bottom: 0.0, specified: true }, style: clear }) { mut v =>
+            look.draw_icon(mut v, .Cross, CROSS, look.solid(if over_close { c.strong } else { c.dim }))
+        }
+        v.on_click(.NoStar)
+        v.describe_click_label("Don't ask for a star again")
+    }
+}
+
 fn nothing<M>(mut v: ui.View<M>, l: Look) {
     v.row("none", ui.Box { pad: ui.Insets.all(9.0) }) { mut v => v.text("text", "No known apps found", l.dim) }
 }
@@ -309,6 +374,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
                 }
             }
         }
+        if s.star { star(mut v, l, c) }
         bar(mut v, l, link.label(s.url))
         v.on_click(.Copy)
         v.describe_click_label("Copy link")
@@ -324,11 +390,31 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
 
 pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match move msg {
-        .Pick { name } => { s.wish = .Some(.Open { name, how: s.how }) }
+        .Pick { name } => {
+            let how = s.how
+            s.choose(name, how)
+        }
         .Focus { name } => cmds.focus(row_id(name))
-        .Copy => { if !s.url.is_empty() { s.wish = .Some(.Copy) } }
+        .Copy => {
+            if s.waiting.is_some() {
+                s.clip = .Some(s.url.clone())
+                s.go_back()
+            } else if !s.url.is_empty() {
+                s.wish = .Some(.Copy)
+            }
+        }
         .TurnOn => { s.turn_on = true }
-        .Hide => { s.wish = .Some(.Hide) }
+        .Hide => { if s.waiting.is_some() { s.go_back() } else { s.wish = .Some(.Hide) } }
+        .Star => {
+            s.star = false
+            s.answered = true
+            s.waiting = .Some(s.url.clone())
+            s.url = link.REPO.clone()
+        }
+        .NoStar => {
+            s.star = false
+            s.answered = true
+        }
     }
     move cmds
 }

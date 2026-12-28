@@ -10,6 +10,9 @@ pub fn is_web(url: str) -> bool {
     web && !u.host.is_empty() && std.text.ascii_lower_str(url).starts_with("http")
 }
 
+/// Where Browserood's code is, and its stars.
+pub const REPO: str = "https://github.com/alexcalabrese/Browserood"
+
 /// What the picker's bottom bar shows: the host without `www.`, plus any port that isn't the
 /// scheme's default. Empty when `url` isn't a link.
 pub fn label(url: str) -> str {
