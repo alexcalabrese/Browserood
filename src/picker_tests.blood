@@ -222,3 +222,90 @@ test "a long host loses its start, never its end" {
     assert short.starts_with("…") && short.ends_with(".login.test:8443")
     assert !short.contains("accounts") && short.len() < host.len()
 }
+
+fn star_id(part: str) -> ui.Id { ui.key("root").child("star").child(part) }
+
+const LINK: str = "https://www.example.com:8000/x"
+
+/// The picker on a link that asks for a star.
+fn asking() -> State {
+    let p = sample()
+    p.ask(saved.State { opened: 9 })
+    move p
+}
+
+test "the picker is higher while it asks for a star, and closing that is an answer" {
+    let p = asking()
+    assert p.star && p.tall() == HEIGHT + STAR_H
+    let scene = open(p)
+    send(mut scene, mut p, .Activate { id: star_id("close") })
+    assert !p.star && p.answered && p.tall() == HEIGHT
+    assert p.wish.is_none() && p.url == LINK
+}
+
+test "the row is where it can be pressed, and isn't highlighted like an app" {
+    let p = asking()
+    let scene = ui.Scene.open<Msg>(64, WIDTH, p.tall())
+    let shell = ui.FakeShell {}
+    let _ = scene.step_with(p, mut shell, ui.OutlineText {}, draw)
+    let y = p.tall() - BAR_H - 16.0
+    send(mut scene, mut p, .Move { x: 100.0, y })
+    point(mut scene, mut p)
+    assert p.lit.is_none()
+    let .Some(words) = scene.rect_of(star_id("ask").child("words")) else { assert false; return }
+    let .Some(close) = scene.rect_of(star_id("close")) else { assert false; return }
+    assert words.x + words.w <= close.x && close.x + close.w == WIDTH
+    send(mut scene, mut p, .Down { x: WIDTH - 18.0, y })
+    send(mut scene, mut p, .Up { x: WIDTH - 18.0, y })
+    assert p.answered && p.waiting.is_none()
+}
+
+test "an app picked for GitHub is kept, and the link is next" {
+    let p = asking()
+    let scene = open(p)
+    send(mut scene, mut p, .Activate { id: star_id("ask") })
+    assert p.answered && !p.star && p.url == link.REPO
+    send(mut scene, mut p, .Activate { id: row_id("Safari") })
+    assert p.page == .Some(Page { name: "Safari", how: link.How {} })
+    assert p.wish.is_none() && p.url == LINK
+    assert p.press(keys.Press { code: "KeyF", alt: true })
+    assert p.wish == .Some(.Open { name: "Firefox", how: link.How { background: true } })
+    assert p.page == .Some(Page { name: "Safari", how: link.How {} })
+}
+
+test "a hotkey picks an app for GitHub too" {
+    let p = asking()
+    let scene = open(p)
+    send(mut scene, mut p, .Activate { id: star_id("ask") })
+    assert p.press(keys.Press { code: "KeyF" })
+    assert p.wish.is_none() && p.url == LINK && p.page.is_some()
+}
+
+test "Escape and copying go back from GitHub to the link" {
+    let p = asking()
+    let scene = open(p)
+    send(mut scene, mut p, .Activate { id: star_id("ask") })
+    send(mut scene, mut p, .Key { key: ui.KeyIn.Escape })
+    assert p.wish.is_none() && p.url == LINK && p.page.is_none()
+    let k = asking()
+    let again = open(k)
+    send(mut again, mut k, .Activate { id: star_id("ask") })
+    send(mut again, mut k, .Activate { id: ui.key("root").child("bar") })
+    assert k.clip == .Some(link.REPO.clone())
+    assert k.wish.is_none() && k.url == LINK
+}
+
+test "no star is asked for without apps, without a link or before it's time" {
+    let (s, found) = all_turned_off()
+    s.opened = 9
+    let p = State.new("https://example.com/", s, found, themes.Theme.Browserood.colours(true))
+    p.ask(s)
+    assert !p.star
+    let early = sample()
+    early.ask(saved.State { opened: 8 })
+    assert !early.star
+    let empty = sample()
+    empty.url = ""
+    empty.ask(saved.State { opened: 9 })
+    assert !empty.star
+}

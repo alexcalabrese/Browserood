@@ -7,7 +7,7 @@ namespace prefs
 pub const WIDTH: f32 = 800.0
 pub const HEIGHT: f32 = 548.0
 pub const VERSION: str = "0.2.1"
-const HOME_URL: str = "https://github.com/alexcalabrese/Browserood"
+const HOME_URL: str = "https://browserood.alexcalabrese.com"
 const ISSUES_URL: str = "https://github.com/alexcalabrese/Browserood/issues"
 
 const ROW_H: f32 = 52.0
@@ -45,6 +45,8 @@ const TIGHT: f32 = 5.0
     AskReset { sure: bool }
     Reset
     Visit { url: str }
+    /// Go to GitHub, to give a star there.
+    Star
     /// Listen for a new hotkey for this app.
     Listen { name: str }
     /// Stop listening, clearing the hotkey or keeping it.
@@ -633,6 +635,30 @@ fn about(mut v: ui.View<Msg>, l: Look) {
             v.button_styled("home", "Homepage", l.button, .Visit { url: HOME_URL })
             v.button_styled("issue", "Report an Issue", l.button, .Visit { url: ISSUES_URL })
         }
+        v.row("star", ui.Box { justify: .Center, pad: ui.Insets { left: 0.0, top: 13.0, right: 0.0, bottom: 0.0, specified: true } }) { mut v => star(mut v, l) }
+    }
+}
+
+/// Asks for a star on GitHub.
+fn star(mut v: ui.View<Msg>, l: Look) {
+    let back = v.style(ui.Style { pad: ui.Insets.xy(26.0, 13.0), ..card(l) })
+    let main = v.style(look.main_button(l.c))
+    let ink = look.solid(l.c.raised)
+    let face = v.style(ui.Style { color: .Some(ink), font: ui.Font { face: ui.FACE_SEMIBOLD } })
+    v.row("card", ui.Box { w: .Hug, gap: 26.0, align: .Center, style: back }) { mut v =>
+        v.row("ask", ui.Box { w: .Hug, gap: 13.0, align: .Center }) { mut v =>
+            look.draw_icon(mut v, .Star, 26.0, look.solid(l.c.star))
+            v.col("words", ui.Box { w: .Hug, gap: look.INSET }) { mut v =>
+                v.text("title", "Browserood is free and open source", l.name)
+                v.text("help", "A star on GitHub helps other people find it.", l.dim)
+            }
+        }
+        v.row("go", ui.Box { w: .Hug, gap: 6.5, align: .Center, style: main }) { mut v =>
+            look.draw_icon(mut v, .GitHub, 16.0, ink)
+            v.text("face", "Star on GitHub", face)
+        }
+        v.on_click(.Star)
+        v.describe_click_label("Star on GitHub")
     }
 }
 
@@ -665,6 +691,10 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             s.wish = .Some(.Reset)
         }
         .Visit { url } => { s.wish = .Some(.Visit { url }) }
+        .Star => {
+            s.saved.star_done = true
+            s.wish = .Some(.Visit { url: link.REPO.clone() })
+        }
         .Listen { name } => { s.listening = .Some(name) }
         .Settle { clear } => {
             if clear {

@@ -36,7 +36,13 @@ pub const ALL: [Theme; 9] = [.Browserood, .Blood, .Raycast, .Linear, .Catppuccin
     pub shade: u32
     /// Lines and the selected tab, mixed thinly into what's below.
     pub overlay: u32
+    /// The star for GitHub: `STAR`, or `STAR_ON_LIGHT`.
+    pub star: u32 = STAR
 }
+
+// The same in every theme.
+const STAR: u32 = 0xf5b83d
+const STAR_ON_LIGHT: u32 = 0xb07400
 
 /// The name on screen, and in the saved state.
 pub fn Theme.name(t: Theme) -> str {
@@ -89,7 +95,10 @@ pub fn Theme.is_dark(t: Theme, scheme: Scheme, system_dark: bool) -> bool {
     }
 }
 
-pub fn Theme.colours(t: Theme, dark: bool) -> Colours { if dark { t.dark_colours() } else { t.light_colours() } }
+pub fn Theme.colours(t: Theme, dark: bool) -> Colours {
+    if dark || !t.has_light() { return t.dark_colours() }
+    Colours { star: STAR_ON_LIGHT, ..t.light_colours() }
+}
 
 fn Theme.dark_colours(t: Theme) -> Colours {
     match t {

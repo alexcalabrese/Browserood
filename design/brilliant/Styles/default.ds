@@ -458,3 +458,6 @@ color.chat.name: #1F7A5C
 color.chat.text: #111B21
 color.chat.link: #027EB5
 color.chat.time: #667781
+
+// The star that stands for GitHub stars, in the picker and on the About tab.
+color.star: { $default: #F5B83D, light: #B07400 }

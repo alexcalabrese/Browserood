@@ -232,3 +232,38 @@ test "turning every app on brings profiles back, and leaves apps that are gone a
     assert s.listed() == ["Google Chrome", "Google Chrome/Default"]
     assert s.apps[0].name == "Safari" && s.apps[0].hidden
 }
+
+/// Opens links until one asks for a star, and says which one that was. 0 when none of 300 does.
+fn next_ask(mut s: State) -> u64 {
+    for _ in 0..300 {
+        if s.star_due() {
+            let which = s.opened + 1
+            s.star_asks += 1
+            s.count_link()
+            return which
+        }
+        s.count_link()
+    }
+    0
+}
+
+test "a star is asked for on the 10th, 50th and 200th link, and then no more" {
+    let s = State {}
+    assert next_ask(mut s) == 10
+    assert next_ask(mut s) == 50
+    assert next_ask(mut s) == 200
+    let last = s.opened
+    assert next_ask(mut s) == 0
+    // There is nothing left to count for.
+    assert s.opened == last
+}
+
+test "an answer is remembered, also after a factory reset" {
+    let s = three()
+    assert next_ask(mut s) == 10
+    s.star_done = true
+    assert next_ask(mut s) == 0
+    let back = State.from_text(s.fresh().to_text())?
+    assert back == State { opened: 10, star_asks: 1, star_done: true }
+    assert next_ask(mut back) == 0
+}

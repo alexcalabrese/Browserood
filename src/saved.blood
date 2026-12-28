@@ -4,6 +4,9 @@ namespace saved
 pub const DEFAULT_HEIGHT: u32 = 200
 pub const MIN_HEIGHT: u32 = 112
 
+/// The picker asks for a star on GitHub on these links, counted from the first one opened.
+const ASK_ON: [u64; 3] = [10, 50, 200]
+
 @derive(Eq, Show, std.Json) pub struct App {
     pub name: str
     /// The physical key, named as in the web's `KeyboardEvent.code`: `KeyA`, `Digit1`.
@@ -28,6 +31,12 @@ pub const MIN_HEIGHT: u32 = 112
     pub scheme: str = "System"
     /// Whether Chrome's profiles are listed as well.
     pub profiles: bool = false
+    /// Links opened so far. It stops once there's nothing left to ask.
+    pub opened: u64 = 0
+    /// How often the picker has asked for a star.
+    pub star_asks: u64 = 0
+    /// Whether the user answered, by going to GitHub or closing the question.
+    pub star_done: bool = false
 }
 
 pub fn State.to_text(s: State) -> str { std.json.encode(s) }
@@ -39,6 +48,20 @@ pub fn State.from_text(text: str) -> State fails { std.json.Bad } {
     s.gather()
     move s
 }
+
+/// Whether the picker will ask for a star again.
+fn State.star_open(s: State) -> bool { !s.star_done && s.star_asks < ASK_ON.len() }
+
+/// Whether to ask for a star along with the next link.
+pub fn State.star_due(s: State) -> bool { s.star_open() && s.opened + 1 >= ASK_ON[s.star_asks] }
+
+/// Counts a link that was opened.
+pub fn State.count_link(mut s: State) {
+    if s.star_open() { s.opened += 1 }
+}
+
+/// What a factory reset leaves. Someone who has been asked for a star isn't asked again.
+pub fn State.fresh(s: State) -> State { State { opened: s.opened, star_asks: s.star_asks, star_done: s.star_done } }
 
 pub fn State.set_height(mut s: State, height: u32) { s.height = std.num.max(height, MIN_HEIGHT) }
 

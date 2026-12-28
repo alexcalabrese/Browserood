@@ -77,12 +77,32 @@ ignored while Cmd is held.
 | Linux | `$CHROME_USER_DATA_DIR`, or `google-chrome` in `$CHROME_CONFIG_HOME`, `$XDG_CONFIG_HOME` or `~/.config` |
 | Flatpak | `~/.var/app/com.google.Chrome/config/google-chrome` |
 
+### Asking for a star
+
+- The picker asks for a star on GitHub on the 10th, 50th and 200th link, in a row between the apps and
+  the bottom bar: "Enjoying it? Star it on GitHub", with a cross to close it. The window is 33 pt taller
+  meanwhile, and the saved height stays as it is.
+- It stops for good after a click on the row, on its cross, or on "Star on GitHub" in the About tab.
+  Ignoring it counts as one of the three times. A factory reset doesn't start it again.
+- Only links that open in an app count. Copied and dismissed links, links from "Restore recently closed
+  URL" and Browserood's own pages don't, and none of the last two shows the row. Counting stops when
+  there's nothing left to ask. If the count can't be saved, the link still opens.
+- With no apps to list, there is no row. It waits for the next link.
+- A click on the row changes the picker to the page on GitHub, so the user chooses where that opens.
+  After an app is chosen, or after Escape or a copy, the picker is back at the link. The page opens
+  right after the link does, or when the picker is dismissed. It can't open before: the browser would
+  take the focus and close the picker.
+- Going to another app from the page on GitHub closes the picker, as always. "Restore recently closed
+  URL" brings the link back, not the page.
+- Hotkeys, arrows and the highlight are for apps only, so they skip the row.
+- The app doesn't know whether the user gave a star.
+
 ### Preferences (600 x 500)
 
 - **General:** set as default browser, rescan apps, Chrome profiles, update status, factory reset with confirmation.
 - **Apps:** drag to reorder, a switch to turn each app on or off, and one hotkey per app. Assigning a hotkey already in use takes it from
   the other app.
-- **About:** version, homepage, report an issue.
+- **About:** version, homepage (the website), report an issue, and a card that asks for a star on GitHub.
 
 ### Background
 
@@ -90,7 +110,7 @@ ignored while Cmd is held.
   "Check for Updates..." where the app can update itself, and "Quit".
 - The first launch asks to become the default browser.
 - A URL that arrives before the picker is ready is held, not dropped.
-- Saved state: app order, hotkeys and installed flags, which apps are off, Chrome profiles and whether they are folded, picker height, and whether setup has run.
+- Saved state: app order, hotkeys and installed flags, which apps are off, Chrome profiles and whether they are folded, picker height, how many links were opened and whether a star was asked for, and whether setup has run.
 - Privacy: no data collection. The only network request is the update check.
 
 ### Details

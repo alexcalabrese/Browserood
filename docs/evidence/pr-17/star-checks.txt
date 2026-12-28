@@ -1,0 +1,34 @@
+$ blood check --frozen
+ok: check
+$ blood lint
+ok: 0 lint findings
+$ blood test
+ok listed=0 picked=127 executed=57 passed=127 failed=0 skipped=0 refused=0 cached=70
+$ blood build --release
+ok: built browserood.main -> browserood
+
+2441024 bytes
+58f4ab41e9f667736baa88d0a09f1701b816bf98f86fb848e8b9a549a92d2244
+
+Real window, macOS 15.8.5, dev build with a test harness (sample apps, a stand-in for opening links)
+== dark
+ask: window 250x233 top 385 left 904
+hover: window 250x233 top 385 left 904
+github: window 250x200 top 385 left 904
+back: window 250x200 top 385 left 904
+next: window 250x200 top 385 left 904
+about: window 800x548 top 845 left 356
+visit: window 250x200 top 285 left 926
+== gruv
+ask: window 250x233 top 266 left 925
+closed: window 250x200 top 266 left 925
+about: window 800x548 top 845 left 356
+== ignore
+ask: window 250x233 top 266 left 925
+again: window 250x200 top 266 left 925
+restored: window 250x200 top 266 left 925
+about: window 800x548 top 845 left 356
+could not create image from window
+== light
+ask: window 0x0 top 0 left 0
+about: window 800x548 top 845 left 356

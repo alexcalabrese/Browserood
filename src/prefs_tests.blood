@@ -377,3 +377,14 @@ test "while an update is on its way there's nothing to click" {
         assert open(s).rect_of(control("care", "update", "look")).is_some()
     }
 }
+
+test "the About tab goes to GitHub for a star, and the picker stops asking" {
+    let s = sample()
+    let scene = open(s)
+    let about = ui.key("root").child("about")
+    send(mut scene, mut s, .Activate { id: tab_id("about") })
+    send(mut scene, mut s, .Activate { id: about.child("links").child("home") })
+    assert s.wish == .Some(.Visit { url: HOME_URL.clone() }) && !s.saved.star_done
+    send(mut scene, mut s, .Activate { id: about.child("star").child("card").child("go") })
+    assert s.wish == .Some(.Visit { url: link.REPO.clone() }) && s.saved.star_done
+}
