@@ -1,0 +1,76 @@
+Source: 54e32c9670324764472f7b71cad741c6d654a25b
+$ npm run build (in site/)
+
+> build
+> astro check && astro build
+
+10:38:16 [vite] Re-optimizing dependencies because vite config has changed
+10:38:16 [types] Generated 58ms
+10:38:16 [check] Getting diagnostics for Astro files in site...
+Result (20 files): 
+- 0 errors
+- 0 warnings
+- 0 hints
+
+10:38:18 [types] Generated 19ms
+10:38:18 [build] output: "static"
+10:38:18 [build] mode: "static"
+10:38:18 [build] directory: site/dist/
+10:38:18 [build] Collecting build info...
+10:38:18 [build] ✓ Completed in 35ms.
+10:38:18 [build] Building static entrypoints...
+10:38:18 [assets] Copying fonts (1 file)...
+10:38:18 [vite] ✓ built in 115ms
+10:38:18 [vite] ✓ built in 46ms
+10:38:18 [build] Rearranging server assets...
+
+ generating static routes 
+10:38:18   ├─ /404.html (+9ms) 
+10:38:18   ├─ /index.html (+12ms) 
+10:38:18 ✓ Completed in 29ms.
+
+ generating optimized images 
+10:38:18   ▶ /_astro/logo-blood.DCeamLZZ_1QQj30.webp (reused cache entry) (+2ms) (1/16)
+10:38:18   ▶ /_astro/icon-safari.DPtEZBv3_mpSye.webp (reused cache entry) (+2ms) (2/16)
+10:38:18   ▶ /_astro/icon-firefox.DJRhYci2_2idfbk.webp (reused cache entry) (+2ms) (3/16)
+10:38:18   ▶ /_astro/landing-video-v3.BzyC2KoU_Z29g5pE.webp (reused cache entry) (+2ms) (4/16)
+10:38:18   ▶ /_astro/icon-edge.DoWCHSlX_ZYvQWP.webp (reused cache entry) (+3ms) (5/16)
+10:38:18   ▶ /_astro/speed-car-v1.Blw5T0V1_Z1VyNlw.webp (reused cache entry) (+3ms) (6/16)
+10:38:18   ▶ /_astro/icon-chrome.CBB-xbwM_Z1DIzBB.webp (reused cache entry) (+3ms) (7/16)
+10:38:18   ▶ /_astro/chat-bike-v1.By5wX-DI_Z2ewpTm.webp (reused cache entry) (+3ms) (8/16)
+10:38:18   ▶ /_astro/icon-firefox.DJRhYci2_etGLX.webp (reused cache entry) (+1ms) (9/16)
+10:38:18   ▶ /_astro/logo-blood.DCeamLZZ_18CBG5.webp (reused cache entry) (+1ms) (10/16)
+10:38:18   ▶ /_astro/icon-safari.DPtEZBv3_Z3Hn0M.webp (reused cache entry) (+1ms) (11/16)
+10:38:18   ▶ /_astro/icon-edge.DoWCHSlX_rGwNY.webp (reused cache entry) (+1ms) (12/16)
+10:38:18   ▶ /_astro/icon-chrome.CBB-xbwM_Z24QQbC.webp (reused cache entry) (+1ms) (13/16)
+10:38:18   ▶ /_astro/chat-bike-v1.By5wX-DI_2q7KDc.webp (reused cache entry) (+1ms) (14/16)
+10:38:18   ▶ /_astro/speed-car-v1.Blw5T0V1_1SC3uC.webp (reused cache entry) (+1ms) (15/16)
+10:38:18   ▶ /_astro/logo-blood.DCeamLZZ_poUka.webp (reused cache entry) (+1ms) (16/16)
+10:38:18 ✓ Completed in 4ms.
+
+10:38:18 [build] ✓ Completed in 214ms.
+10:38:18 [build] 2 page(s) built in 251ms
+10:38:18 [build] Complete!
+
+$ Playwright: boxes at 1440, 390, 320 and 800 px [left, top, width, height], keyboard and replay
+-- Chromium
+desk overflow 1440/1440 [["title answer",0,129,1440,81],["message",364,262,712,107],["opens",470,389,500,396],["explain",483,831,474,50]]
+phone overflow 390/390 [["title answer",0,93,390,142],["message",64,273,262,115],["opens",70,414,250,198],["explain",92,651,205,101]]
+small overflow 320/320 [["title answer",0,92,320,142],["message",29,273,262,115],["opens",35,414,250,198],["explain",57,651,205,101]]
+tab overflow 800/800 [["title answer",0,129,800,81],["message",44,262,712,107],["opens",150,389,500,396],["explain",163,831,474,50]]
+kbd status: The picker is open. It takes 8 milliseconds, as fast as a photo.
+again top 261.96875
+-- WebKit
+desk overflow 1440/1440 [["title answer",0,129,1440,81],["message",364,262,712,107],["opens",470,389,500,396],["explain",483,831,474,50]]
+phone overflow 390/390 [["title answer",0,93,390,142],["message",64,273,262,115],["opens",70,414,250,198],["explain",92,651,205,101]]
+small overflow 320/320 [["title answer",0,92,320,142],["message",29,273,262,115],["opens",35,414,250,198],["explain",57,651,205,101]]
+tab overflow 800/800 [["title answer",0,129,800,81],["message",44,262,712,107],["opens",150,389,500,396],["explain",163,831,474,50]]
+kbd status: The picker is open. It takes 8 milliseconds, as fast as a photo.
+again top 261.96875
+-- Firefox
+desk overflow 1440/1440 [["title answer",0,129,1440,81],["message",365,262,711,107],["opens",470,389,500,396],["explain",482,831,476,50]]
+phone overflow 390/390 [["title answer",0,93,390,142],["message",64,273,262,115],["opens",70,414,250,198],["explain",92,651,205,101]]
+small overflow 320/320 [["title answer",0,92,320,142],["message",29,273,262,115],["opens",35,414,250,198],["explain",57,651,205,101]]
+tab overflow 800/800 [["title answer",0,129,800,81],["message",45,262,711,107],["opens",150,389,500,396],["explain",162,831,476,50]]
+kbd status: The picker is open. It takes 8 milliseconds, as fast as a photo.
+again top 261.98333740234375
