@@ -4,6 +4,8 @@
 //
 // The scene is drawn twice, dark and light. The light one lies on top, cut to a circle that grows.
 // It's only a picture: clicks, focus and screen readers always use the dark one below it.
+//
+// It also plays with reduced motion: the movement is the message, and it only starts on a click.
 import { Image } from "astro:assets";
 import bike from "../../../design/brilliant/Assets/chat-bike-v1.png";
 import car from "../../../design/brilliant/Assets/speed-car-v1.png";
@@ -485,22 +487,6 @@ const scenes = [
       margin-top: var(--xs);
       font: 400 4rem/1.05 var(--font-serif);
       letter-spacing: -0.03em;
-    }
-  }
-
-  /* Without motion the answer is there at once, and no car drives by. */
-  @media (prefers-reduced-motion: reduce) {
-    .speed {
-      --spread: 0s both;
-      --drive: 0s both;
-    }
-
-    .played .light .explain {
-      animation: none;
-    }
-
-    .car {
-      display: none;
     }
   }
 

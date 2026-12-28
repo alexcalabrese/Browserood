@@ -1,0 +1,62 @@
+Source: 39f52ccddb72786609d0b6ad91bd2f6e51a43a32
+
+> build
+> astro check && astro build
+
+11:05:08 [types] Generated 57ms
+11:05:08 [check] Getting diagnostics for Astro files in site...
+Result (20 files): 
+- 0 errors
+- 0 warnings
+- 0 hints
+
+11:05:10 [types] Generated 19ms
+11:05:10 [build] output: "static"
+11:05:10 [build] mode: "static"
+11:05:10 [build] directory: site/dist/
+11:05:10 [build] Collecting build info...
+11:05:10 [build] ✓ Completed in 35ms.
+11:05:10 [build] Building static entrypoints...
+11:05:10 [assets] Copying fonts (1 file)...
+11:05:10 [vite] ✓ built in 687ms
+11:05:10 [vite] ✓ built in 39ms
+11:05:10 [build] Rearranging server assets...
+
+ generating static routes 
+11:05:10   ├─ /404.html (+8ms) 
+11:05:10   ├─ /index.html (+10ms) 
+11:05:10 ✓ Completed in 26ms.
+
+ generating optimized images 
+11:05:11 [vite] ✓ built in 14ms
+11:05:11   ▶ /_astro/logo-blood.DCeamLZZ_1QQj30.webp (before: 7kB, after: 0kB) (+365ms) (1/16)
+11:05:11   ▶ /_astro/icon-firefox.DJRhYci2_2idfbk.webp (before: 14kB, after: 1kB) (+365ms) (2/16)
+11:05:11   ▶ /_astro/icon-edge.DoWCHSlX_ZYvQWP.webp (before: 11kB, after: 1kB) (+365ms) (3/16)
+11:05:11   ▶ /_astro/icon-chrome.CBB-xbwM_Z1DIzBB.webp (before: 19kB, after: 1kB) (+365ms) (4/16)
+11:05:11   ▶ /_astro/icon-safari.DPtEZBv3_mpSye.webp (before: 19kB, after: 1kB) (+365ms) (5/16)
+11:05:11   ▶ /_astro/chat-bike-v1.By5wX-DI_Z2ewpTm.webp (before: 116kB, after: 1kB) (+366ms) (6/16)
+11:05:11   ▶ /_astro/logo-blood.DCeamLZZ_18CBG5.webp (before: 7kB, after: 0kB) (+12ms) (7/16)
+11:05:11   ▶ /_astro/icon-firefox.DJRhYci2_etGLX.webp (before: 14kB, after: 2kB) (+12ms) (8/16)
+11:05:11   ▶ /_astro/icon-chrome.CBB-xbwM_Z24QQbC.webp (before: 19kB, after: 2kB) (+12ms) (9/16)
+11:05:11   ▶ /_astro/icon-edge.DoWCHSlX_rGwNY.webp (before: 11kB, after: 2kB) (+13ms) (10/16)
+11:05:11   ▶ /_astro/icon-safari.DPtEZBv3_Z3Hn0M.webp (before: 19kB, after: 2kB) (+13ms) (11/16)
+11:05:11   ▶ /_astro/chat-bike-v1.By5wX-DI_2q7KDc.webp (before: 116kB, after: 5kB) (+13ms) (12/16)
+11:05:11   ▶ /_astro/logo-blood.DCeamLZZ_poUka.webp (before: 7kB, after: 0kB) (+3ms) (13/16)
+11:05:11   ▶ /_astro/speed-car-v1.Blw5T0V1_Z1VyNlw.webp (before: 1499kB, after: 16kB) (+395ms) (14/16)
+11:05:11   ▶ /_astro/landing-video-v3.BzyC2KoU_Z29g5pE.webp (before: 1129kB, after: 63kB) (+429ms) (15/16)
+11:05:11   ▶ /_astro/speed-car-v1.Blw5T0V1_1SC3uC.webp (before: 1499kB, after: 43kB) (+58ms) (16/16)
+11:05:11 ✓ Completed in 454ms.
+
+11:05:11 [build] ✓ Completed in 1.22s.
+11:05:11 [build] 2 page(s) built in 1.26s
+11:05:11 [build] Complete!
+
+Animations after the click with reduced motion on (name:milliseconds). before = the published site
+cr desk errors [] rise:800 spread:800 rise:800 leave:700 arrive:700 drive:700 appear:500
+wk desk errors [] rise:800 spread:800 rise:800 leave:700 arrive:700 drive:700 appear:500
+ff desk errors [] rise:800 spread:800 rise:800 leave:700 arrive:700 drive:700 appear:500
+cr phone errors [] rise:800 spread:800 rise:800 leave:700 arrive:700 drive:700 appear:500
+wk phone errors [] rise:800 spread:800 rise:800 leave:700 arrive:700 drive:700 appear:500
+ff phone errors [] rise:800 spread:800 rise:800 leave:700 arrive:700 drive:700 appear:500
+cr before-desk errors [] rise:0 spread:0 rise:0 leave:0 arrive:0
+cr before-phone errors [] rise:0 spread:0 rise:0 leave:0 arrive:0
