@@ -1,0 +1,26 @@
+node v22.24.0, npm 10.9.9
+
+$ npm audit
+found 0 vulnerabilities
+
+$ npm ls astro svgo css-select css-what domutils
+browserood-site@
+└─┬ astro@7.5.3
+  └─┬ svgo@4.1.0 overridden
+    ├─┬ css-select@7.0.0 overridden
+    │ ├── css-what@8.1.0 deduped
+    │ └── domutils@4.1.2
+    └── css-what@8.1.0 overridden
+
+
+$ npm run build
+Result (20 files): 
+- 0 errors
+- 0 warnings
+- 0 hints
+11:03:27 [build] 2 page(s) built in 359ms
+11:03:27 [build] Complete!
+
+$ npx wrangler deploy --dry-run
+Total Upload: 0.31 KiB / gzip: 0.22 KiB
+--dry-run: exiting now.
