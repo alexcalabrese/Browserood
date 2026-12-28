@@ -72,10 +72,11 @@ const scenes = [
 <script>
   const section = document.querySelector<HTMLElement>(".speed");
   const link = section?.querySelector<HTMLButtonElement>(".dark button");
+  const hint = section?.querySelector<HTMLElement>(".hint");
   const status = section?.querySelector("[role=status]");
 
-  if (section && link && status) {
-    link.addEventListener("click", (event) => {
+  if (section && link && hint && status) {
+    const play = (event: MouseEvent) => {
       // The light starts at the pointer, or at the link when it's opened with the keyboard.
       const page = section.getBoundingClientRect();
       const box = link.getBoundingClientRect();
@@ -92,7 +93,10 @@ const scenes = [
       }
       section.classList.add("played");
       status.textContent = "The picker is open. It takes 8 milliseconds, as fast as a photo.";
-    });
+    };
+    link.addEventListener("click", play);
+    // Many people click the hint instead of the link. It isn't a button: the keyboard has the link.
+    hint.addEventListener("click", play);
   }
 </script>
 
@@ -297,6 +301,16 @@ const scenes = [
 
   .result > * {
     grid-area: 1 / 1;
+  }
+
+  /* A larger area to click, without moving the text. */
+  .hint {
+    align-self: start;
+    margin: calc(var(--xl) * -0.75);
+    padding: calc(var(--xl) * 0.75);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .tap {
