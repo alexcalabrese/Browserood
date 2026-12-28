@@ -1,0 +1,529 @@
+---
+// Shows what 8 ms means. The visitor clicks a link in a chat, the picker opens, and light spreads
+// from the pointer. A car then crosses the page and leaves the answer behind it.
+//
+// The scene is drawn twice, dark and light. The light one lies on top, cut to a circle that grows.
+// It's only a picture: clicks, focus and screen readers always use the dark one below it.
+import { Image } from "astro:assets";
+import bike from "../../../design/brilliant/Assets/chat-bike-v1.png";
+import car from "../../../design/brilliant/Assets/speed-car-v1.png";
+import { browserood, browseroodLight } from "../lib/themes";
+import Icon from "./Icon.astro";
+import Picker from "./Picker.astro";
+
+const scenes = [
+  { light: false, theme: browserood },
+  { light: true, theme: browseroodLight },
+];
+---
+
+<section class="speed retro glow" aria-labelledby="speed-title">
+  {
+    scenes.map(({ light, theme }) => (
+      <div class:list={["page", light ? "light" : "dark"]} inert={light} aria-hidden={light ? "true" : undefined}>
+        <div class="scene">
+          <div class="titles">
+            <h2 class="title question" id={light ? undefined : "speed-title"}>
+              <span class="line">How <span class="word"><Icon name="bolt" height={52} />fast</span></span>{" "}
+              <span class="line">is <span class="number">8 ms?</span></span>
+            </h2>
+            {light && (
+              <>
+                <p class="title answer">
+                  <span class="line">As <span class="word"><Icon name="bolt" height={52} />fast</span></span>{" "}
+                  <span class="line">as a <span class="word"><span class="emoji">📷</span>photo</span></span>
+                </p>
+                <div class="car">
+                  <span class="trail" />
+                  <Image src={car} alt="" width={421} densities={[1, 2]} loading="eager" fetchpriority="low" />
+                </div>
+              </>
+            )}
+          </div>
+
+          <div class="message">
+            <Image src={bike} alt="" width={78} height={78} densities={[1, 2]} loading="eager" />
+            <div class="bubble">
+              <p class="from">Ben</p>
+              <p class="words">
+                Here’s the map:{" "}
+                <span class="sent"><button type="button">example.com</button><span class="time">10:15</span></span>
+              </p>
+            </div>
+          </div>
+
+          <div class="result">
+            {!light && (
+              <p class="hint name"><span class="click">Click the link</span><span class="tap">Tap the link</span></p>
+            )}
+            <div class="opens"><Picker theme={theme} label="The picker, open below the link" loading="eager" /></div>
+          </div>
+
+          <p class="explain">The picker opens in <span class="number">8 ms</span></p>
+        </div>
+      </div>
+    ))
+  }
+  <p class="hidden-text" role="status"></p>
+</section>
+
+<script>
+  const section = document.querySelector<HTMLElement>(".speed");
+  const link = section?.querySelector<HTMLButtonElement>(".dark button");
+  const status = section?.querySelector("[role=status]");
+
+  if (section && link && status) {
+    link.addEventListener("click", (event) => {
+      // The light starts at the pointer, or at the link when it's opened with the keyboard.
+      const page = section.getBoundingClientRect();
+      const box = link.getBoundingClientRect();
+      const x = event.detail ? event.clientX : box.left + box.width / 2;
+      const y = event.detail ? event.clientY : box.top + box.height / 2;
+      section.style.setProperty("--x", `${x - page.left}px`);
+      section.style.setProperty("--y", `${y - page.top}px`);
+
+      // Clicking again plays it again. The page has already moved up by then.
+      if (section.classList.contains("played")) {
+        section.style.setProperty("--shift", "0px");
+        section.classList.remove("played");
+        void section.offsetWidth;
+      }
+      section.classList.add("played");
+      status.textContent = "The picker is open. It takes 8 milliseconds, as fast as a photo.";
+    });
+  }
+</script>
+
+<style>
+  .speed {
+    --title: 4rem;
+    --car: 421px;
+    --trail: 494px;
+    /* How far down the question starts, so that it's centred until the picker needs the room. */
+    --shift: 210px;
+    --picker-unit: 2px;
+    --spread: 0.8s cubic-bezier(0.45, 0, 0.15, 1) 0.1s both;
+    --drive: 0.7s linear 1.2s both;
+
+    display: grid;
+    min-height: 1010px;
+    border-radius: var(--radius-card);
+    container-type: inline-size;
+  }
+
+  .page {
+    display: grid;
+    grid-area: 1 / 1;
+    align-items: center;
+    min-width: 0;
+    --bubble: #fff;
+  }
+
+  .light {
+    position: relative;
+    --strong: #15121f;
+    --fast: #9a4e00;
+    --bubble: #ece7f9;
+    background: #fff;
+    color: var(--strong);
+    clip-path: circle(0 at 50% 50%);
+    pointer-events: none;
+  }
+
+  .scene {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    transform: translateY(var(--shift));
+  }
+
+  .titles {
+    position: relative;
+    display: grid;
+    width: 100%;
+  }
+
+  .title {
+    display: flex;
+    grid-area: 1 / 1;
+    align-items: center;
+    justify-content: center;
+    gap: var(--xl);
+    font: 400 var(--title) / 1.05 var(--font-serif);
+    letter-spacing: -0.03em;
+    color: var(--strong);
+    white-space: nowrap;
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--lg);
+  }
+
+  .line:has(.word) {
+    gap: var(--xl);
+  }
+
+  .word {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lg);
+    padding: var(--xs) var(--xl);
+    border: 2px solid var(--fast);
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--fast) 20%, transparent);
+    color: var(--fast);
+  }
+
+  .emoji {
+    font-size: 0.75em;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+
+  .number {
+    color: var(--fast);
+    white-space: nowrap;
+  }
+
+  .answer {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .car {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: var(--car);
+    margin-top: calc(var(--car) * -0.145);
+    transform: translateX(-100%);
+  }
+
+  .car img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .trail {
+    position: absolute;
+    inset: 30% calc(100% - 8px) 12% auto;
+    width: var(--trail);
+    background: repeating-linear-gradient(var(--action) 0 4px, transparent 4px 22px);
+    mask: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.5));
+  }
+
+  .message {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--xl);
+    margin-top: var(--3xl);
+    font-size: 2.5rem;
+    line-height: 1.18;
+    color: #111b21;
+  }
+
+  .message img {
+    flex: none;
+    border-radius: 50%;
+  }
+
+  .bubble {
+    position: relative;
+    padding: var(--lg) var(--xl);
+    border-radius: 0 var(--radius-card) var(--radius-card);
+    background: var(--bubble);
+    box-shadow: 0 5px 26px rgb(0 0 0 / 0.12);
+  }
+
+  .bubble::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: calc(100% - 1px);
+    width: 15px;
+    height: 28px;
+    background: inherit;
+    clip-path: path("M15 0H3.5C.5 0-.4 3 1.4 5L15 24Z");
+  }
+
+  .from {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #1f7a5c;
+  }
+
+  .words {
+    margin-top: var(--xs);
+    white-space: nowrap;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #027eb5;
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.12em;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dark button:focus-visible,
+  .speed:has(.dark button:focus-visible) .light button {
+    outline: 3px solid #5b3fc4;
+    outline-offset: 3px;
+    border-radius: var(--xs);
+  }
+
+  .time {
+    margin-left: var(--lg);
+    font-size: 1.25rem;
+    color: #667781;
+  }
+
+  .result {
+    display: grid;
+    justify-items: center;
+    margin-top: 20px;
+  }
+
+  .result > * {
+    grid-area: 1 / 1;
+  }
+
+  .tap {
+    display: none;
+  }
+
+  .opens {
+    border-radius: calc(18 * var(--picker-unit));
+    box-shadow: 0 26px 78px rgb(0 0 0 / 0.2);
+  }
+
+  .explain {
+    margin-top: 46px;
+    font: 400 3rem / 1.05 var(--font-serif);
+    letter-spacing: -0.03em;
+  }
+
+  .dark .explain,
+  .speed:not(.played) .opens {
+    visibility: hidden;
+  }
+
+  .played .hint {
+    visibility: hidden;
+  }
+
+  .played .scene {
+    animation: rise var(--spread);
+  }
+
+  .played .light {
+    animation: spread var(--spread);
+  }
+
+  .played .light .question {
+    animation: leave var(--drive);
+  }
+
+  .played .answer {
+    animation: arrive var(--drive);
+  }
+
+  .played .car {
+    animation: drive var(--drive);
+  }
+
+  .played .light .explain {
+    animation: appear 0.5s ease-out 1.9s both;
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(var(--shift));
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes spread {
+    from {
+      clip-path: circle(0 at var(--x) var(--y));
+    }
+    to {
+      clip-path: circle(150% at var(--x) var(--y));
+    }
+  }
+
+  /* The titles change under the middle of the car, so all three move over the same distance. */
+  @keyframes drive {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(calc(100cqw + var(--trail)));
+    }
+  }
+
+  @keyframes leave {
+    from {
+      clip-path: inset(0 0 0 calc(var(--car) / -2));
+    }
+    to {
+      clip-path: inset(0 0 0 calc(100cqw + var(--trail) + var(--car) / 2));
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      clip-path: inset(0 calc(100cqw + var(--car) / 2) 0 0);
+    }
+    to {
+      clip-path: inset(0 calc(var(--trail) * -1 - var(--car) / 2) 0 0);
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+  }
+
+  @media (hover: none) {
+    .click {
+      display: none;
+    }
+
+    .tap {
+      display: inline;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .speed {
+      --title: 3rem;
+      --car: 360px;
+      --shift: 160px;
+      --picker-unit: 1px;
+      min-height: 844px;
+    }
+
+    .title {
+      flex-direction: column;
+      gap: var(--lg);
+    }
+
+    .line:has(.word) {
+      gap: var(--lg);
+    }
+
+    .word {
+      gap: var(--md);
+      padding-inline: var(--lg);
+    }
+
+    .word :global(svg) {
+      height: 40px !important;
+    }
+
+    .message {
+      gap: 15px;
+      margin-top: var(--2xl);
+      font-size: 1.5rem;
+    }
+
+    .message img {
+      width: 39px;
+      height: 39px;
+    }
+
+    .bubble {
+      padding: var(--lg);
+    }
+
+    .bubble::before {
+      scale: 0.6;
+      transform-origin: top right;
+    }
+
+    .from {
+      font-size: 1rem;
+      line-height: 1.375;
+    }
+
+    .sent {
+      display: block;
+      margin-top: var(--xs);
+    }
+
+    .time {
+      font-size: 0.8125rem;
+    }
+
+    .result {
+      margin-top: var(--xl);
+    }
+
+    .explain {
+      margin-top: var(--2xl);
+      font: 600 1.5rem/1.2 var(--font);
+      letter-spacing: -0.0125em;
+      text-align: center;
+    }
+
+    .explain .number {
+      display: block;
+      margin-top: var(--xs);
+      font: 400 4rem/1.05 var(--font-serif);
+      letter-spacing: -0.03em;
+    }
+  }
+
+  /* Without motion the answer is there at once, and no car drives by. */
+  @media (prefers-reduced-motion: reduce) {
+    .speed {
+      --spread: 0s both;
+      --drive: 0s both;
+    }
+
+    .played .light .explain {
+      animation: none;
+    }
+
+    .car {
+      display: none;
+    }
+  }
+
+  /* Without scripts the link can't be clicked, so the answer is shown from the start. */
+  @media (scripting: none) {
+    .light {
+      clip-path: none;
+    }
+
+    .scene {
+      transform: none;
+    }
+
+    .speed:not(.played) .opens {
+      visibility: visible;
+    }
+
+    .light .question {
+      visibility: hidden;
+    }
+
+    .answer {
+      clip-path: none;
+    }
+  }
+</style>

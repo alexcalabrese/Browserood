@@ -451,3 +451,10 @@ size.arrow: 26
 
 // The message in the picker when every app is off.
 typography.ui.message: { fontSize: font.size.lg, fontWeight: font.weight.firm, lineHeight: font.lineHeight.body, letterSpacing: font.letterSpacing.normal }
+
+// A chat message on the landing page, in the colours of the chat in the demo video. On a white page the bubble is lilac, so it stands out.
+color.chat.bubble: { $default: #FFFFFF, light: #ECE7F9 }
+color.chat.name: #1F7A5C
+color.chat.text: #111B21
+color.chat.link: #027EB5
+color.chat.time: #667781
