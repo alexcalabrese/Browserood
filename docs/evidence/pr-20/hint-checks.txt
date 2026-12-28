@@ -1,80 +1,85 @@
-Source: d34b0a0b6f945277b140f83bf605e534023b3944
+Source: 99fc9b6dbe36717b26fbf88713495eface9113e6
 
 > build
 > astro check && astro build
 
-11:11:50 [types] Generated 24ms
-11:11:50 [check] Getting diagnostics for Astro files in site...
+11:14:31 [types] Generated 34ms
+11:14:31 [check] Getting diagnostics for Astro files in site...
 Result (20 files): 
 - 0 errors
 - 0 warnings
 - 0 hints
 
-11:11:52 [types] Generated 35ms
-11:11:52 [build] output: "static"
-11:11:52 [build] mode: "static"
-11:11:52 [build] directory: site/dist/
-11:11:52 [build] Collecting build info...
-11:11:52 [build] ✓ Completed in 42ms.
-11:11:52 [build] Building static entrypoints...
-11:11:52 [assets] Copying fonts (1 file)...
-11:11:52 [vite] ✓ built in 172ms
-11:11:52 [vite] ✓ built in 41ms
-11:11:52 [build] Rearranging server assets...
+11:14:33 [types] Generated 39ms
+11:14:33 [build] output: "static"
+11:14:33 [build] mode: "static"
+11:14:33 [build] directory: site/dist/
+11:14:33 [build] Collecting build info...
+11:14:33 [build] ✓ Completed in 46ms.
+11:14:33 [build] Building static entrypoints...
+11:14:33 [assets] Copying fonts (1 file)...
+11:14:33 [vite] ✓ built in 197ms
+11:14:33 [vite] ✓ built in 43ms
+11:14:33 [build] Rearranging server assets...
 
  generating static routes 
-11:11:52   ├─ /404.html (+6ms) 
-11:11:52   ├─ /index.html (+10ms) 
-11:11:52 ✓ Completed in 22ms.
+11:14:33   ├─ /404.html (+7ms) 
+11:14:33   ├─ /index.html (+11ms) 
+11:14:33 ✓ Completed in 25ms.
 
  generating optimized images 
-11:11:52   ▶ /_astro/logo-blood.DCeamLZZ_1QQj30.webp (reused cache entry) (+1ms) (1/16)
-11:11:52   ▶ /_astro/icon-firefox.DJRhYci2_2idfbk.webp (reused cache entry) (+1ms) (2/16)
-11:11:52   ▶ /_astro/icon-chrome.CBB-xbwM_Z1DIzBB.webp (reused cache entry) (+1ms) (3/16)
-11:11:52   ▶ /_astro/icon-edge.DoWCHSlX_ZYvQWP.webp (reused cache entry) (+1ms) (4/16)
-11:11:52   ▶ /_astro/speed-car-v1.Blw5T0V1_Z1VyNlw.webp (reused cache entry) (+1ms) (5/16)
-11:11:52   ▶ /_astro/icon-safari.DPtEZBv3_mpSye.webp (reused cache entry) (+1ms) (6/16)
-11:11:52   ▶ /_astro/chat-bike-v1.By5wX-DI_Z2ewpTm.webp (reused cache entry) (+1ms) (7/16)
-11:11:52   ▶ /_astro/logo-blood.DCeamLZZ_18CBG5.webp (reused cache entry) (+0ms) (8/16)
-11:11:52   ▶ /_astro/icon-firefox.DJRhYci2_etGLX.webp (reused cache entry) (+0ms) (9/16)
-11:11:52   ▶ /_astro/landing-video-v3.BzyC2KoU_Z29g5pE.webp (reused cache entry) (+2ms) (10/16)
-11:11:52   ▶ /_astro/icon-edge.DoWCHSlX_rGwNY.webp (reused cache entry) (+1ms) (11/16)
-11:11:52   ▶ /_astro/icon-chrome.CBB-xbwM_Z24QQbC.webp (reused cache entry) (+1ms) (12/16)
-11:11:52   ▶ /_astro/icon-safari.DPtEZBv3_Z3Hn0M.webp (reused cache entry) (+1ms) (13/16)
-11:11:52   ▶ /_astro/chat-bike-v1.By5wX-DI_2q7KDc.webp (reused cache entry) (+1ms) (14/16)
-11:11:52   ▶ /_astro/logo-blood.DCeamLZZ_poUka.webp (reused cache entry) (+1ms) (15/16)
-11:11:52   ▶ /_astro/speed-car-v1.Blw5T0V1_1SC3uC.webp (reused cache entry) (+1ms) (16/16)
-11:11:52 ✓ Completed in 3ms.
+11:14:33   ▶ /_astro/logo-blood.DCeamLZZ_1QQj30.webp (reused cache entry) (+2ms) (1/16)
+11:14:33   ▶ /_astro/icon-firefox.DJRhYci2_2idfbk.webp (reused cache entry) (+1ms) (2/16)
+11:14:33   ▶ /_astro/icon-edge.DoWCHSlX_ZYvQWP.webp (reused cache entry) (+1ms) (3/16)
+11:14:33   ▶ /_astro/speed-car-v1.Blw5T0V1_Z1VyNlw.webp (reused cache entry) (+1ms) (4/16)
+11:14:33   ▶ /_astro/icon-chrome.CBB-xbwM_Z1DIzBB.webp (reused cache entry) (+2ms) (5/16)
+11:14:33   ▶ /_astro/chat-bike-v1.By5wX-DI_Z2ewpTm.webp (reused cache entry) (+2ms) (6/16)
+11:14:33   ▶ /_astro/icon-safari.DPtEZBv3_mpSye.webp (reused cache entry) (+2ms) (7/16)
+11:14:33   ▶ /_astro/logo-blood.DCeamLZZ_18CBG5.webp (reused cache entry) (+1ms) (8/16)
+11:14:33   ▶ /_astro/landing-video-v3.BzyC2KoU_Z29g5pE.webp (reused cache entry) (+2ms) (9/16)
+11:14:33   ▶ /_astro/icon-edge.DoWCHSlX_rGwNY.webp (reused cache entry) (+1ms) (10/16)
+11:14:33   ▶ /_astro/icon-firefox.DJRhYci2_etGLX.webp (reused cache entry) (+1ms) (11/16)
+11:14:33   ▶ /_astro/icon-chrome.CBB-xbwM_Z24QQbC.webp (reused cache entry) (+1ms) (12/16)
+11:14:33   ▶ /_astro/icon-safari.DPtEZBv3_Z3Hn0M.webp (reused cache entry) (+1ms) (13/16)
+11:14:33   ▶ /_astro/chat-bike-v1.By5wX-DI_2q7KDc.webp (reused cache entry) (+1ms) (14/16)
+11:14:33   ▶ /_astro/speed-car-v1.Blw5T0V1_1SC3uC.webp (reused cache entry) (+1ms) (15/16)
+11:14:33   ▶ /_astro/logo-blood.DCeamLZZ_poUka.webp (reused cache entry) (+1ms) (16/16)
+11:14:33 ✓ Completed in 4ms.
 
-11:11:52 [build] ✓ Completed in 260ms.
-11:11:52 [build] 2 page(s) built in 303ms
-11:11:52 [build] Complete!
+11:14:33 [build] ✓ Completed in 291ms.
+11:14:33 [build] 2 page(s) built in 338ms
+11:14:33 [build] Complete!
 
 A click or tap on the hint text. old = the published site, new = this build
 cr desk new played:true area 173x68 errors 0  replay:true
 cr desk old played:false area 134x396 errors 0 
-cr desk same positions: true 
 cr phone new played:true area 158x68 errors 0  replay:true
 cr phone old played:false area 119x198 errors 0 
-cr phone same positions: true 
 cr small new played:true area 158x68 errors 0  replay:true
 cr small old played:false area 119x198 errors 0 
-cr small same positions: true 
 ff desk new played:true area 173x68 errors 0  replay:true
 ff desk old played:false area 134x396 errors 0 
-ff desk same positions: true 
 ff phone new played:true area 158x68 errors 0  replay:true
 ff phone old played:false area 119x198 errors 0 
-ff phone same positions: true 
 ff small new played:true area 158x68 errors 0  replay:true
 ff small old played:false area 119x198 errors 0 
-ff small same positions: true 
 wk desk new played:true area 173x68 errors 0  replay:true
 wk desk old played:false area 134x396 errors 0 
-wk desk same positions: true 
 wk phone new played:true area 158x68 errors 0  replay:true
 wk phone old played:false area 119x198 errors 0 
-wk phone same positions: true 
 wk small new played:true area 158x68 errors 0  replay:true
 wk small old played:false area 119x198 errors 0 
-wk small same positions: true 
+
+Space left and right of the message, its height, and the page's scroll width, per screen width
+320 left/right/height/scroll 12 12 115 320
+360 left/right/height/scroll 32 32 115 360
+390 left/right/height/scroll 47 47 115 390
+600 left/right/height/scroll 152 152 115 600
+760 left/right/height/scroll 232 232 115 760
+761 left/right/height/scroll 37 37 100 761
+800 left/right/height/scroll 56 56 100 800
+860 left/right/height/scroll 86 86 100 860
+861 left/right/height/scroll 46 46 107 861
+1024 left/right/height/scroll 128 128 107 1024
+
+Landing.bl outside the section, compared with main: identical pixels (desktop and phone)
