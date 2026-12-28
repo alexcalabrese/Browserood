@@ -13,6 +13,8 @@ import { browserood, browseroodLight } from "../lib/themes";
 import Icon from "./Icon.astro";
 import Picker from "./Picker.astro";
 
+// Says what to do. Nobody can own a .example address, so it never leads to someone else's site.
+const link = "clickme.example";
 const scenes = [
   { light: false, theme: browserood },
   { light: true, theme: browseroodLight },
@@ -49,7 +51,7 @@ const scenes = [
               <p class="from">Ben</p>
               <p class="words">
                 Here’s the map:{" "}
-                <span class="sent"><button type="button">example.com</button><span class="time">10:15</span></span>
+                <span class="sent"><button type="button">{link}</button><span class="time">10:15</span></span>
               </p>
             </div>
           </div>
@@ -58,7 +60,7 @@ const scenes = [
             {!light && (
               <p class="hint name"><span class="click">Click the link</span><span class="tap">Tap the link</span></p>
             )}
-            <div class="opens"><Picker theme={theme} label="The picker, open below the link" loading="eager" /></div>
+            <div class="opens"><Picker theme={theme} label="The picker, open below the link" link={link} loading="eager" /></div>
           </div>
 
           <p class="explain">The picker opens in <span class="number">8 ms</span></p>
@@ -421,6 +423,13 @@ const scenes = [
 
     .tap {
       display: inline;
+    }
+  }
+
+  /* The message is almost as wide as the widest layout's narrowest screen. */
+  @media (max-width: 860px) {
+    .message {
+      font-size: 2.125rem;
     }
   }
 
