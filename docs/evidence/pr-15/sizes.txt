@@ -1,0 +1,9 @@
+Release v0.2.1, sizes in bytes (1 MB = 1,000,000 bytes)
+
+Downloads
+Browserood-macOS.dmg      2227367   2.2 MB
+Browserood-Windows.zip    2547110   2.5 MB
+Browserood-Linux.tar.gz   4465125   4.5 MB
+
+Installed Mac app (every file in Browserood.app, from the .dmg)
+Browserood.app            4092825   4.1 MB
